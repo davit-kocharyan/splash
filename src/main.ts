@@ -4,6 +4,7 @@ import './journey.css';
 import './endless-ui.css';
 import './fish-collection.css';
 import './resource-icons.css';
+import './brand.css';
 import {gemIcon,starIcon} from './resource-icons';
 import {fishPresentation} from './fish-presentation';
 import {leaderboardEntries,cleanPlayerName} from './leaderboard';
@@ -134,7 +135,7 @@ async function boot(){
  const loader=document.getElementById('loading-screen')!,message=document.getElementById('loading-message')!,bar=document.getElementById('loading-progress')!,retry=document.querySelector<HTMLButtonElement>('#loading-retry')!;
  retry.onclick=()=>location.reload();
  const slow=setTimeout(()=>{message.textContent='Still preparing your ocean…';retry.hidden=false},15000);
- trackTask('Fonts',Promise.all(['400 16px "DM Sans"','500 16px "DM Sans"','600 16px "DM Sans"','700 16px "DM Sans"','400 16px "Outfit"','500 16px "Outfit"','600 16px "Outfit"','700 16px "Outfit"','800 16px "Outfit"'].map(font=>document.fonts.load(font))),false);
+ trackTask('Fonts',Promise.all(['400 16px "Lilita One"','400 16px "DM Sans"','500 16px "DM Sans"','600 16px "DM Sans"','700 16px "DM Sans"','400 16px "Outfit"','500 16px "Outfit"','600 16px "Outfit"','700 16px "Outfit"','800 16px "Outfit"'].map(font=>document.fonts.load(font))),false);
  trackTask('Soundtrack',preloadMusic(),false);
  const state=await waitForAssets(status=>{bar.style.transform=`scaleX(${status.progress/100})`;bar.parentElement!.setAttribute('aria-valuenow',String(status.progress));document.getElementById('loading-percent')!.textContent=status.progress+'%'});
  clearTimeout(slow);

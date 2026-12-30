@@ -22,7 +22,7 @@ replacements = {}
 for source in dist.iterdir():
     if not source.is_file() or source.name == 'index.html' or source.suffix in ['.png', '.wav']:
         continue
-    folder = 'fonts' if source.suffix == '.woff2' else 'audio' if source.suffix in ['.wav', '.mp3', '.ogg', '.m4a'] else 'images'
+    folder = 'fonts' if source.suffix in ['.woff2', '.ttf'] else 'audio' if source.suffix in ['.wav', '.mp3', '.ogg', '.m4a'] else 'images'
     relative = 'assets/' + folder + '/' + source.name
     shutil.copy2(source, target / relative)
     replacements[source.name] = relative
@@ -41,7 +41,7 @@ for name, relative in replacements.items():
     html = html.replace('./' + name, './' + relative).replace('"/' + name, '"./' + relative)
 (target / 'index.html').write_text(html)
 (target / 'licenses').mkdir()
-for name in ['DM-Sans-OFL.txt', 'Outfit-OFL.txt']:
+for name in ['DM-Sans-OFL.txt', 'Outfit-OFL.txt', 'Lilita-One-OFL.txt']:
     shutil.copy2(root / name, target / 'licenses' / name)
 (target / 'DEPLOYMENT.txt').write_text('''Splash! — Ocean Adventure | Hosting edition
 
