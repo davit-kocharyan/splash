@@ -17,4 +17,13 @@ export function seabedDepth(x:number,seed=0){
  return clamp(floor,565,1220);
 }
 export function seabedSlope(x:number,seed=0){return (seabedDepth(x+4,seed)-seabedDepth(x-4,seed))/8}
-export type OceanView={seed:number;anchorX:number;floorAt:(x:number)=>number};
+export type OceanView={seed:number;anchorX:number;floorAt:(x:number)=>number;level?:number};
+
+/** A rigid prop's buried base follows the terrain; wide landmarks prefer flatter patches. */
+export function terrainSeat(x:number,width:number,floorAt:(x:number)=>number){
+ const half=Math.max(10,width*.34),candidates=width>180?[x,x-half*.55,x+half*.55]:[x];let best={x,y:floorAt(x),angle:0,roughness:Infinity};
+ for(const center of candidates){const left=floorAt(center-half),right=floorAt(center+half),slope=clamp((right-left)/(half*2),-.22,.22);let base=-Infinity,roughness=0;
+  for(let i=0;i<=4;i++){const dx=(i/4*2-1)*half,point=floorAt(center+dx)-slope*dx;base=Math.max(base,point);roughness=Math.max(roughness,Math.abs(point-floorAt(center)))}
+  const quality=roughness+Math.abs(center-x)*.025;if(quality<best.roughness)best={x:center,y:base+3,angle:Math.atan(slope),roughness:quality};
+ }return best;
+}

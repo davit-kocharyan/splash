@@ -8,7 +8,7 @@ export function designedEncounter(world:number,index:number){
   {name:'Ice channel',types:['ice','mine','ice','shark'],lanes:[.05,.75,.05,.62]},
   {name:'Thermal steps',types:['vent','rock','vent','mine'],lanes:[.95,.9,.95,.38]},
   {name:'Vault rhythm',types:['gate','mine','gate','shark'],lanes:[.55,.82,.55,.25]}
- ];const p=patterns[world];return {name:p.name,slots:p.types.map((type,i)=>({at:.12+i*.22,depth:p.lanes[(i+index%2)%4],type,phase:i*1.45+index*.63}))};
+ ];const p=patterns[world];return {name:p.name,slots:p.types.map((type,i)=>({at:.12+i*.22,depth:p.lanes[(i+index%2)%4],type:world===1&&type==='net'&&index%2===1?'submarine':type,phase:i*1.45+index*.63}))};
 }
 export function hazardCycle(type:string,time:number,phase:number){
  const period=type==='gate'?5.2:type==='vent'?5.8:type==='shark'?5.6:4.8,u=((time+phase)%period+period)%period;

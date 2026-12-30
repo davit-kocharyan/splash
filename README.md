@@ -1,6 +1,6 @@
 # Splash! — Ocean Adventure
 
-Version 2.6.5 is an original one-touch ocean arcade game, built in TypeScript with Canvas. Open **Splash local preview.html** in a modern desktop browser to play offline. Artwork, fonts, effects, and the original soundtrack are embedded. No upload or server is required. Local-file saves and hosted-site saves can be separate.
+Version 2.7.0 is an original one-touch ocean arcade game, built in TypeScript with Canvas. Open **Splash local preview.html** in a modern desktop browser to play offline. Artwork, fonts, effects, and the original soundtrack are embedded. No upload or server is required. Local-file saves and hosted-site saves can be separate.
 
 ## Play and controls
 
@@ -105,3 +105,11 @@ All UI gem references use the same shiny illustrated blue gem as the ocean colle
 ## Automatic website publishing
 
 The GitHub Pages workflow in `.github/workflows/deploy-pages.yml` builds and publishes every push to `main`. See [GITHUB-PAGES.md](GITHUB-PAGES.md) for setup and the live URL. The standard production build remains available, and `npm run build:pages` creates the optimized, subfolder-safe `pages-dist/` website.
+
+## Version 2.7.0 grounded scenery and ocean variety
+
+Landmark artwork is alpha-trimmed before rendering. Terrain-aware placement seats rigid props along the local slope, favors flatter patches for broad structures, and buries their base slightly. A shared sand-profile clip keeps scenery roots behind the sand lip. Small stones are sampled at their own terrain position rather than sharing a nearby plant's height. Former flat-bottom biome tiles have been replaced by individually grounded illustrated landmarks and foliage. Plant families, scale, grouping, and landmarks vary by Adventure level and chapter. Kelp, eelgrass, fans, sponges, and anemones sway gently around fixed roots. Endless scenery remains anchored to world positions while palettes blend.
+
+New original illustrated artwork adds sailboats, fishing boats, motorboats, reef sharks, hammerheads, great whites, two submarines, and four plants. Boats vary in size and gentle rocking; hooks remain connected to a rod scaled to the source boat. Sharks vary in size, color, silhouette, tail motion, and charge speed. Submarines begin at Adventure level 6 and around 230 m in Endless, with bounded lane movement, a warning, spinning propeller details, and bubble wakes. Their collision shape and cave clearance account for the broad hull. Cutter and shockwave abilities can clear submarines.
+
+See [ARTWORK-V5.md](ARTWORK-V5.md) for saved asset paths, the final prompt, and generation method. This release is built and published for the user's playtesting; no added gameplay test pass is run, as requested.
