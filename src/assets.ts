@@ -1,4 +1,6 @@
 import {trackImage} from './loading';
+import {filteredSprite} from './sprite-cache';
+import {renderDetail} from './render-quality';
 import {subjectFrames} from './atlas-frames';
 export type {Frame} from './atlas-frames';
 import type {Frame} from './atlas-frames';
@@ -35,21 +37,22 @@ for(const definition of definitions){
 }
 export type DrawOptions={width:number;height?:number;anchorX?:number;anchorY?:number;alpha?:number;rotation?:number;shear?:number;flipX?:boolean;stretch?:boolean;motion?:'shark'|'jelly';time?:number;energy?:number};
 export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,options:DrawOptions){
- const atlas=assets.get(name),f=atlas?.frames.get(name);if(!atlas?.ready||!f)return false;
+ const atlas=assets.get(name),original=atlas?.frames.get(name);if(!atlas?.ready||!original)return false;
+ const sprite=filteredSprite(atlas.image,original,ctx.filter),f=sprite.frame;
  let width=options.width,height=width*f.h/f.w;
  if(options.height!==undefined){if(options.stretch)height=options.height;else{const factor=Math.min(options.width/f.w,options.height/f.h);width=f.w*factor;height=f.h*factor}}
- ctx.save();ctx.translate(x,y);ctx.globalAlpha*=options.alpha??1;
+ ctx.save();ctx.filter='none';ctx.translate(x,y);ctx.globalAlpha*=options.alpha??1;
  if(options.rotation)ctx.rotate(options.rotation);if(options.flipX)ctx.scale(-1,1);if(options.shear)ctx.transform(1,0,options.shear,1,0,0);
  const left=-width*(options.anchorX??.5),top=-height*(options.anchorY??.5),time=options.time||0;
  if(options.motion==='shark'){
-  const n=20,rate=5.6+(options.energy||0)*3;
+  const n=Math.round(12+8*renderDetail()),rate=5.6+(options.energy||0)*3;
   for(let i=0;i<n;i++){const u=i/n,tail=Math.max(0,(u-.38)/.62),wave=Math.sin(time*rate-u*5),dy=wave*height*.075*tail*tail,stretch=1+Math.cos(time*rate-u*4)*.045*tail,sw=Math.min(f.w-f.w*u,f.w/n+.6);
-   ctx.drawImage(atlas.image,f.x+f.w*u,f.y,sw,f.h,left+width*u,top*stretch+dy,width*sw/f.w+.2,height*stretch)}
+   ctx.drawImage(sprite.image,f.x+f.w*u,f.y,sw,f.h,left+width*u,top*stretch+dy,width*sw/f.w+.2,height*stretch)}
  }else if(options.motion==='jelly'){
-  const n=24,pulse=Math.sin(time*2.8),bell=1+pulse*.028;
+  const n=Math.round(12+12*renderDetail()),pulse=Math.sin(time*2.8),bell=1+pulse*.028;
   for(let i=0;i<n;i++){const u=i/n,tentacle=Math.max(0,(u-.32)/.68),sway=(Math.sin(time*2.4-u*5)*.055+Math.sin(time*1.6+u*8)*.018)*width*tentacle,stretch=bell+Math.sin(time*2.4-u*6)*.025*tentacle,sh=Math.min(f.h-f.h*u,f.h/n+.6);
-   ctx.drawImage(atlas.image,f.x,f.y+f.h*u,f.w,sh,left*stretch+sway,top+height*u,width*stretch,height*sh/f.h+.2)}
- }else ctx.drawImage(atlas.image,f.x,f.y,f.w,f.h,left,top,width,height);ctx.restore();return true;
+   ctx.drawImage(sprite.image,f.x,f.y+f.h*u,f.w,sh,left*stretch+sway,top+height*u,width*stretch,height*sh/f.h+.2)}
+ }else ctx.drawImage(sprite.image,f.x,f.y,f.w,f.h,left,top,width,height);ctx.restore();return true;
 }
 let assetIconSequence=0;
 export function assetIcon(name:string,size=22){

@@ -4,6 +4,7 @@ import {variation,noise,terrainSeat,type OceanView} from './terrain';
 import {contactShadow,sandColor} from './lighting';
 import {mixRGB,seabedColor,type ThemeBlend} from './themes';
 import {drawAsset} from './assets';
+import {filteredSprite} from './sprite-cache';
 import {ctx,W,H,ellipse,path,strokeLine} from './art';
 const atlas=new Image();const landmarkFrames:{x:number;y:number;w:number;h:number}[]=[];
 trackImage(atlas,'Ocean backdrop',()=>{
@@ -15,7 +16,7 @@ const mod=(n:number,m:number)=>(n%m+m)%m;
 /** Original generated scenery is an atlas; gameplay and collisions never depend on bitmap edges. */
 export function drawReefLandmark(c:CanvasRenderingContext2D,which:number,x:number,floor:number,width:number,opacity=1){
  const frame=landmarkFrames[which];if(!frame)return;const destH=width*frame.h/frame.w;
- c.save();c.globalAlpha*=opacity;contactShadow(c,x+width*.04,floor-2,width*.4,width*.055,.24);c.drawImage(atlas,frame.x,frame.y,frame.w,frame.h,x-width/2,floor-destH,width,destH);c.restore();
+ const sprite=filteredSprite(atlas,frame,c.filter),f=sprite.frame;c.save();c.filter='none';c.globalAlpha*=opacity;contactShadow(c,x+width*.04,floor-2,width*.4,width*.055,.24);c.drawImage(sprite.image,f.x,f.y,f.w,f.h,x-width/2,floor-destH,width,destH);c.restore();
 }
 export function reefProp(which:number,x:number,floor:number,width:number,opacity=1){drawReefLandmark(ctx,which,x,floor,width,opacity)}
 
@@ -38,7 +39,18 @@ export function distantReef(t:number,scroll:number,surface:number,s:number,floor
  }
 }
 
-function groundSampler(scroll:number,s:number,floor:number,surface:number,view?:OceanView){return (x:number)=>view?surface+view.floorAt(scroll+(x-view.anchorX)/s)*s:floor+(noise((x+scroll*.2)/500,47,2)-.5)*18*s}
+let samplerKey='',lastSampler:(x:number)=>number=()=>0;
+function groundSampler(scroll:number,s:number,floor:number,surface:number,view?:OceanView){
+ const key=[scroll,s,floor,surface,view?.seed??47].join(':');if(key===samplerKey)return lastSampler;
+ samplerKey=key;const points=new Map<number,number>();
+ const at=(i:number)=>{let y=points.get(i);if(y===undefined){const x=i*18;y=view?surface+view.floorAt(scroll+(x-view.anchorX)/s)*s:floor+(noise((x+scroll*.2)/500,47,2)-.5)*18*s;points.set(i,y)}return y};
+ return lastSampler=(x:number)=>{const i=Math.floor(x/18),u=x/18-i;return at(i)*(1-u)+at(i+1)*u};
+}
+let seatSeed=-1;const seats=new Map<string,ReturnType<typeof terrainSeat>>();
+function scenerySeat(seed:number,wx:number,width:number,view:OceanView){
+ if(seatSeed!==seed){seats.clear();seatSeed=seed}const key=wx+':'+width,old=seats.get(key);if(old)return old;
+ const value=terrainSeat(wx,width,view.floorAt);seats.set(key,value);if(seats.size>256)seats.delete(seats.keys().next().value!);return value;
+}
 function drawSand(scroll:number,s:number,floor:number,surface:number,view?:OceanView,theme=0,blend:ThemeBlend={from:theme,to:theme,mix:0}){
  const ground=groundSampler(scroll,s,floor,surface,view),depth=view?.floorAt(scroll)??635,color=mixRGB(seabedColor(blend.from,sandColor(depth)),seabedColor(blend.to,sandColor(depth)),blend.mix),top=Math.min(...[0,W*.25,W*.5,W*.75,W].map(ground));
  const gradient=ctx.createLinearGradient(0,top-15*s,0,top+250*s);gradient.addColorStop(0,`rgb(${color.map(v=>Math.min(255,v+18)).join(',')})`);gradient.addColorStop(.18,`rgb(${color.join(',')})`);gradient.addColorStop(1,`rgb(${color.map(v=>Math.round(v*.72)).join(',')})`);
@@ -59,23 +71,24 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
  const ground=groundSampler(scroll,s,floor,surface,view),seed=view?.seed??47,anchor=view?.anchorX??0,stage=view?.level??1;
  const project=(wx:number)=>view?anchor+(wx-scroll)*s:wx*s-scroll*.22*s;
  const depthAt=(wx:number)=>view?surface+view.floorAt(wx)*s:ground(project(wx));
- const position=view?scroll:scroll*.22,seat=(wx:number,width:number)=>view?terrainSeat(wx,width,view.floorAt):{x:wx,y:0,angle:0,roughness:0};
+ const position=view?scroll:scroll*.22,seat=(wx:number,width:number)=>view?scenerySeat(seed,wx,width,view):{x:wx,y:0,angle:0,roughness:0};
  // Only bury the lowest part of foliage; a rising bank must never slice its branches.
- const clipSand=(root?:number)=>{ctx.beginPath();ctx.moveTo(-20,-40);ctx.lineTo(W+20,-40);for(let x=W+20;x>=-38;x-=18)ctx.lineTo(x,root===undefined?ground(x)+s:Math.max(ground(x)+s,root-8*s));ctx.closePath();ctx.clip()};
+ const clipSand=(root:number|undefined,left:number,right:number)=>{left=Math.max(-50,left);right=Math.min(W+50,right);ctx.beginPath();ctx.moveTo(left,-50);ctx.lineTo(right,-50);for(let x=right;x>left;x-=18)ctx.lineTo(x,root===undefined?ground(x)+s:Math.max(ground(x)+s,root-8*s));ctx.lineTo(left,root===undefined?ground(left)+s:Math.max(ground(left)+s,root-8*s));ctx.closePath();ctx.clip()};
  ctx.save();
  const span=1070+(stage%4)*60,firstLandmark=Math.floor((position-anchor/s)/span),kinds=theme===1?[0,0,3,1]:theme===2?[2,1,2,3]:theme>=3?[1,3,1,1]:stage<3?[2,1,2,3]:[0,1,2,3];
  for(let tile=firstLandmark-1;tile<firstLandmark+Math.ceil(W/(span*s))+3;tile++){
   if(variation(tile,seed,66)<.31)continue;const kind=kinds[Math.floor(variation(tile,seed,68)*kinds.length)],worldWidth=(kind===0?300:kind===1?255:220)*(.8+variation(tile,seed,69)*.4),wx=tile*span+180+variation(tile,seed,67)*500,p=seat(wx,worldWidth);
-  if(p.roughness>35)continue;const x=project(p.x),y=depthAt(p.x)+(view?(p.y-view.floorAt(p.x))*s:3*s);if(x< -worldWidth*s||x>W+worldWidth*s)continue;
-  ctx.save();clipSand();if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';ctx.translate(x,y);ctx.rotate(p.angle);reefProp(kind,0,0,worldWidth*s,menu?.94:.9);ctx.restore();
+  if(p.roughness>35)continue;const x=project(p.x),y=depthAt(p.x)+(view?(p.y-view.floorAt(p.x))*s:3*s);if(x< -worldWidth*s||x>W+worldWidth*s||y-worldWidth*1.5*s>H+40||y< -40)continue;
+  ctx.save();clipSand(undefined,x-worldWidth*s*.85,x+worldWidth*s*.85);if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';ctx.translate(x,y);ctx.rotate(p.angle);reefProp(kind,0,0,worldWidth*s,menu?.94:.9);ctx.restore();
  }
  const families=theme===1?['eelgrass','grass','tube-sponge','sea-fan']:theme===2?['kelp','eelgrass','kelp','sea-fan']:theme===3?['grass','anemone','eelgrass']:theme===4?['tube-sponge','pink-coral','anemone']:theme===5?['sea-fan','anemone','eelgrass','tube-sponge']:stage%3===1?['grass','eelgrass','anemone','kelp']:stage%3===2?['sea-fan','tube-sponge','pink-coral','grass']:['kelp','anemone','sea-fan','eelgrass'];
  const plantSpan=170+(stage%4)*15,first=Math.floor((position-anchor/s)/plantSpan);
  for(let tile=first-2;tile<first+Math.ceil(W/(plantSpan*s))+4;tile++){
   if(variation(tile,seed,72)<(theme===3||theme===4?.4:.25))continue;const wx=tile*plantSpan+variation(tile,seed,73)*115,name=families[Math.floor(variation(tile,seed,74)*families.length)],worldWidth=48+variation(tile,seed,75)*67,p=seat(wx,worldWidth*.45),x=project(p.x),y=depthAt(p.x)+(view?p.y-view.floorAt(p.x):3)*s;
   if(x< -150*s||x>W+150*s)continue;const tall=name==='kelp'||name==='eelgrass',height=(tall?170:85)*( .72+variation(tile,seed,76)*.65)*s,phase=tile*1.19+seed*.002,sway=Math.sin(t*(.43+variation(tile,seed,79)*.4)+phase)*(tall?.04:.012);
-  contactShadow(ctx,x,y-3*s,worldWidth*s*.36,worldWidth*s*.045,.16);ctx.save();clipSand(y);ctx.translate(x,y);ctx.rotate(p.angle*.55);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
-  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55);if(rock.roughness>14)continue;const px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;ctx.save();clipSand();if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
+  if(y-height>H+35||y< -35)continue;
+  contactShadow(ctx,x,y-3*s,worldWidth*s*.36,worldWidth*s*.045,.16);ctx.save();clipSand(y,x-worldWidth*s-height*.12,x+worldWidth*s+height*.12);ctx.translate(x,y);ctx.rotate(p.angle*.55);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
+  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55);if(rock.roughness>14)continue;const px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;if(py< -40||py-65*s>H+40)continue;ctx.save();clipSand(undefined,px-85*s,px+85*s);if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
  }
  ctx.restore();
 }

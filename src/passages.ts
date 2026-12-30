@@ -1,4 +1,5 @@
 import {ctx,W,H} from './art';
+import {renderDetail} from './render-quality';
 import {caveMaterial,caveMaterialReady} from './materials';
 import {contactShadow} from './lighting';
 import {variation} from './terrain';
@@ -87,7 +88,7 @@ function bakePassage(p:Passage){
  for(let i=0;i<=84;i++){const w=passageWalls(p,p.start+i*p.length/84);top=Math.min(top,w.roofTop);bottom=Math.max(bottom,w.rockBottom,w.ground)}
  top-=40;bottom+=40;const height=bottom-top;
  // Long late-game caves must not allocate giant textures on phone GPUs.
- const density=Math.min(1.5,4094/width,4094/height,Math.sqrt(3990000/(width*height)));
+ const density=Math.min(1.5,4094/width,4094/height,Math.sqrt(2000000/(width*height)));
  const canvas=document.createElement('canvas');canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(height*density);
  const c=canvas.getContext('2d')!;c.scale(density,density);paintPassage(p,c,x=>x-left,y=>y-top,1);
  const art={canvas,left,top,width,height,textured:caveMaterialReady()};cached.set(p,art);return art;
@@ -102,9 +103,11 @@ export function drawPassage(p:Passage,toX:(x:number)=>number,toY:(y:number)=>num
  let art=cached.get(p);if(!art)art=bakePassage(p);else if(!art.textured&&caveMaterialReady())preparePassage(p);
  const x=toX(art.left),y=toY(art.top),width=art.width*s,height=art.height*s;
  if(x+width<0||x>W||y+height<0||y>H)return;
- ctx.drawImage(art.canvas,x,y,width,height);
+ // Upload and resample only the visible part of a long cave texture.
+ const left=Math.max(0,x),top=Math.max(0,y),right=Math.min(W,x+width),bottom=Math.min(H,y+height);
+ if(right>left&&bottom>top)ctx.drawImage(art.canvas,(left-x)/width*art.canvas.width,(top-y)/height*art.canvas.height,(right-left)/width*art.canvas.width,(bottom-top)/height*art.canvas.height,left,top,right-left,bottom-top);
  // Only drifting suspended particles need to be painted on every frame.
- for(let i=0;i<6;i++){
+ for(let i=0;i<Math.round(6*renderDetail());i++){
   const wx=p.start+((i*167+t*(4+variation(i,p.seed,19)*5))%p.length),cy=passageCenter(p,wx)+Math.sin(i*7+t*.3)*p.gap*.25;
   const px=toX(wx),py=toY(cy);if(px>=0&&px<=W&&py>=0&&py<=H)dot(ctx,px,py,s,s,'#c7fbe026');
  }

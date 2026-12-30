@@ -1,3 +1,4 @@
+import {renderDensity,renderDetail} from './render-quality';
 import {characters,type Character} from './data';
 import {drawBird} from './birds';
 import {variation,type OceanView} from './terrain';
@@ -8,9 +9,9 @@ import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {distantReef,seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
-export const ctx=canvas.getContext('2d')!;
+export const ctx=canvas.getContext('2d',{alpha:false})!;
 export let W=innerWidth,H=innerHeight,DPR=1;
-export function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}resize();addEventListener('resize',resize);
+export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
@@ -60,20 +61,21 @@ if(surface<H){const water=ctx.createLinearGradient(0,surface,0,surface+1150*scal
 distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
-for(let i=0;i<24;i++){const x=((i*137.3-scroll*.13+Math.sin(t*.3+i)*12)%(W+30)+W+30)%(W+30);const y=surface+((i*59-t*(8+i%4)*scale)%(H-surface+100)+(H-surface+100))%(H-surface+100);if(y>surface){i%7===0?drawAsset(ctx,'bubbles',x,y,{width:14,height:20,alpha:.16}):bubble(ctx,x,y,1.7+i%3,.24)}}
+for(let i=0;i<Math.round(24*renderDetail());i++){const x=((i*137.3-scroll*.13+Math.sin(t*.3+i)*12)%(W+30)+W+30)%(W+30);const y=surface+((i*59-t*(8+i%4)*scale)%(H-surface+100)+(H-surface+100))%(H-surface+100);if(y>surface){i%7===0?drawAsset(ctx,'bubbles',x,y,{width:14,height:20,alpha:.16}):bubble(ctx,x,y,1.7+i%3,.24)}}
 // Small, independently layered shoals add life without competing with foreground hazards.
-for(let layer=0;layer<2;layer++){
+for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  const seed=view?.seed??47,span=layer?450:365,direction=variation(layer,seed,141)>.5?1:-1;
  const offset=scroll*(.13+layer*.09)-t*(8+variation(layer,seed,142)*10)*direction,first=Math.floor(offset/span);
  for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){
   if(variation(tile,seed,143+layer)<.16)continue;
   const x=tile*span-offset+variation(tile,seed,145+layer)*170;if(x<-200||x>W+200)continue;
-  const count=4+Math.floor(variation(tile,seed,147+layer)*5),kind=[0,1,3][Math.floor(variation(tile,seed,149+layer)*3)];
+  const count=Math.max(2,Math.round((4+Math.floor(variation(tile,seed,147+layer)*5))*renderDetail())),kind=[0,1,3][Math.floor(variation(tile,seed,149+layer)*3)];
   const depthLimit=view?Math.max(220,view.floorAt(scroll+(x-view.anchorX)/scale)-100):Math.max(230,(H-surface)/scale-60);
   const depth=75+variation(tile,seed,151+layer)*(depthLimit-75),size=(9+variation(tile,seed,153+layer)*8)*(layer?1.12:.85);
   for(let j=0;j<count;j++){
    const xx=x+direction*j*(13+variation(j+tile,seed,155)*9)+Math.sin(t*1.4+j+tile)*3;
    const yy=surface+(depth+Math.sin(j*.9+tile)*15+Math.sin(t*.65+tile*.7)*6)*scale;
+   if(xx< -35||xx>W+35||yy< -35||yy>H+35)continue;
    if(view&&yy>surface+(view.floorAt(scroll+(xx-view.anchorX)/scale)-45)*scale)continue;
    ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(direction<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t+j)*.025,t,characters[kind]);ctx.restore();
   }

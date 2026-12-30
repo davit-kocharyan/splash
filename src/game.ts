@@ -28,7 +28,7 @@ type Particle={active:boolean;x:number;y:number;vx:number;vy:number;life:number;
 export type Result={win:boolean;reason:string;score:number;distance:number;gems:number;combo:number;jumps:number;stars:number;objectives:boolean[];newBest:boolean;level:number;mode:string;collectedGems:number;bonusGems:number;bonusLabel:string};
 export class Game{
  submarineIntroduced=false;surfaceGlide=true;caveCompass=newCaveCompass();abilityReadyAt=0;pressure=1;faceImpact=0;faceFocus=0;scriptAt=2400;routeAt=3300;finaleGenerated=false;finaleSeen=false;frameCount=0;frameSeconds=0;slowFrames=0;
- setpieces:{start:number;length:number;name:string;seen:boolean;finale:boolean}[]=[];routes:{start:number;length:number;y:number;name:string;role:string;seen:boolean;group:number}[]=[];routeRewards=new Map<number,number>();abilityBursts:{kind:string;x:number;y:number;age:number}[]=[];
+ setpieces:{start:number;length:number;name:string;seen:boolean;finale:boolean}[]=[];routes:{start:number;length:number;y:number;name:string;role:string;seen:boolean;group:number;entrance?:{x:number;y:number}}[]=[];routeRewards=new Map<number,number>();abilityBursts:{kind:string;x:number;y:number;age:number}[]=[];
  dying=false;deathTime=0;deathReason='';deathCause='';deathPuffs:{x:number;y:number}[]=[];jumpRewarded=false;scorePopups:{active:boolean;x:number;y:number;age:number;points:number;height:number}[]=[];finishX=Infinity;airPeak=0;openSections=0;terrainSeed=0;mode='endless';level=1;running=false;paused=false;hold=false;x=0;y=130;vy=0;rotation=0;time=0;distance=0;score=0;gems=0;combo=1;highestCombo=1;comboTime=0;frenzy=0;jumps=0;near=0;deep=0;airGems=0;airThis=0;rare=0;trails=0;maxHeight=0;maxDepth=0;shield=false;invincible=0;cameraY=100;zoom=1;nextChunk=0;rand=rng(1);entities:Entity[]=[];particles:Particle[]=[];groups=new Map<number,number>();groupId=0;active:Record<string,number>={};banner='';bannerTime=0;milestone=0;lastEel=0;shake=0;settled=false;tutorialStage=0;tutorialClock=0;onEnd:(r:Result)=>void=()=>{};onHUD:()=>void=()=>{};hudTimer=0;debug=false;trailTimer=0;passages:Passage[]=[];nextPassage=1650;passageId=0;difficultyTier=0;passagesCleared=0;ripples:{active:boolean;x:number;age:number;strength:number}[]=[];
  start(mode:string,level=1){Object.assign(this,{mode,level,running:true,paused:false,hold:false,x:0,y:130,vy:0,rotation:0,time:0,distance:0,score:0,gems:0,combo:1,highestCombo:1,comboTime:0,frenzy:0,jumps:0,near:0,deep:0,airGems:0,airThis:0,rare:0,trails:0,maxHeight:0,maxDepth:0,invincible:2,cameraY:100,nextChunk:0,groupId:0,banner:'',bannerTime:0,milestone:0,lastEel:0,shake:0,settled:false,hudTimer:0,tutorialStage:0,tutorialClock:0});this.submarineIntroduced=false;this.surfaceGlide=true;this.caveCompass=newCaveCompass();this.abilityReadyAt=0;this.pressure=mode==='adventure'?retryPressure(level,save.settings.adaptive):1;this.faceImpact=0;this.faceFocus=0;this.scriptAt=level===1?Infinity:2200;this.routeAt=3000;this.finaleGenerated=false;this.finaleSeen=false;this.setpieces=[];this.routes=[];this.routeRewards.clear();this.abilityBursts=[];this.frameCount=0;this.frameSeconds=0;this.slowFrames=0;this.dying=false;this.deathTime=0;this.deathReason='';this.deathCause='';this.deathPuffs=[];this.jumpRewarded=false;for(const popup of this.scorePopups)popup.active=false;this.airPeak=0;this.finishX=mode==='adventure'?levels[level-1].duration*physics.speed*adventureDifficulty(level,.5).speed:Infinity;this.openSections=0;this.passages=[];this.nextPassage=1650;this.passageId=0;this.difficultyTier=0;this.passagesCleared=0;this.shield=save.selected==='puffer';this.active={};this.groups.clear();for(const e of this.entities)e.active=false;for(const p of this.particles)p.active=false;for(const ripple of this.ripples)ripple.active=false;this.terrainSeed=mode==='adventure'?levels[level-1].seed:Math.floor(Math.random()*2147483647);this.rand=rng(this.terrainSeed);this.nextPassage=mode==='adventure'?adventureDifficulty(level).firstCave:1550;this.generate();this.onHUD()}
  floorAt(x:number){return seabedDepth(x,this.terrainSeed)}
@@ -77,6 +77,12 @@ export class Game{
   const remaining=new Map<number,number>();for(const e of this.entities)if(e.active&&e.group&&isPickup(e.type))remaining.set(e.group,(remaining.get(e.group)||0)+1);
   // Omitted blocked slots must not prevent a legitimate Perfect Trail reward.
   for(const [group,count]of this.groups){const n=group>lastGroup?(remaining.get(group)||0):Math.max(0,count-(before.get(group)||0)+(remaining.get(group)||0));if(n)this.groups.set(group,n);else{this.groups.delete(group);this.routeRewards.delete(group)}}
+  // Register one immutable entrance after placement has finalized the actual bonus gems.
+  for(const route of this.routes)if(!route.entrance&&!route.seen){
+   const gems=this.entities.filter(e=>e.active&&e.group===route.group&&(e.type==='gem'||e.type==='hidden')).sort((a,b)=>a.baseX-b.baseX);
+   if(gems.length<4||!this.routeRewards.has(route.group)){route.seen=true;this.routeRewards.delete(route.group);continue}
+   route.entrance={x:gems[0].baseX,y:gems[0].baseY};route.start=gems[0].baseX;route.length=gems[gems.length-1].baseX-route.start;
+  }
  }
  layoutSpeedAt(x:number){return physics.speed*(this.mode==='endless'?endlessDifficulty(x*.08).speed:adventureDifficulty(this.level,Math.min(1,x/this.finishX)).speed)*1.18}
  prepareCollectibles(){
@@ -164,6 +170,8 @@ export class Game{
   if(route.role==='sword')for(const u of [.3,.7])this.spawn('net',x+u*length,route.depth+90,22);
   if(route.role==='eel')for(let i=0;i<4;i++)this.spawn('mine',x+420+i*45,route.depth+95,18);
   if(route.role==='puffer')this.spawn('mine',x+length*.5,route.depth+10,23);
+  // Keep future cave shells out of a bonus route whose entrance is already established.
+  this.nextPassage=Math.max(this.nextPassage,x+length+320);
   this.routes.push({start:x,length,y:route.role==='angler'?this.floorAt(x)-90:route.depth,name:route.name,role:route.role,seen:false,group});
  }
  addFinale(x:number){
@@ -235,6 +243,7 @@ if(!this.surfaceGlide&&!wasWater&&this.y>=0){this.rewardJump();if(meaningfulSpla
 const targetRotation=Math.atan2(this.vy,speed)*.67;this.rotation+=(targetRotation-this.rotation)*(1-Math.exp(-dt*9));const view=gameView(W,H),desired=this.y<0?Math.min(this.y*.45,this.y+H*.23/view.zoom):Math.max(view.cameraLead*.8,this.y-view.cameraLead);this.cameraY+=(desired-this.cameraY)*(1-Math.exp(-dt*view.cameraRate));if(view.compact)this.cameraY=Math.max(this.y-H*.27/view.zoom,Math.min(this.cameraY,this.y+H*.18/view.zoom));
 this.generate();
  for(const section of this.setpieces)if(!section.seen&&section.start-this.x<this.forwardSpeed*3){section.seen=true;if(section.finale){this.banner=section.name;this.bannerTime=2.2;this.finaleSeen=true}}
+ for(const route of this.routes)if(route.entrance&&this.x>route.entrance.x+20)route.seen=true;
  this.setpieces=this.setpieces.filter(s=>s.start+s.length>this.x-worldViewport(W,H).retireBehind);this.routes=this.routes.filter(s=>s.start+s.length>this.x-worldViewport(W,H).retireBehind);
 {
   if(this.mode==='endless'&&this.difficulty.tier>this.difficultyTier){this.difficultyTier=this.difficulty.tier;this.banner=this.difficulty.name+' waters · '+this.difficulty.speed.toFixed(1)+'× speed';this.bannerTime=2.4;effect('power')}
@@ -306,9 +315,12 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
 for(const p of this.passages){if(toX(p.start+p.length)<-50||toX(p.start)>W+50)continue;drawPassage(p,toX,toY,s,t)}
 const upcoming=this.upcomingPassage;if(upcoming){const entryX=upcoming.start+28;drawCaveMarker(ctx,toX(entryX),toY(passageCenter(upcoming,entryX)),W,H,upcoming.start-this.x,this.forwardSpeed,this.caveCompass,px,toY(this.y),t,upcoming.id)}else this.caveCompass.id=-1;
 for(const route of this.routes){
- const visible=this.entities.filter(e=>e.active&&e.group===route.group&&(e.type==='gem'||e.type==='hidden'&&this.char.id==='angler')&&toX(e.x)>px+60&&toX(e.x)<W-75&&toY(e.y)>155&&toY(e.y)<H-100);
- if(visible.length<3)continue;const marker=visible[Math.floor(visible.length/2)],x=toX(marker.x),gemY=toY(marker.y),y=gemY-38;
- ctx.save();strokeLine(x,y+13,x,gemY-11,'#f6dd9e99',1);ctx.fillStyle='#103c4cbb';ctx.strokeStyle='#f6dd9e99';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-58,y-13,116,26,13);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffebbf';ctx.font='700 10px sans-serif';ctx.fillText('BONUS TRAIL',x,y);ctx.restore();
+ const entry=route.entrance,bonus=this.routeRewards.get(route.group);if(route.seen||!entry||!bonus||!this.groups.has(route.group))continue;
+ const x=toX(entry.x),gemY=toY(entry.y),y=gemY-44*s;
+ if(x< -90||x>W+90||gemY<35||y>H+30)continue;
+ ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,(entry.x-this.x+20)/70));strokeLine(x,y+14*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);strokeLine(x-4*s,gemY-20*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);strokeLine(x+4*s,gemY-20*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);
+ ctx.font=`800 ${Math.max(9,10*s)}px 'DM Sans',sans-serif`;const label='BONUS TRAIL +'+bonus,width=ctx.measureText(label).width+20*s;
+ ctx.fillStyle='#103c4ce8';ctx.strokeStyle='#f6dd9e99';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,y-13*s,width,26*s,12*s);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffebbf';ctx.fillText(label,x,y);ctx.restore();
 }
 for(const ripple of this.ripples)if(ripple.active)waterSplash(ctx,toX(ripple.x),toY(0),s,ripple.age,ripple.strength);
 for(const e of this.entities){

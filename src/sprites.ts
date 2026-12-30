@@ -1,4 +1,5 @@
 import {trackImage} from './loading';
+import {renderDetail} from './render-quality';
 const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
 export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean};
@@ -22,7 +23,7 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;
  if(!animated){ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left,top,w,h);ctx.restore();return true}
- const expression=fishExpression(time,index,motion),slices=14;
+ const expression=fishExpression(time,index,motion),slices=Math.round(8+6*renderDetail());
  // A small continuous body wave has most of its movement at the tail and fins.
  for(let i=0;i<slices;i++){
   const u=i/slices,weight=Math.max(0,1-u/.72),dy=Math.sin(time*expression.tailRate-u*5+index)*w*.017*weight*weight;
