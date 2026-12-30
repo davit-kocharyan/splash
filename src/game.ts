@@ -25,6 +25,7 @@ import {logRun,retryPressure} from './playtest';
 import {isPickup,isHazard,hazardSpace,spaceContains,planPickupTrail,pickupLineClear} from './pickup-placement';
 import {hazardCue,rewardCue,incomingSharkCue} from './object-cues';
 import {sharkBehavior,approachLane} from './shark-behavior';
+import {recordLeaderboardScore} from './leaderboard';
 type Entity={layoutReady:boolean;groundAngle:number;variant:number;active:boolean;x:number;y:number;baseY:number;baseX:number;motionAge:number;type:string;r:number;value:number;group:number;phase:number;near:boolean;boss:boolean;warning:boolean;firing:boolean;pulse:number;targetY:number;attackCycle:number;motionSpeed:number;cave?:Passage;source?:Entity};
 type Particle={active:boolean;x:number;y:number;vx:number;vy:number;life:number;max:number;color:string;r:number};
 export type Result={unlockedLevels:number[];win:boolean;reason:string;score:number;distance:number;gems:number;combo:number;jumps:number;stars:number;objectives:boolean[];newBest:boolean;level:number;mode:string;collectedGems:number;bonusGems:number;bonusLabel:string};
@@ -328,7 +329,7 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
    save.stars[this.level-1]=Math.max(save.stars[this.level-1]||0,stars);
    const bounty=campaignBounty(save.stars,save.rewardedStars,save.masteryClaimed);bonusGems=bounty.total;save.rewardedStars=bounty.ledger;save.masteryClaimed=bounty.masteryClaimed;
    bonusLabel=[bounty.firstClear?'First clear +'+bounty.firstClear:'',bounty.starBonus?'New stars +'+bounty.starBonus:'',bounty.mastery?'Mastery chest +'+bounty.mastery:''].filter(Boolean).join(' · ');
-  }else{save.bestScore=Math.max(save.bestScore,score);save.bestDistance=Math.max(save.bestDistance,Math.floor(this.distance))}
+  }else{recordLeaderboardScore(score);save.bestScore=Math.max(save.bestScore,score);save.bestDistance=Math.max(save.bestDistance,Math.floor(this.distance))}
   logRun({level:this.mode==='adventure'?this.level:0,world:this.world,fish:this.char.id,win,cause:win?'finish':this.deathCause||reason,progress:this.mode==='adventure'?this.progress:this.distance,seconds:this.time,frames:this.frameCount,slowFrames:this.slowFrames,meanFrameMs:this.frameCount?this.frameSeconds/this.frameCount*1000:0});this.gems+=bonusGems;save.gems+=this.gems;save.tutorial=true;persist();if(win)effect('win');else if(!this.dying)effect('hit');
   const unlockedLevels=this.mode==='adventure'?levels.filter((l,i)=>!playableBefore[i]&&canPlayLevel(save.stars,l.id)).map(l=>l.id):[];
   this.onEnd({unlockedLevels,win,reason,score,distance:Math.floor(this.distance),gems:this.gems,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});

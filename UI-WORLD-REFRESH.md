@@ -8,6 +8,14 @@ Newly playable levels are detected from actual progression rules before and afte
 
 Sharks now commit to the lane captured during their warning, make one charge, and recover. Their warnings last 1.35–1.6 seconds depending on type, with charges capped at 130/112/96 world units per second and further limited relative to player speed. Only one normal shark prepares or charges at a time. An edge cue makes the warning visible before it reaches the screen. Guardian cycles also have a longer warning and a shorter, slower reach.
 
-The Splash title uses deeper amber gradients and a stronger navy outline for contrast against the homepage.
+The Splash title uses the Adventure button gold/orange gradient, cream outline and brown depth edge. The fish tap target is explicitly transparent and positioned over the fish; wallet counters and settings share one horizontal control row.
 
 Validation used isolated local Chromium contexts at 390×844, 320×568, 844×390 and 568×320, checking popup navigation, horizontal overflow, leaderboard medal/name structure, name entry, and the next-level unlock flow. Separate deterministic checks covered shark warning time, charge-speed caps, fixed targets and the one-attacker rule. Player saves in the user's browser were untouched.
+
+## Leaderboard periods and fixed controls
+
+This week, This month and All time are distinct boards. Rival entries remain simulated. Endless runs record local bests for their calendar week (Monday start), calendar month, and all time. Existing undated bests remain in All time and are not assumed to belong to the current week or month. The home Endless button displays a weekly rank only when a named player has a positive score in that period. Resetting progress clears the period records too.
+
+The header, adjacent name/edit control, tabs and column labels sit outside the dedicated scrolling results region. No sticky header color patch or list bleed-through is needed. The Endless preview uses This week's top and places its single Leaderboard link in the section header.
+
+Targeted checks cover week/month boundaries, lower-score retention, legacy scores, transparent fish hit areas, wallet/settings alignment, tab switching and keyboard navigation, name editing, clipped leaderboard scrolling, and rank persistence across reloads. Layout checks include 320/390-pixel portrait, 844-pixel landscape and 1440-pixel desktop contexts.
