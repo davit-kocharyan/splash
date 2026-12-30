@@ -1,0 +1,15 @@
+import {passageWalls,type Passage} from './endless';
+export type Footprint={left:number;right:number;up:number;down:number};
+export function entityFootprint(type:string,r:number):Footprint{
+ const dims:Record<string,number[]>={treasure:[1.5,1.5,2.1,1.25],jelly:[1.15,1.15,1.05,2.65],shark:[1.7,1.7,1.1,1.1],net:[1.15,1.15,2.15,2.15],hook:[1,1,1.8,1.4],ice:[1.2,1.2,1.2,2.6],gate:[1.2,1.2,125/r,125/r],vent:[1.6,1.6,210/r,1],kelp:[2,2,1.2,7.2],coral:[1.3,1.3,1.8,1.8]};
+ const d=dims[type]||[1.2,1.2,1.2,1.2];return{left:d[0]*r+8,right:d[1]*r+8,up:d[2]*r+8,down:d[3]*r+8};
+}
+/** Intersect open-water bands over the whole sprite, including interior ledges. */
+export function caveClearY(p:Passage,x:number,y:number,f:Footprint,tunnelOnly=false){
+ if(x+f.right<p.start||x-f.left>p.start+p.length)return y;
+ let roof=Infinity,ceiling=-Infinity,floor=Infinity,bottom=-Infinity,ground=Infinity;
+ const lo=Math.max(p.start,x-f.left),hi=Math.min(p.start+p.length,x+f.right);
+ for(let i=0;i<=10;i++){const w=passageWalls(p,lo+(hi-lo)*i/10);roof=Math.min(roof,w.roofTop);ceiling=Math.max(ceiling,w.ceiling);floor=Math.min(floor,w.floor);bottom=Math.max(bottom,w.rockBottom);ground=Math.min(ground,w.ground)}
+ const bands=tunnelOnly?[[ceiling+f.up,floor-f.down]]:[[ceiling+f.up,floor-f.down],[Math.min(y,45+f.up),roof-f.down],...(p.raised?[[bottom+f.up,ground-f.down]]:[])];
+ let best:number|null=null,delta=Infinity;for(const [a,b]of bands)if(a<=b){const v=Math.max(a,Math.min(b,y));if(Math.abs(v-y)<delta){best=v;delta=Math.abs(v-y)}}return best;
+}

@@ -1,0 +1,153 @@
+/* The game is a touch surface, including the text drawn above it on iOS. */
+html,body,#app,#ocean,button,svg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+svg,img{-webkit-user-drag:none}
+input{font-size:16px}
+
+/* Phone layouts stay readable in CSS pixels. Longer pages scroll at full size. */
+@media (max-width:760px), (max-height:540px) and (max-width:1100px){
+ :root{--panel-padding:24px}
+ .icon-btn,.hud .icon-btn,.panel-head .icon-btn{width:54px;height:54px}
+ .icon-btn>svg{width:24px;height:24px}
+ .button{min-height:58px;font-size:17px;padding:16px 20px}
+ .text-button,.reset-btn{min-height:52px;font-size:16px}
+ .home-header{top:calc(26px + var(--safe-top));gap:14px}
+ .brand{gap:12px;min-height:62px}
+ .brand-symbol{width:54px;height:54px;border-radius:17px}
+ .brand-symbol svg{width:32px;height:32px}
+ .wordmark{font-size:50px}
+ .brand small{font-size:14px;letter-spacing:1.4px;margin-top:5px}
+ .wallet{transform:translateX(-25px);gap:10px}
+ .currency{font-size:17px;min-height:46px;padding:8px 16px}
+ .currency svg{width:21px;height:21px}
+ .home-settings{top:80px}
+ .menu-cards{width:min(460px,calc(100% - 36px));bottom:calc(30px + var(--safe-bottom));gap:20px}
+ .mode-card{min-height:94px;padding:20px;gap:12px;border-radius:27px}
+ .mode-card h2{font-size:clamp(26px,7.6vw,34px)}
+ .mode-card>svg{width:32px;height:32px}
+ .mode-card .arrow-circle{display:grid;width:38px;height:38px}
+ .change-fish{top:57%;min-height:56px;min-width:148px;font-size:15px;letter-spacing:2px;padding:14px 24px}
+ .overlay{padding:max(12px,var(--safe-top)) max(12px,var(--safe-right)) max(12px,var(--safe-bottom)) max(12px,var(--safe-left))}
+ .panel{max-height:calc(100dvh - 24px)}
+ .small-panel{width:min(520px,100%)}
+ .panel-head{padding-block:20px;gap:12px}
+ .panel-head h2{font-size:32px}
+ .panel-head p{font-size:16px;line-height:1.5}
+ .detail-title{font-size:36px}
+ .detail-copy,.credits,.objective,.map-help,.notice{font-size:16px}
+ .small-caps,.eyebrow{font-size:13px;letter-spacing:1px}
+ .world-title h3{font-size:29px}
+ .world-meter{font-size:16px;padding:10px;gap:6px}
+ .level-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .level-card{min-height:164px;padding:18px 10px;gap:12px}
+ .level-number{width:62px;height:62px;font-size:29px}
+ .level-info strong{font-size:16px;line-height:1.35}
+ .stars svg{width:18px;height:18px}
+ .section-label{font-size:20px}
+ .worlds{display:flex;overflow-x:auto;gap:14px}
+ .world-card{flex:0 0 172px;min-height:144px}
+ .world-card strong{font-size:16px}
+ .world-card small{font-size:14px}
+ .char-tile{flex:0 0 104px;min-width:104px;height:118px}
+ .char-tile>svg{width:88px;height:66px}
+ .char-name{font-size:15px}
+ .char-tile .lock{right:8px;top:7px}
+ .preview{height:250px;min-height:250px}
+ .preview>svg{width:290px;height:214px}
+ .preview small{font-size:12px}
+ .char-details h3{font-size:38px}
+ .char-details p{font-size:17px}
+ .subtitle{font-size:15px}
+ .stat{font-size:16px;grid-template-columns:112px 1fr}
+ .stat-bars i{height:10px}
+ .char-actions{flex-wrap:wrap}
+ .char-actions .button{font-size:16px;min-height:58px;flex:1 1 145px}
+ .settings-row strong{font-size:19px}
+ .settings-row small{font-size:15px}
+ .toggle{width:68px;height:54px}
+ .toggle:before{top:10px;width:60px;height:34px}
+ .toggle i{top:14px;width:26px;height:26px}
+ .toggle.on i{transform:translateX(26px)}
+ .result-stats{gap:8px}
+ .result-stats strong{font-size:clamp(25px,7vw,34px)}
+ .result-stats small,.result-stats .unit{font-size:14px}
+ .result-secondary,.record-copy{font-size:15px}
+ .hud-top{padding:calc(18px + var(--safe-top)) max(18px,var(--safe-right)) 20px max(18px,var(--safe-left))}
+ .hud-label{font-size:12px;letter-spacing:.7px;max-width:180px}
+ .hud-score{font-size:40px}
+ .hud-score small{font-size:16px;margin-top:5px}
+ .hud-score small svg{width:16px;height:16px}
+ .hud-middle{gap:14px}
+ .combo{font-size:33px;min-width:42px}
+ .combo span{font-size:11px}
+ .hud-best{font-size:12px;top:calc(142px + var(--safe-top));max-width:43%}
+ .endless-stage{top:calc(142px + var(--safe-top));padding:9px 12px}
+ .endless-stage strong,.endless-stage span{font-size:12px}
+ .route-info{font-size:12px;top:calc(190px + var(--safe-top));line-height:1.5}
+ .powers{top:calc(185px + var(--safe-top))}
+ .endless-hud .powers{top:calc(222px + var(--safe-top))}
+ .power-pill{font-size:13px;padding:9px 12px}
+ .power-pill svg{width:26px;height:26px}
+ .progress-wrap{font-size:14px;bottom:calc(22px + var(--safe-bottom));gap:12px}
+ .progress-wrap .meter{height:6px}
+ .progress-wrap svg{width:16px;height:16px}
+ .game-hint{font-size:12px;bottom:calc(62px + var(--safe-bottom))}
+ .tutorial-skip{font-size:15px;bottom:calc(90px + var(--safe-bottom))}
+}
+
+@media (max-width:760px) and (max-height:700px) and (orientation:portrait){
+ :root{--panel-padding:20px}
+ .home-header{top:calc(14px + var(--safe-top));gap:10px}
+ .brand{min-height:56px}.wordmark{font-size:44px}.brand small{font-size:13px}
+ .brand-symbol{width:48px;height:48px}.home-settings{top:68px}
+ .currency{min-height:42px;font-size:16px;padding:7px 13px}
+ .menu-cards{gap:14px;bottom:calc(20px + var(--safe-bottom))}
+ .mode-card{min-height:74px;padding:13px 16px;gap:10px}
+ .mode-card>svg{width:28px;height:28px}.mode-card .arrow-circle{width:32px;height:32px}
+ .change-fish{min-height:52px;padding:12px 22px}
+ .world-title h3{font-size:25px}.world-meter{font-size:14px;padding:8px}
+ .char-actions{flex-direction:column}.char-actions .button{flex-basis:auto}
+}
+
+/* Landscape uses the width for larger controls, rather than shrinking portrait. */
+@media (max-width:1100px) and (max-height:540px) and (orientation:landscape){
+ .home-header{left:max(28px,var(--safe-left));right:max(28px,var(--safe-right));top:calc(22px + var(--safe-top));gap:16px;align-items:flex-start}
+ .brand{min-height:62px}.wordmark{font-size:48px}.brand small{font-size:14px}
+ .brand-symbol{width:54px;height:54px}
+ .wallet{transform:none}.wallet .currency{min-height:44px;padding:7px 14px;font-size:17px}.wallet svg{width:21px;height:21px}
+ .home-settings{top:0}
+ .menu-cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(900px,calc(100% - max(48px,var(--safe-left)) - max(48px,var(--safe-right))));gap:22px;bottom:calc(22px + var(--safe-bottom))}
+ .mode-card{min-height:78px;padding:15px 22px;gap:14px}.mode-card h2{font-size:30px}.mode-card>svg{width:32px;height:32px}
+ .change-fish{left:66%;top:auto;bottom:calc(112px + var(--safe-bottom));min-height:50px;min-width:148px;font-size:14px;padding:11px 24px}
+ .overlay[data-page=map],.overlay[data-page=characters]{padding:0}
+ .overlay[data-page=map] .panel,.overlay[data-page=characters] .panel{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:calc(24px + var(--safe-top)) max(28px,var(--safe-right)) calc(24px + var(--safe-bottom)) max(28px,var(--safe-left))}
+ .overlay[data-page=map] .panel-head,.overlay[data-page=characters] .panel-head{top:calc(-24px - var(--safe-top));margin-top:calc(-24px - var(--safe-top));padding-top:calc(18px + var(--safe-top))}
+ .level-map{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ .level-card{min-height:156px}.level-info strong{font-size:16px}
+ .character-layout{grid-template-columns:.9fr 1.1fr;gap:28px}.char-details{display:block}
+ .preview{height:290px;min-height:290px}.char-actions{flex-direction:row}
+ .hud-top{padding:calc(12px + var(--safe-top)) max(24px,var(--safe-right)) 12px max(24px,var(--safe-left))}
+ .hud-score small{display:inline-block;margin-left:12px;margin-top:0}.hud-label{max-width:none}
+ .hud-best{top:calc(86px + var(--safe-top));right:max(24px,var(--safe-right))}
+ .endless-stage{top:calc(86px + var(--safe-top));left:max(24px,var(--safe-left))}
+ .route-info{top:calc(133px + var(--safe-top));left:max(24px,var(--safe-left));max-width:46%}
+ .powers,.endless-hud .powers{top:calc(120px + var(--safe-top));left:auto;right:max(24px,var(--safe-right));max-width:46%;justify-content:flex-end}
+ .power-pill{padding:7px 10px}.power-pill .power-name{display:inline}
+ .progress-wrap{bottom:calc(14px + var(--safe-bottom))}.game-hint{display:none}
+ .tutorial-skip{bottom:calc(49px + var(--safe-bottom))}
+}
+@media (max-width:1100px) and (max-height:350px) and (orientation:landscape){
+ .home-header{top:calc(14px + var(--safe-top));gap:10px}.wordmark{font-size:42px}.brand{min-height:54px}
+ .brand-symbol{width:48px;height:48px}.menu-cards{bottom:calc(14px + var(--safe-bottom));gap:16px}
+ .mode-card{min-height:66px;padding:11px 16px}.mode-card h2{font-size:27px}
+ .change-fish{top:auto;bottom:calc(92px + var(--safe-bottom));min-height:46px;padding:9px 22px}
+}
+
+@media (max-width:700px) and (max-height:540px) and (orientation:landscape){.mode-card .arrow-circle{display:none}}
+
+/* Collection counters line up with the left page margin in every orientation. */
+.home-header .wallet{align-self:flex-start;transform:none}
+@media (max-width:760px), (max-height:540px) and (max-width:1100px){
+ .hud-score{font-size:34px}.hud-label{font-size:11px}.hud .icon-btn{width:48px;height:48px}.hud .icon-btn>svg{width:21px;height:21px}.combo{font-size:28px}.combo span{font-size:10px}.hud-score small{font-size:14px}.hud-best{font-size:11px}.power-pill{font-size:12px;padding:7px 10px}.power-pill svg{width:22px;height:22px}.char-tile{height:130px}.fish-perk{font-size:15px}.upgrade-hint{font-size:14px!important}.char-details .fish-perk{order:3}.char-details .char-actions{order:4}.char-details .upgrade-hint{order:5}.char-details .notice{order:6}.char-details .stats{order:7}.career-goal{min-height:80px}.fish-recommendation small{font-size:14px}
+}
+@media (max-width:760px) and (orientation:portrait){.powers{max-width:calc(100% - 108px)}}

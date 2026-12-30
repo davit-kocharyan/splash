@@ -1,0 +1,4 @@
+/** Demo opponents are fixed samples; the player's score and name come from this device. */
+const rivals=[{name:'Nori',score:28450},{name:'Maya',score:23100},{name:'CoralKid',score:18640},{name:'Kai',score:15280},{name:'BlueFin',score:12860},{name:'Ari',score:10420},{name:'DeepDiver',score:8740},{name:'ReefRider',score:6920},{name:'Sunny',score:5180},{name:'BubbleFan',score:3460}];
+export function cleanPlayerName(value:string){return Array.from(value.replace(/[\u0000-\u001f\u007f]/g,'').trim().replace(/\s+/g,' ')).slice(0,18).join('')}
+export function leaderboardEntries(name:string,bestScore:number){return[...rivals.map(r=>({...r,isPlayer:false})),...(name?[{name:cleanPlayerName(name),score:Math.max(0,Math.floor(bestScore)),isPlayer:true}]:[])].sort((a,b)=>b.score-a.score||Number(b.isPlayer)-Number(a.isPlayer)).map((r,i)=>({...r,rank:i+1}))}
