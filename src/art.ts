@@ -94,7 +94,7 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='puffer')rendered=drawAsset(ctx,'enemy-puffer',0,0,{width:r*2.3,height:r*2.3,motion:'shark',time:t*.7});
  else if(type==='shark')rendered=drawAsset(ctx,['shark-reef','shark-hammer','shark-greatwhite'][variant%3],0,0,{width:r*3.5,height:r*1.9,rotation:Math.sin(t*(variant===2?.8:1.3))*.018,motion:'shark',time:t*(variant===0?1.18:variant===2?.82:1)});
  else if(type==='coral')rendered=drawAsset(ctx,'danger-coral',0,r*1.5,{width:r*2.35,height:r*3,anchorY:1});
- else if(type==='rock')rendered=drawAsset(ctx,'danger-rock',0,0,{width:r*2.1,height:r*2});
+ else if(type==='rock')rendered=drawAsset(ctx,'danger-rock',0,r,{width:r*2.1,height:r*2,anchorY:1});
  else if(type==='boat'){
   const name=['boat-sail','boat-fishing','boat-speed'][variant%3],roll=Math.sin(t*(variant===2?1.1:.75))*.022/(r/25);
   ctx.save();ctx.translate(0,r*.25);ctx.scale(1,-.17);drawAsset(ctx,name,0,0,{width:r*4.2,height:r*4.5,anchorY:1,alpha:.1,rotation:roll});ctx.restore();

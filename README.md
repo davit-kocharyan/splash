@@ -113,3 +113,5 @@ Landmark artwork is alpha-trimmed before rendering. Terrain-aware placement seat
 New original illustrated artwork adds sailboats, fishing boats, motorboats, reef sharks, hammerheads, great whites, two submarines, and four plants. Boats vary in size and gentle rocking; hooks remain connected to a rod scaled to the source boat. Sharks vary in size, color, silhouette, tail motion, and charge speed. Submarines begin at Adventure level 6 and around 230 m in Endless, with bounded lane movement, a warning, spinning propeller details, and bubble wakes. Their collision shape and cave clearance account for the broad hull. Cutter and shockwave abilities can clear submarines.
 
 See [ARTWORK-V5.md](ARTWORK-V5.md) for saved asset paths, the final prompt, and generation method. This release is built and published for the user's playtesting; no added gameplay test pass is run, as requested.
+
+Rooted coral, rocks, vents, and kelp hazards also seat their actual rendered base on the seabed. Kelp tip movement uses the same game-time phase as its drawing, with the root counter-offset fixed to its original sand position.
