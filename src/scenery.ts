@@ -5,6 +5,7 @@ import {contactShadow,sandColor} from './lighting';
 import {mixRGB,seabedColor,type ThemeBlend} from './themes';
 import {drawAsset} from './assets';
 import {filteredSprite} from './sprite-cache';
+import {getJourneyArtwork,loadJourneyArtwork,drawJourneyArtwork} from './journey-art';
 import {ctx,W,H,ellipse,path,strokeLine} from './art';
 const atlas=new Image();const landmarkFrames:{x:number;y:number;w:number;h:number}[]=[];
 trackImage(atlas,'Ocean backdrop',()=>{
@@ -12,6 +13,8 @@ trackImage(atlas,'Ocean backdrop',()=>{
  if(frames.size!==names.length)return false;
  landmarkFrames.splice(0,landmarkFrames.length,...names.map(name=>frames.get(name)!));return true;
 });atlas.src='/reef-atlas-v2.webp';
+const worldRequests=new Set<number>();
+export function prepareWorldScenery(world:number){if(getJourneyArtwork(world)||worldRequests.has(world))return;worldRequests.add(world);void loadJourneyArtwork(world).then(()=>worldRequests.delete(world)).catch(()=>{setTimeout(()=>worldRequests.delete(world),5000)})}
 const mod=(n:number,m:number)=>(n%m+m)%m;
 /** Original generated scenery is an atlas; gameplay and collisions never depend on bitmap edges. */
 export function drawReefLandmark(c:CanvasRenderingContext2D,which:number,x:number,floor:number,width:number,opacity=1){
@@ -75,11 +78,12 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
  // Only bury the lowest part of foliage; a rising bank must never slice its branches.
  const clipSand=(root:number|undefined,left:number,right:number)=>{left=Math.max(-50,left);right=Math.min(W+50,right);ctx.beginPath();ctx.moveTo(left,-50);ctx.lineTo(right,-50);for(let x=right;x>left;x-=18)ctx.lineTo(x,root===undefined?ground(x)+s:Math.max(ground(x)+s,root-8*s));ctx.lineTo(left,root===undefined?ground(left)+s:Math.max(ground(left)+s,root-8*s));ctx.closePath();ctx.clip()};
  ctx.save();
- const span=1070+(stage%4)*60,firstLandmark=Math.floor((position-anchor/s)/span),kinds=theme===1?[0,0,3,1]:theme===2?[2,1,2,3]:theme>=3?[1,3,1,1]:stage<3?[2,1,2,3]:[0,1,2,3];
+ const sheet=view?getJourneyArtwork(theme):undefined;if(view&&!sheet)prepareWorldScenery(theme);
+ const span=980+(stage%3)*90,firstLandmark=Math.floor((position-anchor/s)/span),kinds=theme===1?[0,0,3,1]:theme===2?[2,1,2,3]:theme>=3?[1,3,1,1]:stage<3?[2,1,2,3]:[0,1,2,3];
  for(let tile=firstLandmark-1;tile<firstLandmark+Math.ceil(W/(span*s))+3;tile++){
-  if(variation(tile,seed,66)<.31)continue;const kind=kinds[Math.floor(variation(tile,seed,68)*kinds.length)],worldWidth=(kind===0?300:kind===1?255:220)*(.8+variation(tile,seed,69)*.4),wx=tile*span+180+variation(tile,seed,67)*500,p=seat(wx,worldWidth);
+  if(variation(tile,seed,66)<.31)continue;const kind=sheet?mod(tile+Math.floor(variation(stage,seed,68)*6),6):kinds[Math.floor(variation(tile,seed,68)*kinds.length)],worldWidth=(sheet?230:kind===0?300:kind===1?255:220)*(.85+variation(tile,seed,69)*.42),wx=tile*span+180+variation(tile,seed,67)*500,p=seat(wx,worldWidth);
   if(p.roughness>35)continue;const x=project(p.x),y=depthAt(p.x)+(view?(p.y-view.floorAt(p.x))*s:3*s);if(x< -worldWidth*s||x>W+worldWidth*s||y-worldWidth*1.5*s>H+40||y< -40)continue;
-  ctx.save();clipSand(undefined,x-worldWidth*s*.85,x+worldWidth*s*.85);if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';ctx.translate(x,y);ctx.rotate(p.angle);reefProp(kind,0,0,worldWidth*s,menu?.94:.9);ctx.restore();
+  ctx.save();clipSand(undefined,x-worldWidth*s*.85,x+worldWidth*s*.85);ctx.translate(x,y);ctx.rotate(p.angle);if(sheet){contactShadow(ctx,0,-2*s,worldWidth*s*.4,worldWidth*s*.055,.2);drawJourneyArtwork(ctx,sheet,kind,0,0,worldWidth*s,Math.min(300,worldWidth*1.25)*s,variation(tile,seed,70)>.5,.84)}else{if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';reefProp(kind,0,0,worldWidth*s,menu?.94:.9)}ctx.restore();
  }
  const families=theme===1?['eelgrass','grass','tube-sponge','sea-fan']:theme===2?['kelp','eelgrass','kelp','sea-fan']:theme===3?['grass','anemone','eelgrass']:theme===4?['tube-sponge','pink-coral','anemone']:theme===5?['sea-fan','anemone','eelgrass','tube-sponge']:stage%3===1?['grass','eelgrass','anemone','kelp']:stage%3===2?['sea-fan','tube-sponge','pink-coral','grass']:['kelp','anemone','sea-fan','eelgrass'];
  const plantSpan=170+(stage%4)*15,first=Math.floor((position-anchor/s)/plantSpan);

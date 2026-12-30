@@ -1,3 +1,4 @@
+import {drawAsset} from './assets';
 /** Hazards always carry a red triangle; collectible bonuses use round mint/gold cues. */
 export function hazardCue(c:CanvasRenderingContext2D,type:string,x:number,y:number,r:number,s:number,urgent=false){
  const long=type==='shark'||type==='submarine'||type==='boat',bx=x+r*(long?1.15:.72),by=y-r*(type==='jelly'?.75:type==='gate'?3.5:type==='ice'?.2:.85);
@@ -18,4 +19,9 @@ export function rewardCue(c:CanvasRenderingContext2D,x:number,y:number,r:number,
   for(let i=0;i<3;i++){const a=t*.45+i*Math.PI*2/3,xx=x+Math.cos(a)*r*1.2,yy=y-8*s+Math.sin(a)*r*.65;c.globalAlpha=.55;c.strokeStyle='#fff4bf';c.lineWidth=1.3*s;c.beginPath();c.moveTo(xx-2*s,yy);c.lineTo(xx+2*s,yy);c.moveTo(xx,yy-2*s);c.lineTo(xx,yy+2*s);c.stroke()}
  }
  c.restore();
+}
+
+/** A transient edge cue makes a warning visible before the shark enters the screen. */
+export function incomingSharkCue(c:CanvasRenderingContext2D,x:number,y:number,scale:number){
+ const s=Math.max(.85,Math.min(1.1,scale));c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#103d55ee';c.strokeStyle='#f79c82';c.lineWidth=1.4;c.beginPath();c.roundRect(-21,-23,42,46,12);c.fill();c.stroke();drawAsset(c,'shark-reef',0,-5,{width:33,height:20});c.strokeStyle='#ffd3ad';c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(4,10);c.lineTo(-4,15);c.lineTo(4,20);c.stroke();c.restore();
 }

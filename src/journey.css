@@ -38,3 +38,20 @@
 
 /* Illustrated side landmarks stay beside the route, including on wide displays. */
 .journey-world .journey-scenery{left:50%;right:auto;width:min(1080px,100%);transform:translateX(-50%)}
+
+/* A brief, once-only unlock celebration. Motion never blocks the map controls. */
+.journey-stop.awaiting-unlock .journey-node{background:linear-gradient(#4d8895,#296276);box-shadow:0 5px 0 #1a475c;border-color:#8bb8c16b;color:#cce4e4}
+.journey-unlocking .journey-node{animation:journey-unlock-wiggle .32s ease both}
+.journey-unlocked-pop .journey-node{animation:journey-unlock-pop .7s cubic-bezier(.2,.8,.3,1) both}
+.journey-path-unlocking{stroke:#ffe39a!important;filter:drop-shadow(0 0 4px #ffdc7a80);animation:journey-route-reveal 1.4s ease both}
+.journey-unlock-burst{position:absolute;inset:0;pointer-events:none;z-index:7}
+.journey-unlock-burst:before{content:'';position:absolute;width:100px;height:100px;left:50%;top:50%;border:3px solid #ffdf9c;border-radius:50%;animation:journey-unlock-ring .9s ease-out both}
+.journey-unlock-burst>i{position:absolute;left:50%;top:50%;width:5px;height:8px;border-radius:3px;background:#ffe3a0;--angle:calc(var(--spark) * 30deg);animation:journey-unlock-spark 1s ease-out both}
+.journey-unlock-burst>b{position:absolute;left:50%;top:-50px;white-space:nowrap;transform:translateX(-50%);padding:6px 12px;border-radius:14px;background:#105571;color:#ffe9ac;border:1px solid #ffdd9666;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;animation:journey-unlock-label 1.2s ease both}
+@keyframes journey-unlock-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes journey-unlock-pop{0%{transform:scale(.9)}45%{transform:scale(1.16)}75%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes journey-unlock-ring{from{transform:translate(-50%,-50%) scale(.7);opacity:.9}to{transform:translate(-50%,-50%) scale(1.65);opacity:0}}
+@keyframes journey-unlock-spark{from{transform:rotate(var(--angle)) translateY(-32px);opacity:1}to{transform:rotate(var(--angle)) translateY(-95px);opacity:0}}
+@keyframes journey-unlock-label{0%{opacity:0;translate:0 8px}20%,75%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
+@keyframes journey-route-reveal{0%{opacity:.3;stroke-dashoffset:30}60%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.journey-unlocking .journey-node,.journey-unlocked-pop .journey-node,.journey-path-unlocking,.journey-unlock-burst>b{animation:none}.journey-unlock-burst:before,.journey-unlock-burst>i{display:none}}

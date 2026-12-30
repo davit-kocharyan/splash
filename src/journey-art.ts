@@ -2,6 +2,7 @@ import {journeyArtDefinitions} from './journey-art-data';
 import type {Frame} from './atlas-frames';
 export type JourneySheet={image:HTMLImageElement;frames:Frame[]};
 const cached=new Map<number,JourneySheet>(),pending=new Map<number,Promise<JourneySheet>>();
+export function getJourneyArtwork(world:number){return cached.get(world)}
 /** Decode only nearby map worlds, without adding all six atlases to the boot loader. */
 export function loadJourneyArtwork(world:number):Promise<JourneySheet>{
  const old=cached.get(world);if(old){cached.delete(world);cached.set(world,old);return Promise.resolve(old)}

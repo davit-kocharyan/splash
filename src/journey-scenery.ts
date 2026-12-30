@@ -12,12 +12,12 @@ function paint(canvas:HTMLCanvasElement,world:number,width:number,height:number,
  for(const p of journeyDecorations(world,w,h)){
   glow(p.x-p.width*.15,p.y-p.height*.5,p.width*.8,lightColors[world]);
   // Every landmark has its own complete painted seabed base.
-  drawJourneyArtwork(c,sheet,p.art,p.x,p.y,p.width,p.height,p.flip,.93);
+  drawJourneyArtwork(c,sheet,p.art,p.x,p.y,p.width,p.height,p.flip,.82);
   const accent=flora[world][p.accent],x=p.x+(p.flip?-1:1)*p.width*.26;
-  drawAsset(c,accent,x,p.y-2,{width:p.width*.26,height:Math.min(49,p.height*.45),anchorY:1,flipX:!p.flip,alpha:world===3?.48:.64});
+  if(p.accent%2===0)drawAsset(c,accent,x,p.y-2,{width:p.width*.26,height:Math.min(49,p.height*.45),anchorY:1,flipX:!p.flip,alpha:world===3?.48:.64});
  }
  // Uneven small bubble groups are atmospheric, never substitutes for landmarks.
- for(let i=0;i<22;i++){const x=rand(i+120)*w,y=220+rand(i+220)*(h-330),r=1.2+rand(i+320)*3.1;c.strokeStyle=world===4?'#ffcc9b32':'#c6fff231';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
+ for(let i=0;i<10;i++){const x=rand(i+120)*w,y=220+rand(i+220)*(h-330),r=1.2+rand(i+320)*3.1;c.strokeStyle=world===4?'#ffcc9b32':'#c6fff231';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
  // Crossfade all illustrated edges into the continuous world-to-world water.
  c.globalCompositeOperation='destination-in';const mask=c.createLinearGradient(0,0,0,h);mask.addColorStop(0,'#0000');mask.addColorStop(Math.min(.25,150/h),'#000');mask.addColorStop(Math.max(.75,1-150/h),'#000');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';
  canvas.dataset.artwork='ready';

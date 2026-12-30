@@ -3,7 +3,7 @@ import {journeyArtDefinitions} from './journey-art-data';
 import {variation} from './terrain';
 export type JourneyDecoration={art:number;x:number;y:number;width:number;height:number;flip:boolean;accent:number};
 const layout=journeyLayout();
-/** Each chapter uses its six different landmarks once, with a clear central route. */
+/** A sparse selection of distinct landmarks leaves room around the level path. */
 export function journeyDecorations(world:number,w:number,h:number){
  const random=(i:number)=>variation(i,world*7919+1327,53),routeWidth=Math.min(720,w),offset=(w-routeWidth)/2;
  const nodes=layout.worlds[world].nodes.map(n=>({x:offset+n.x/100*routeWidth,y:n.y}));
@@ -11,8 +11,9 @@ export function journeyDecorations(world:number,w:number,h:number){
  const order=[0,1,2,3,4,5];
  for(let i=order.length-1;i>0;i--){const j=Math.floor(random(i+100)*(i+1));[order[i],order[j]]=[order[j],order[i]]}
  const pathX=(y:number)=>{let i=nodes.findIndex(n=>n.y>=y);if(i<0)return nodes[nodes.length-1].x;if(i===0)return nodes[0].x;const a=nodes[i-1],b=nodes[i];let lo=0,hi=1;for(let j=0;j<9;j++){const u=(lo+hi)/2,v=1.5*u-1.5*u*u+u*u*u;if(v<(y-a.y)/(b.y-a.y))lo=u;else hi=u}const t=(lo+hi)/2;return a.x+(b.x-a.x)*(t*t*(3-2*t))};
- for(let i=0;i<6;i++){
-  const art=order[i],f=journeyArtDefinitions[world].frames[art],aspect=f[2]*1.5/f[3],base=Math.min(178,w*.31)*(.85+random(i+20)*.25),slot=390+i*(h-505)/5,preferred=random(i+30)>.5;
+ const count=world===0?4:3;
+ for(let i=0;i<count;i++){
+  const art=order[i],f=journeyArtDefinitions[world].frames[art],aspect=f[2]*1.5/f[3],base=Math.min(132,w*.22)*(.88+random(i+20)*.18),slot=415+i*(h-540)/(count-1)+(random(i+50)-.5)*30,preferred=(i+world)%2===0;
   const options:{prop:JourneyDecoration;cost:number}[]=[];
   for(const shrink of [1,.86,.73,.63])for(const dy of [0,-28,28,-56,56,-84,84,-112,112,-140,140])for(const side of [preferred,!preferred]){
    const width=Math.min(base*shrink,165*aspect),height=width/aspect,edge=10+random(i+40)*12,band=Math.min(w,1080),left=(w-band)/2,x=side?left+edge+width/2:left+band-edge-width/2,y=slot+dy;

@@ -9,9 +9,9 @@
 }
 .game-wordmark{display:block;width:100%;height:auto;overflow:visible}
 .logo-lettering{font-family:'Lilita One',sans-serif;font-weight:400;font-style:normal;font-size:86px;letter-spacing:.25px;stroke-linejoin:round;paint-order:stroke fill}
-.logo-ocean-edge{fill:#09617a;stroke:#074c68;stroke-width:9}
+.logo-ocean-edge{fill:#09617a;stroke:#04394f;stroke-width:9.5}
 .logo-gold-depth{fill:#b87329;stroke:#925321;stroke-width:5}
-.logo-gold-face{stroke:#9e6325;stroke-width:1.5;paint-order:stroke fill}
+.logo-gold-face{stroke:#78481d;stroke-width:1.8;paint-order:stroke fill}
 .home-header .brand small.brand-tagline,.loading-screen .loading-slogan.brand-tagline{
  display:table;position:relative;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;font-style:normal;
  line-height:1.3;letter-spacing:1.7px;text-transform:none;text-align:center;white-space:nowrap;

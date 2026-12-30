@@ -16,21 +16,23 @@ import {surfaceStep,meaningfulSplash} from './surface';
 import {drawPassage,preparePassage} from './passages';
 import {drawCaveMarker,caveNoticeDistance,newCaveCompass} from './cave-marker';
 import {fishBuild} from './fish-builds';
-import {campaignBounty} from './career';
+import {campaignBounty,canPlayLevel} from './career';
+import {prepareWorldScenery} from './scenery';
 import {chapters,chapterForLevel,worldFamilies} from './campaign';
 import {designedEncounter,hazardCycle,routePlan,finaleName} from './encounters';
 import {drawWorldScenery,drawBiomeHazard} from './world-art';
 import {logRun,retryPressure} from './playtest';
 import {isPickup,isHazard,hazardSpace,spaceContains,planPickupTrail,pickupLineClear} from './pickup-placement';
-import {hazardCue,rewardCue} from './object-cues';
+import {hazardCue,rewardCue,incomingSharkCue} from './object-cues';
+import {sharkBehavior,approachLane} from './shark-behavior';
 type Entity={layoutReady:boolean;groundAngle:number;variant:number;active:boolean;x:number;y:number;baseY:number;baseX:number;motionAge:number;type:string;r:number;value:number;group:number;phase:number;near:boolean;boss:boolean;warning:boolean;firing:boolean;pulse:number;targetY:number;attackCycle:number;motionSpeed:number;cave?:Passage;source?:Entity};
 type Particle={active:boolean;x:number;y:number;vx:number;vy:number;life:number;max:number;color:string;r:number};
-export type Result={win:boolean;reason:string;score:number;distance:number;gems:number;combo:number;jumps:number;stars:number;objectives:boolean[];newBest:boolean;level:number;mode:string;collectedGems:number;bonusGems:number;bonusLabel:string};
+export type Result={unlockedLevels:number[];win:boolean;reason:string;score:number;distance:number;gems:number;combo:number;jumps:number;stars:number;objectives:boolean[];newBest:boolean;level:number;mode:string;collectedGems:number;bonusGems:number;bonusLabel:string};
 export class Game{
  submarineIntroduced=false;surfaceGlide=true;caveCompass=newCaveCompass();abilityReadyAt=0;pressure=1;faceImpact=0;faceFocus=0;scriptAt=2400;routeAt=3300;finaleGenerated=false;finaleSeen=false;frameCount=0;frameSeconds=0;slowFrames=0;
  setpieces:{start:number;length:number;name:string;seen:boolean;finale:boolean}[]=[];routes:{start:number;length:number;y:number;name:string;role:string;seen:boolean;group:number;entrance?:{x:number;y:number}}[]=[];routeRewards=new Map<number,number>();abilityBursts:{kind:string;x:number;y:number;age:number}[]=[];
  dying=false;deathTime=0;deathReason='';deathCause='';deathPuffs:{x:number;y:number}[]=[];jumpRewarded=false;scorePopups:{active:boolean;x:number;y:number;age:number;points:number;height:number}[]=[];finishX=Infinity;airPeak=0;openSections=0;terrainSeed=0;mode='endless';level=1;running=false;paused=false;hold=false;x=0;y=130;vy=0;rotation=0;time=0;distance=0;score=0;gems=0;combo=1;highestCombo=1;comboTime=0;frenzy=0;jumps=0;near=0;deep=0;airGems=0;airThis=0;rare=0;trails=0;maxHeight=0;maxDepth=0;shield=false;invincible=0;cameraY=100;zoom=1;nextChunk=0;rand=rng(1);entities:Entity[]=[];particles:Particle[]=[];groups=new Map<number,number>();groupId=0;active:Record<string,number>={};banner='';bannerTime=0;milestone=0;lastEel=0;shake=0;settled=false;tutorialStage=0;tutorialClock=0;onEnd:(r:Result)=>void=()=>{};onHUD:()=>void=()=>{};hudTimer=0;debug=false;trailTimer=0;passages:Passage[]=[];nextPassage=1650;passageId=0;difficultyTier=0;passagesCleared=0;ripples:{active:boolean;x:number;age:number;strength:number}[]=[];
- start(mode:string,level=1){Object.assign(this,{mode,level,running:true,paused:false,hold:false,x:0,y:130,vy:0,rotation:0,time:0,distance:0,score:0,gems:0,combo:1,highestCombo:1,comboTime:0,frenzy:0,jumps:0,near:0,deep:0,airGems:0,airThis:0,rare:0,trails:0,maxHeight:0,maxDepth:0,invincible:2,cameraY:100,nextChunk:0,groupId:0,banner:'',bannerTime:0,milestone:0,lastEel:0,shake:0,settled:false,hudTimer:0,tutorialStage:0,tutorialClock:0});this.submarineIntroduced=false;this.surfaceGlide=true;this.caveCompass=newCaveCompass();this.abilityReadyAt=0;this.pressure=mode==='adventure'?retryPressure(level,save.settings.adaptive):1;this.faceImpact=0;this.faceFocus=0;this.scriptAt=level===1?Infinity:2200;this.routeAt=3000;this.finaleGenerated=false;this.finaleSeen=false;this.setpieces=[];this.routes=[];this.routeRewards.clear();this.abilityBursts=[];this.frameCount=0;this.frameSeconds=0;this.slowFrames=0;this.dying=false;this.deathTime=0;this.deathReason='';this.deathCause='';this.deathPuffs=[];this.jumpRewarded=false;for(const popup of this.scorePopups)popup.active=false;this.airPeak=0;this.finishX=mode==='adventure'?levels[level-1].duration*physics.speed*adventureDifficulty(level,.5).speed:Infinity;this.openSections=0;this.passages=[];this.nextPassage=1650;this.passageId=0;this.difficultyTier=0;this.passagesCleared=0;this.shield=save.selected==='puffer';this.active={};this.groups.clear();for(const e of this.entities)e.active=false;for(const p of this.particles)p.active=false;for(const ripple of this.ripples)ripple.active=false;this.terrainSeed=mode==='adventure'?levels[level-1].seed:Math.floor(Math.random()*2147483647);this.rand=rng(this.terrainSeed);this.nextPassage=mode==='adventure'?adventureDifficulty(level).firstCave:1550;this.generate();this.onHUD()}
+ start(mode:string,level=1){Object.assign(this,{mode,level,running:true,paused:false,hold:false,x:0,y:130,vy:0,rotation:0,time:0,distance:0,score:0,gems:0,combo:1,highestCombo:1,comboTime:0,frenzy:0,jumps:0,near:0,deep:0,airGems:0,airThis:0,rare:0,trails:0,maxHeight:0,maxDepth:0,invincible:2,cameraY:100,nextChunk:0,groupId:0,banner:'',bannerTime:0,milestone:0,lastEel:0,shake:0,settled:false,hudTimer:0,tutorialStage:0,tutorialClock:0});this.submarineIntroduced=false;this.surfaceGlide=true;this.caveCompass=newCaveCompass();this.abilityReadyAt=0;this.pressure=mode==='adventure'?retryPressure(level,save.settings.adaptive):1;this.faceImpact=0;this.faceFocus=0;this.scriptAt=level===1?Infinity:2200;this.routeAt=3000;this.finaleGenerated=false;this.finaleSeen=false;this.setpieces=[];this.routes=[];this.routeRewards.clear();this.abilityBursts=[];this.frameCount=0;this.frameSeconds=0;this.slowFrames=0;this.dying=false;this.deathTime=0;this.deathReason='';this.deathCause='';this.deathPuffs=[];this.jumpRewarded=false;for(const popup of this.scorePopups)popup.active=false;this.airPeak=0;this.finishX=mode==='adventure'?levels[level-1].duration*physics.speed*adventureDifficulty(level,.5).speed:Infinity;this.openSections=0;this.passages=[];this.nextPassage=1650;this.passageId=0;this.difficultyTier=0;this.passagesCleared=0;this.shield=save.selected==='puffer';this.active={};this.groups.clear();for(const e of this.entities)e.active=false;for(const p of this.particles)p.active=false;for(const ripple of this.ripples)ripple.active=false;this.terrainSeed=mode==='adventure'?levels[level-1].seed:Math.floor(Math.random()*2147483647);this.rand=rng(this.terrainSeed);this.nextPassage=mode==='adventure'?adventureDifficulty(level).firstCave:1550;prepareWorldScenery(this.world);this.generate();this.onHUD()}
  floorAt(x:number){return seabedDepth(x,this.terrainSeed)}
  get diveLimit(){return this.floorAt(this.x)+10}
  get char(){return characters.find(c=>c.id===save.selected)||characters[0]}
@@ -178,6 +180,29 @@ export class Game{
   this.finaleGenerated=true;this.addSetpiece(x,this.world,true);
   if(this.world===0||this.world===5){const boss=this.spawn('shark',x+60,220,58);boss.boss=true;boss.variant=2;boss.r=58;boss.motionAge=0;boss.attackCycle=-1}
  }
+ updateShark(e:Entity,dt:number){
+  const tuning=sharkBehavior,floor=this.floorAt(e.x),lane=(y:number)=>Math.max(90,Math.min(floor-100,y));
+  if(e.boss){
+   e.motionAge+=dt;const turn=Math.floor(e.motionAge/tuning.bossPeriod),age=e.motionAge%tuning.bossPeriod;
+   if(turn!==e.attackCycle){e.attackCycle=turn;e.targetY=lane(this.y);effect('warning:boss')}
+   e.warning=age<tuning.bossWarning;e.firing=age>=tuning.bossWarning&&age<tuning.bossWarning+tuning.bossCharge;
+   const dash=e.firing?Math.sin((age-tuning.bossWarning)/tuning.bossCharge*Math.PI):0;e.x=this.x-200+tuning.bossReach*dash;
+   e.y=approachLane(e.y,e.targetY,e.warning?78:e.firing?100:50,dt);if(e.warning)this.faceFocus=Math.max(this.faceFocus,.8);return;
+  }
+  const dx=e.x-this.x,notice=Math.max(650,Math.min(1150,this.forwardSpeed*2.1+180));if(Math.abs(dx)>notice+80)return;
+  if(e.attackCycle<0&&this.y>40&&dx<notice&&dx>this.forwardSpeed*.8+e.r*2&&!e.near){
+   const another=this.entities.some(other=>other!==e&&other.active&&other.type==='shark'&&(other.boss?(other.warning||other.firing):other.attackCycle===0||other.attackCycle===1));
+   if(!another){e.attackCycle=0;e.motionAge=0;e.targetY=lane(this.y);effect('warning:shark')}
+  }
+  if(e.attackCycle>=0)e.motionAge+=dt;
+  if(e.attackCycle===0&&e.motionAge>=tuning.warning[e.variant]){e.attackCycle=1;e.motionAge=0}
+  if(e.attackCycle===1&&e.motionAge>=tuning.chargeDuration){e.attackCycle=2;e.motionAge=0}
+  e.warning=e.attackCycle===0;e.firing=e.attackCycle===1;
+  const speed=e.firing?Math.min(tuning.chargeSpeed[e.variant],this.forwardSpeed*.42):e.warning?12:e.attackCycle===2?9:tuning.patrolSpeed[e.variant]+e.phase*.6;
+  e.x-=speed*dt;
+  const target=lane(e.warning||e.firing?e.targetY:e.baseY+Math.sin(this.time*.7+e.phase)*12);
+  e.y=approachLane(e.y,target,e.warning?80:e.firing?110:32,dt);
+ }
  recordFrame(seconds:number){if(this.running&&!this.paused&&!this.dying&&seconds>0&&seconds<.25){this.frameCount++;this.frameSeconds+=seconds;if(seconds>1/40)this.slowFrames++}}
  abilityVisual(kind:string,x=this.x,y=this.y){this.abilityBursts.push({kind,x,y,age:0});effect('ability:'+kind);if(save.settings.vibration&&['cutter','pulse','grace'].includes(kind))navigator.vibrate?.(kind==='pulse'?[12,18,12]:12)}
  generateAdventure(){
@@ -229,7 +254,7 @@ export class Game{
   }
  }
  award(text:string,points=100){const aerial=this.char.id==='dolphin'&&/Jump|Landing|Air/.test(text);this.score+=points*this.combo*(this.frenzy>0?2:1)*(aerial?2:1);this.combo=Math.min(5,this.combo+1);this.highestCombo=Math.max(this.combo,this.highestCombo);this.comboTime=6;this.banner=text;this.bannerTime=2;effect('combo');if(this.combo===5&&this.frenzy<=0){this.frenzy=5;this.banner='Frenzy!';this.burst(this.x,this.y,'#f7d29c',24)}}
- update(dt:number){if(!this.running||this.paused)return;dt=Math.min(dt,.0334);if(this.dying){this.deathTime+=dt;this.shake=Math.max(0,this.shake-dt*10);this.updateEffects(dt);if(this.deathTime>=.85)this.end(false,this.deathReason);return}this.time+=dt;this.faceImpact=Math.max(0,this.faceImpact-dt*3.8);this.faceFocus=Math.max(0,this.faceFocus-dt*2);if(this.build.ability==='guard'&&!this.shield&&this.time>=this.abilityReadyAt){this.shield=true;this.abilityVisual('guard');this.banner='Bubble restored';this.bannerTime=1.3;effect('power')}const up=save.upgrades[this.char.id]||0,build=this.build;const agility=build.control;const previousX=this.x;const speed=this.forwardSpeed;this.x+=speed*dt;this.distance=this.x*.08;this.score+=speed*dt*.04*(this.frenzy>0?2:1);this.invincible=Math.max(0,this.invincible-dt);this.shake=Math.max(0,this.shake-dt*10);for(const k in this.active){this.active[k]-=dt;if(this.active[k]<=0)delete this.active[k]}if(this.frenzy>0){this.frenzy-=dt;if(this.frenzy<=0){this.combo=1;this.comboTime=0}}else if(this.comboTime>0){this.comboTime-=dt;if(this.comboTime<=0)this.combo=1}this.bannerTime=Math.max(0,this.bannerTime-dt);
+ update(dt:number){if(!this.running||this.paused)return;dt=Math.min(dt,.0334);if(this.dying){this.deathTime+=dt;this.shake=Math.max(0,this.shake-dt*10);this.updateEffects(dt);if(this.deathTime>=.85)this.end(false,this.deathReason);return}this.time+=dt;this.faceImpact=Math.max(0,this.faceImpact-dt*3.8);this.faceFocus=Math.max(0,this.faceFocus-dt*2);if(this.build.ability==='guard'&&!this.shield&&this.time>=this.abilityReadyAt){this.shield=true;this.abilityVisual('guard');this.banner='Bubble restored';this.bannerTime=1.3;effect('power')}const up=save.upgrades[this.char.id]||0,build=this.build;const agility=build.control;const previousX=this.x;const speed=this.forwardSpeed;this.x+=speed*dt;this.distance=this.x*.08;if(this.mode==='endless'){prepareWorldScenery(this.world);if(this.distance%500>350)prepareWorldScenery((this.world+1)%6)}this.score+=speed*dt*.04*(this.frenzy>0?2:1);this.invincible=Math.max(0,this.invincible-dt);this.shake=Math.max(0,this.shake-dt*10);for(const k in this.active){this.active[k]-=dt;if(this.active[k]<=0)delete this.active[k]}if(this.frenzy>0){this.frenzy-=dt;if(this.frenzy<=0){this.combo=1;this.comboTime=0}}else if(this.comboTime>0){this.comboTime-=dt;if(this.comboTime<=0)this.combo=1}this.bannerTime=Math.max(0,this.bannerTime-dt);
 if(this.mode==='adventure'&&this.level===1&&!save.tutorial){this.tutorialClock+=dt;let next=false;if(this.tutorialStage===0)next=this.hold&&this.y>220;else if(this.tutorialStage===1)next=this.gems>=2||this.y>390;else if(this.tutorialStage===2)next=this.y<0;else if(this.tutorialStage===3)next=this.y>=0;else if(this.tutorialStage===4)next=this.tutorialClock>3;else if(this.tutorialStage===5)next=this.tutorialClock>5;if(next){this.tutorialStage++;this.tutorialClock=0;if(this.tutorialStage>=6){save.tutorial=true;persist()}}}
 const wasWater=this.y>=0;const oldY=this.y,previousVy=this.vy;
 if(this.hold||this.y>180||this.y< -40)this.surfaceGlide=false;
@@ -270,10 +295,7 @@ if(['mine','jelly','puffer','hook','net'].includes(e.type)){const motion=floatin
 if(e.cave){const motion=floatingMotion(e.type,this.time*e.motionSpeed,e.phase,e.baseY,this.floorAt(e.baseX));e.x=e.baseX+motion.dx*.3;e.y=e.baseY+motion.dy*.16}
 if(e.type==='hook'){const boat=e.source;if(!boat?.active||boat.type!=='boat'||Math.abs(boat.baseX+boat.r*1.7-e.baseX)>1){e.active=false;continue}const pose=boatPose(boat.baseX,boat.baseY,this.time,boat.phase);e.x+=pose.x-boat.baseX;const u=hazardCycle('hook',this.time,e.phase).progress,deploy=u<.18?0:u<.43?(u-.18)/.25:u<.78?1:1-(u-.78)/.22;e.y=24+(e.baseY-24)*(deploy*deploy*(3-2*deploy));e.warning=u>.1&&u<.25;}
 if(e.type==='boat'){const pose=boatPose(e.baseX,e.baseY,this.time,e.phase);e.x=pose.x;e.y=pose.y}
-if(e.type==='shark'){
- if(e.boss){e.motionAge+=dt;const turn=Math.floor(e.motionAge/4.8),phase=e.motionAge%4.8;if(turn!==e.attackCycle){e.attackCycle=turn;e.targetY=Math.max(80,Math.min(this.floorAt(this.x)-100,this.y));effect('warning:boss')}e.warning=phase<1.2;if(e.warning)this.faceFocus=Math.max(this.faceFocus,.8);e.firing=phase>=1.2&&phase<1.9;const dash=e.firing?Math.sin((phase-1.2)/.7*Math.PI):0;e.x=this.x-(220-175*dash);e.y+=(e.targetY-e.y)*Math.min(1,dt*6)}
- else if(Math.abs(e.x-this.x)<650){e.motionAge+=dt;const cycle=hazardCycle('shark',e.motionAge,0),was=e.warning;e.warning=cycle.warning;e.firing=cycle.active;e.pulse=cycle.pulse;if(e.warning&&!was){e.targetY=Math.max(80,Math.min(this.floorAt(e.x)-80,this.y));effect('warning:shark')}e.x-=dt*(e.firing?[255,218,185][e.variant]:[34,25,18][e.variant]+e.phase*2);e.y+=((e.firing||e.warning?e.targetY:e.baseY+Math.sin(this.time+e.phase)*15)-e.y)*dt*(e.firing?[3.3,2.7,2.1][e.variant]:.7)}
-}
+if(e.type==='shark')this.updateShark(e,dt);
 if(e.type==='submarine'){
  e.x-=dt*(18+e.variant*12);e.y=Math.max(95,Math.min(this.floorAt(e.x)-85,e.baseY+Math.sin(this.time*(.55+e.phase*.025)+e.phase)*(10+e.variant*4)));
  if(e.attackCycle<0&&e.x-this.x<600&&e.x>this.x){e.attackCycle=0;e.motionAge=0;effect('warning:submarine')}if(e.attackCycle>=0)e.motionAge+=dt;e.warning=e.attackCycle>=0&&e.motionAge<.9;
@@ -298,6 +320,7 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
  tryGrace(){if(this.build.ability!=='grace'||this.time<this.abilityReadyAt)return false;this.abilityReadyAt=this.time+this.build.cooldown;this.invincible=1.4;this.shake=3;this.abilityVisual('grace');this.banner='Ocean Grace';this.bannerTime=1.4;this.burst(this.x,this.y,'#c4f8ff',24);effect('power');return true}
  end(win:boolean,reason:string){
   if(this.settled)return;this.settled=true;this.running=false;this.hold=false;
+  const playableBefore=this.mode==='adventure'?levels.map(l=>canPlayLevel(save.stars,l.id)):[];
   const score=Math.floor(this.score),l=levels[this.level-1],collectedGems=this.gems;
   const objectives=[win,this.gems>=l.gemGoal,this.objectiveValue>=l.target],stars=win?objectives.filter(Boolean).length:0;
   const newBest=this.mode==='endless'&&(score>save.bestScore||this.distance>save.bestDistance);let bonusGems=0,bonusLabel='';
@@ -307,7 +330,8 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
    bonusLabel=[bounty.firstClear?'First clear +'+bounty.firstClear:'',bounty.starBonus?'New stars +'+bounty.starBonus:'',bounty.mastery?'Mastery chest +'+bounty.mastery:''].filter(Boolean).join(' · ');
   }else{save.bestScore=Math.max(save.bestScore,score);save.bestDistance=Math.max(save.bestDistance,Math.floor(this.distance))}
   logRun({level:this.mode==='adventure'?this.level:0,world:this.world,fish:this.char.id,win,cause:win?'finish':this.deathCause||reason,progress:this.mode==='adventure'?this.progress:this.distance,seconds:this.time,frames:this.frameCount,slowFrames:this.slowFrames,meanFrameMs:this.frameCount?this.frameSeconds/this.frameCount*1000:0});this.gems+=bonusGems;save.gems+=this.gems;save.tutorial=true;persist();if(win)effect('win');else if(!this.dying)effect('hit');
-  this.onEnd({win,reason,score,distance:Math.floor(this.distance),gems:this.gems,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});
+  const unlockedLevels=this.mode==='adventure'?levels.filter((l,i)=>!playableBefore[i]&&canPlayLevel(save.stars,l.id)).map(l=>l.id):[];
+  this.onEnd({unlockedLevels,win,reason,score,distance:Math.floor(this.distance),gems:this.gems,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});
  }
 
  draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);drawWorldScenery(ctx,blend.from,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,1-blend.mix);if(blend.mix>0)drawWorldScenery(ctx,blend.to,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,blend.mix);ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
@@ -325,6 +349,7 @@ for(const route of this.routes){
 for(const ripple of this.ripples)if(ripple.active)waterSplash(ctx,toX(ripple.x),toY(0),s,ripple.age,ripple.strength);
 for(const e of this.entities){
  if(e.active&&e.boss&&e.warning&&this.x>=e.baseX-60){const y=toY(e.targetY);ctx.save();ctx.globalAlpha=.35+Math.sin(t*10)*.12;ctx.strokeStyle='#ffb89e';ctx.fillStyle='#ffe4c8';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(px+58*s,y);ctx.stroke();ctx.setLineDash([]);ctx.font='800 11px sans-serif';ctx.fillText('DODGE',Math.max(12,px-38),y-16);ctx.restore()}
+ if(e.active&&!e.boss&&e.type==='shark'&&e.warning&&toX(e.x)>W-45)incomingSharkCue(ctx,W-28,Math.max(145,Math.min(H-78,toY(e.targetY))),s);
  if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x),y=toY(e.y);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;
  if(e.type==='gem'||e.type==='hidden'){
   if(e.type==='hidden'&&this.char.id!=='angler')continue;
@@ -342,6 +367,7 @@ for(const e of this.entities){
    ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx+boat.r*.4*s,by-boat.r*.32*s);ctx.quadraticCurveTo(bx+boat.r*1.1*s,by-boat.r*1.7*s,bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.strokeStyle='#183f48';ctx.lineWidth=4*s;ctx.stroke();ctx.strokeStyle='#d9b773';ctx.lineWidth=1.7*s;ctx.stroke();
    ctx.beginPath();ctx.moveTo(bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.quadraticCurveTo(x+8*s,(by-boat.r*1.8*s+y-e.r*s)/2,x,y-e.r*s);ctx.strokeStyle='#e2f1ddaa';ctx.lineWidth=1.1*s;ctx.stroke();ctx.restore();
   }
+  if(e.type==='shark'&&!e.boss&&e.warning){ctx.save();ctx.strokeStyle='#ffb59a66';ctx.lineWidth=1.3*s;ctx.setLineDash([4*s,7*s]);const laneY=toY(e.targetY),left=Math.max(px+35*s,x-170*s);ctx.beginPath();ctx.moveTo(left,laneY);ctx.lineTo(x-e.r*s,laneY);ctx.stroke();ctx.restore()}
   if(e.warning){ctx.save();ctx.strokeStyle=e.boss?'#ffb1a4cc':'#ff9985bb';ctx.lineWidth=2*s;ctx.setLineDash([4*s,5*s]);ctx.beginPath();ctx.arc(x,y,(e.r+12)*s,0,Math.PI*2);ctx.stroke();ctx.restore()}
   if(e.type==='rock'){ctx.save();const left=x-e.r*1.3*s,right=x+e.r*1.3*s;ctx.beginPath();ctx.moveTo(left,y-e.r*3*s);ctx.lineTo(right,y-e.r*3*s);for(let gx=right;gx>=left-6*s;gx-=6*s){const wx=this.x+(gx-px)/s;ctx.lineTo(gx,toY(this.floorAt(wx))+s)}ctx.closePath();ctx.clip()}
   if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,toY(0),e.phase,e.variant,e.groundAngle);

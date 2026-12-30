@@ -4,7 +4,7 @@ Generated with the built-in image generation tool for Splash. The six original t
 
 Sources are `public/journey-{coral,ships,kelp,frozen,volcanic,atlantis}-v6.png`; runtime copies use the same names with `.webp`. PNG sources retain their original 1536×1024 resolution and alpha. Runtime atlases are 1024×683 WebP, quality 86 with alpha quality 100 (about 1.2 MB total). All six complete subject bounds are measured offline so phones do not need to scan atlas pixels.
 
-Each world uses six unique primary landmarks, varied in size, side, spacing and supporting flora. Layout avoids level circles and the connecting path. Only nearby world art is loaded and painted; far-off canvases are released, with no animation loop added.
+The map uses a sparse selection of three small primary landmarks per world (four in the longer Coral chapter), with varied side placement and occasional supporting flora. Playable worlds use all six of their corresponding landmarks, seated against the actual ocean-floor profile. Layout avoids level circles and the connecting path. Only nearby world art is loaded and painted; far-off canvases are released, with no animation loop added.
 
 ## Prompt set
 
