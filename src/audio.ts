@@ -1,56 +1,80 @@
 import {save} from './data';
-// Music and effects share the context unlocked by the player's first gesture.
-// This avoids a second HTMLMediaElement autoplay gate on iOS Safari.
-let ctx:AudioContext|undefined;
-let musicBuffer:AudioBuffer|undefined,musicGain:GainNode|undefined,musicSource:AudioBufferSourceNode|undefined;
+// One gesture-unlocked Web Audio context for music and effects, including iOS.
+const tracks=['/music.m4a','/music-ships.m4a','/music-kelp.m4a','/music-frozen.m4a','/music-volcanic.m4a','/music-atlantis.m4a'];
+type Voice={world:number;source:AudioBufferSourceNode;gain:GainNode;filter:BiquadFilterNode;started:number;offset:number;rate:number};
+let ctx:AudioContext|undefined,musicGain:GainNode|undefined,voice:Voice|undefined;
+const buffers=new Map<number,AudioBuffer>(),downloads=new Map<number,Promise<ArrayBuffer>>(),loading=new Set<number>(),failed=new Set<number>(),retiring=new Set<Voice>(),offsets=new Map<number,number>();
 let ambient:AudioBufferSourceNode|undefined,ambientGain:GainNode|undefined,ambientFilter:BiquadFilterNode|undefined,lastWarning=-10;
-let musicLoading=false,musicError='',musicOffset=0,musicStarted=0,musicVolume=.24,musicRate=1;
-
+let desiredWorld=0,musicError='',musicVolume=.24,musicRate=1,musicCutoff=14000;
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+export function preloadMusic(world=0){
+ world=clamp(Math.floor(world),0,tracks.length-1);
+ let download=downloads.get(world);
+ if(!download){download=fetch(tracks[world]).then(response=>{if(!response.ok)throw new Error('Soundtrack download failed');return response.arrayBuffer()}).catch(error=>{downloads.delete(world);throw error});downloads.set(world,download)}
+ return download;
+}
+function release(v:Voice){v.source.disconnect();v.gain.disconnect();v.filter.disconnect();retiring.delete(v);trimBuffers()}
+function trimBuffers(){for(const world of buffers.keys()){if(buffers.size<=3)break;if(world!==desiredWorld&&world!==voice?.world&&![...retiring].some(v=>v.world===world))buffers.delete(world)}}
+function remember(v:Voice){if(ctx)offsets.set(v.world,(v.offset+(ctx.currentTime-v.started)*v.rate)%(v.source.buffer?.duration||1))}
 function stopMusic(){
- if(!ctx||!musicSource)return;
- musicOffset=(musicOffset+(ctx.currentTime-musicStarted)*musicRate)%(musicBuffer?.duration||1);
- musicSource.stop();musicSource.disconnect();musicSource=undefined;
+ if(voice){remember(voice);voice.source.stop();voice=undefined}
+ for(const v of retiring)v.source.stop();
+ retiring.clear();
 }
-let soundtrackDownload:Promise<ArrayBuffer>|undefined;
-export function preloadMusic(){
- if(!soundtrackDownload)soundtrackDownload=fetch('/music.m4a').then(response=>{if(!response.ok)throw new Error('Soundtrack download failed');return response.arrayBuffer()}).catch(error=>{soundtrackDownload=undefined;throw error});
- return soundtrackDownload;
+function loadMusic(world:number){
+ if(!ctx||buffers.has(world)||loading.has(world)||failed.has(world))return;
+ const context=ctx;loading.add(world);musicError='';
+ void preloadMusic(world).then(bytes=>context.decodeAudioData(bytes.slice(0))).then(buffer=>{buffers.set(world,buffer);loading.delete(world);trimBuffers();syncAudio()})
+ .catch(()=>{loading.delete(world);failed.add(world);musicError='Soundtrack could not load. Tap a control to retry.'});
 }
-function loadMusic(){
- if(!ctx||musicBuffer||musicLoading)return;
- const context=ctx;musicLoading=true;musicError='';
- void preloadMusic().then(bytes=>context.decodeAudioData(bytes.slice(0))).then(buffer=>{musicBuffer=buffer;musicLoading=false;syncAudio()})
- .catch(()=>{musicLoading=false;musicError='Soundtrack could not load. Tap a control to retry.'});
+function startMusic(world:number){
+ if(!ctx||!musicGain)return;
+ const buffer=buffers.get(world);if(!buffer)return;
+ const now=ctx.currentTime,source=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),previous=voice;
+ source.buffer=buffer;source.loop=true;source.playbackRate.value=musicRate;
+ filter.type='lowpass';filter.Q.value=.35;filter.frequency.value=musicCutoff;
+ gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(musicGain);
+ const incoming:Voice={world,source,gain,filter,started:now,offset:offsets.get(world)||0,rate:musicRate};voice=incoming;
+ source.onended=()=>release(incoming);source.start(0,incoming.offset%buffer.duration);
+ gain.gain.linearRampToValueAtTime(1,now+(previous?2.4:.7));
+ if(previous){remember(previous);retiring.add(previous);previous.gain.gain.cancelScheduledValues(now);previous.gain.gain.setValueAtTime(previous.gain.gain.value,now);previous.gain.gain.linearRampToValueAtTime(0,now+2.4);previous.source.stop(now+2.45)}
+ trimBuffers();
 }
 export function initAudio(){
+ failed.clear();
  if(!ctx)try{
   ctx=new AudioContext();musicGain=ctx.createGain();musicGain.gain.value=musicVolume;musicGain.connect(ctx.destination);
   const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),samples=noise.getChannelData(0);let previous=0;for(let i=0;i<samples.length;i++){previous=(previous+(Math.random()*2-1)*.025)/1.025;samples[i]=previous}ambient=ctx.createBufferSource();ambient.buffer=noise;ambient.loop=true;ambientFilter=ctx.createBiquadFilter();ambientFilter.type='lowpass';ambientFilter.frequency.value=450;ambientGain=ctx.createGain();ambientGain.gain.value=0;ambient.connect(ambientFilter);ambientFilter.connect(ambientGain);ambientGain.connect(ctx.destination);ambient.start();
   ctx.addEventListener('statechange',()=>{if(ctx?.state==='running')syncAudio()});
  }catch{return}
- // iOS may report an interrupted context after a phone call or app switch.
  if(ctx.state!=='running'&&ctx.state!=='closed')void ctx.resume().then(syncAudio).catch(()=>{});
  syncAudio();
 }
 export function syncAudio(){
  if(!ctx)return;if(ambientGain&&!save.settings.sfx)ambientGain.gain.value=0;
  if(!save.settings.music){stopMusic();return}
- loadMusic();
- if(!musicBuffer||!musicGain||musicSource||ctx.state!=='running')return;
- musicSource=ctx.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicSource.playbackRate.value=musicRate;musicSource.connect(musicGain);
- musicStarted=ctx.currentTime;musicSource.start(0,musicOffset%musicBuffer.duration);
+ // Keep the old tune playing until the new world's audio has decoded.
+ loadMusic(desiredWorld);
+ if(ctx.state==='running'&&buffers.has(desiredWorld)&&voice?.world!==desiredWorld)startMusic(desiredWorld);
 }
-export function soundscape(depth:number,frenzy:boolean,paused=false,world=0){
+export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,progress=0){
+ desiredWorld=clamp(Math.floor(world),0,tracks.length-1);const advance=clamp(progress,0,1);
  if(ctx&&ambientGain&&ambientFilter){ambientGain.gain.setTargetAtTime(save.settings.sfx&&!paused?(depth>=0?.018:.008):0,ctx.currentTime,.3);ambientFilter.frequency.setTargetAtTime(depth<0?1600:world===4?200:450,ctx.currentTime,.4)}
- const rate=frenzy?1.08:1;musicVolume=paused?.1:depth>=0?.21:.29;
- if(ctx&&musicGain)musicGain.gain.setTargetAtTime(musicVolume,ctx.currentTime,.12);
- if(ctx&&musicSource&&musicRate!==rate){
-  musicOffset=(musicOffset+(ctx.currentTime-musicStarted)*musicRate)%(musicBuffer?.duration||1);musicStarted=ctx.currentTime;
-  musicSource.playbackRate.setValueAtTime(rate,ctx.currentTime);
+ // A small combined tempo/pitch lift builds energy within each chapter.
+ const rate=1+advance*.055+(frenzy?.035:0);musicVolume=paused?.1:depth>=0?.21:.29;
+ musicCutoff=clamp([13800,10500,12000,14500,9200,13000][desiredWorld]+advance*1400-Math.max(0,depth-100)*3,3800,16500);
+ if(ctx&&musicGain)musicGain.gain.setTargetAtTime(musicVolume,ctx.currentTime,.25);
+ if(ctx&&voice){
+  if(Math.abs(voice.rate-rate)>.001){remember(voice);voice.offset=offsets.get(voice.world)||0;voice.started=ctx.currentTime;voice.rate=rate;voice.source.playbackRate.setTargetAtTime(rate,ctx.currentTime,.8)}
+  voice.filter.frequency.setTargetAtTime(musicCutoff,ctx.currentTime,.7);
  }
  musicRate=rate;
+ if(save.settings.music&&ctx){if(!loading.has(desiredWorld)&&!buffers.has(desiredWorld))loadMusic(desiredWorld);if(buffers.has(desiredWorld)&&voice?.world!==desiredWorld)syncAudio();
+  // Warm the next tune near the boundary without decoding every world at boot.
+  if(advance>.7)loadMusic((desiredWorld+1)%tracks.length);
+ }
 }
-export function audioStatus(){return {contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:!!musicBuffer,musicPlaying:!!musicSource&&ctx?.state==='running',duration:musicBuffer?.duration||0,volume:musicVolume,error:musicError}}
+export function audioStatus(){return {contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:buffers.has(desiredWorld),musicPlaying:!!voice&&ctx?.state==='running',world:desiredWorld,playingWorld:voice?.world,duration:voice?.source.buffer?.duration||0,volume:musicVolume,rate:musicRate,decodedTracks:buffers.size,error:musicError}}
 export function effect(kind:string){if(!save.settings.sfx||!ctx)return;const t=ctx.currentTime;
  if(kind.startsWith('warning:')||kind.startsWith('ability:')){
   if(kind.startsWith('warning:')){if(t-lastWarning<.15)return;lastWarning=t}
