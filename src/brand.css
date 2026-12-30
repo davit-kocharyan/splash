@@ -1,25 +1,31 @@
 @font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:block;src:url('/font-lilita-one.ttf') format('truetype')}
-/* Sunlit treasure lettering with a submerged teal edge. */
-.wordmark,.loading-screen .loading-brand{
- font-family:'Lilita One',sans-serif;font-weight:400;font-style:normal;letter-spacing:.25px;line-height:1.08;
- color:#ffd568;background:linear-gradient(180deg,#fff8c9 4%,#ffe59a 23%,#ffc94f 47%,#f4a52c 70%,#ffdb78 91%);
- -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
- -webkit-text-stroke:1px #956024;paint-order:stroke fill;text-shadow:none;
- filter:drop-shadow(0 2px 0 #bd792c) drop-shadow(0 3px 0 #075775) drop-shadow(0 4px 5px #00394e55);
- transform:rotate(-3deg) skewX(-5deg);transform-origin:center;
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:600;font-display:block;src:url('/font-fredoka.ttf') format('truetype')}
+/* One arched, sunlit wordmark on both the home and loading screens. */
+.home-header .brand{display:block;min-height:0;padding:0;overflow:visible}
+.brand-type{display:flex;flex-direction:column;align-items:center}
+.home-header .wordmark,.loading-screen .loading-brand{
+ display:block;width:min(320px,74vw);padding:0;margin:0 auto;font-size:0;line-height:0;
+ background:none;text-shadow:none;filter:none;transform:none;-webkit-text-stroke:0;
 }
-.home-header .brand{gap:12px;overflow:visible}
-.home-header .wordmark{font-size:58px;padding:0 5px 5px 0}
-.home-header .brand-symbol{
- background:radial-gradient(circle at 30% 18%,#51ded9,#138da8 56%,#075773);
- color:#fff0b4;border:2px solid #ffe39b;border-radius:40% 45% 39% 45%;
- box-shadow:inset 0 2px 2px #d7ffff70,inset 0 -4px 6px #00466555,0 3px 0 #075775,0 6px 12px #00425730;
- transform:rotate(-9deg);
+.game-wordmark{display:block;width:100%;height:auto;overflow:visible}
+.logo-lettering{font-family:'Lilita One',sans-serif;font-weight:400;font-style:normal;font-size:86px;letter-spacing:.25px;stroke-linejoin:round;paint-order:stroke fill}
+.logo-ocean-edge{fill:#09617a;stroke:#074c68;stroke-width:9}
+.logo-gold-depth{fill:#b87329;stroke:#925321;stroke-width:5}
+.logo-gold-face{stroke:#9e6325;stroke-width:1.5;paint-order:stroke fill}
+.home-header .brand small.brand-tagline,.loading-screen .loading-slogan.brand-tagline{
+ display:table;position:relative;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;font-style:normal;
+ line-height:1.3;letter-spacing:1.7px;text-transform:none;text-align:center;white-space:nowrap;
+ padding:6px 18px 7px;margin:-8px auto 0;border-radius:5px 5px 15px 15px;
+ color:#ecfff3;background:linear-gradient(180deg,#249ead,#14768e);border:1px solid #b4f4e6;
+ box-shadow:inset 0 1px 0 #dcfff44d,0 3px 0 #0a506a,0 5px 8px #00354a24;
+ text-shadow:0 1px 1px #084d66;opacity:1;
 }
-.home-header .brand-symbol svg{filter:drop-shadow(0 1px 0 #00758f);transform:rotate(9deg)}
-.home-header .brand small{color:#12526a;letter-spacing:2px;font-weight:800;text-shadow:0 1px 0 #d2fff475;margin-top:4px}
-.loading-screen .loading-brand{font-size:clamp(50px,13vw,72px);padding-bottom:6px}
-.loading-screen .loading-slogan{color:#ffe5a2;opacity:1}
-@media(max-width:760px){.home-header .wordmark{font-size:52px}.home-header .brand small{letter-spacing:1.5px}}
-@media(max-width:360px){.home-header .wordmark{font-size:46px}.home-header .brand{gap:10px}}
-@media(max-height:540px) and (orientation:landscape){.home-header .wordmark{font-size:43px}.home-header .brand small{font-size:11px;letter-spacing:1.5px;margin-top:2px}.loading-screen .loading-brand{font-size:48px}}
+.loading-screen .loading-brand{width:min(340px,82vw)}
+.loading-screen .loading-slogan.brand-tagline{margin-bottom:36px;color:#f1fff3}
+@media(max-width:760px){.home-header .wordmark{width:min(285px,74vw)}.home-header .brand small.brand-tagline{font-size:14px;letter-spacing:1.4px;padding:5px 16px 6px}}
+@media(max-width:360px){.home-header .wordmark{width:245px}.home-header .brand small.brand-tagline{font-size:13px;padding-inline:14px}}
+@media(max-height:540px) and (orientation:landscape){
+ .home-header .wordmark{width:220px}.home-header .brand small.brand-tagline{font-size:12px;letter-spacing:1.2px;padding:4px 14px 5px;margin-top:-8px}
+ .loading-screen .loading-brand{width:240px}.loading-screen .loading-slogan.brand-tagline{font-size:12px;margin-bottom:22px}
+}
+@media(max-height:350px) and (orientation:landscape){.home-header .wordmark{width:195px}.home-header .brand small.brand-tagline{font-size:11px;padding:3px 12px 4px}}

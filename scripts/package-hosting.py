@@ -41,7 +41,7 @@ for name, relative in replacements.items():
     html = html.replace('./' + name, './' + relative).replace('"/' + name, '"./' + relative)
 (target / 'index.html').write_text(html)
 (target / 'licenses').mkdir()
-for name in ['DM-Sans-OFL.txt', 'Outfit-OFL.txt', 'Lilita-One-OFL.txt']:
+for name in ['DM-Sans-OFL.txt', 'Outfit-OFL.txt', 'Lilita-One-OFL.txt', 'Fredoka-OFL.txt']:
     shutil.copy2(root / name, target / 'licenses' / name)
 (target / 'DEPLOYMENT.txt').write_text('''Splash! — Ocean Adventure | Hosting edition
 
