@@ -4,7 +4,7 @@ import {drawAsset} from './assets';
 import {bubble,powerBadge,currentFlow,waterSplash,jumpPopup,collisionPuff,abilityBurst} from './effects';
 import {effect} from './audio';
 import {endlessDifficulty,createPassage,passageCenter,passageHalfGap,passageWalls,passageCollision,type Passage} from './endless';
-import {seabedDepth,seabedSlope,variation} from './terrain';
+import {seabedDepth,seabedSlope,variation,terrainSeat} from './terrain';
 import {adventureDifficulty} from './progression';
 import {jumpReward,jumpRewardConfig} from './jump-rewards';
 import {floatingMotion,boatPose,birdFlightY} from './motion';
@@ -21,7 +21,7 @@ import {chapters,chapterForLevel,worldFamilies} from './campaign';
 import {designedEncounter,hazardCycle,routePlan,finaleName} from './encounters';
 import {drawWorldScenery,drawBiomeHazard} from './world-art';
 import {logRun,retryPressure} from './playtest';
-type Entity={variant:number;active:boolean;x:number;y:number;baseY:number;baseX:number;motionAge:number;type:string;r:number;value:number;group:number;phase:number;near:boolean;boss:boolean;warning:boolean;firing:boolean;pulse:number;targetY:number;attackCycle:number;motionSpeed:number;cave?:Passage;source?:Entity};
+type Entity={groundAngle:number;variant:number;active:boolean;x:number;y:number;baseY:number;baseX:number;motionAge:number;type:string;r:number;value:number;group:number;phase:number;near:boolean;boss:boolean;warning:boolean;firing:boolean;pulse:number;targetY:number;attackCycle:number;motionSpeed:number;cave?:Passage;source?:Entity};
 type Particle={active:boolean;x:number;y:number;vx:number;vy:number;life:number;max:number;color:string;r:number};
 export type Result={win:boolean;reason:string;score:number;distance:number;gems:number;combo:number;jumps:number;stars:number;objectives:boolean[];newBest:boolean;level:number;mode:string;collectedGems:number;bonusGems:number;bonusLabel:string};
 export class Game{
@@ -41,7 +41,7 @@ export class Game{
  get duration(){return levels[this.level-1].duration}
  get progress(){return this.mode==='adventure'?Math.min(1,this.x/this.finishX):0}
  get objectiveValue(){const l=levels[this.level-1];return ({trail:this.trails,jumps:this.jumps,air:this.airGems,combo:this.highestCombo,near:this.near,deep:this.deep,rare:this.rare} as Record<string,number>)[l.kind]||0}
- spawn(type:string,x:number,y:number,r=20,value=0,group=0){if(type==='boat'){const existing=this.entities.find(e=>e.active&&e.type==='boat'&&Math.abs(e.baseX-x)<85);if(existing)return existing}const variant=type==='boat'?Math.floor(variation(Math.floor(x),this.terrainSeed,211)*3):type==='shark'?Math.floor(variation(Math.floor(x),this.terrainSeed,212)*Math.min(3,this.mode==='adventure'?(this.level<7?1:this.level<9?2:3):1+Math.floor(x*.08/200))):type==='submarine'?Math.floor(variation(Math.floor(x),this.terrainSeed,213)*2):0;if(type==='boat')r*=([.86,1.1,1.2][variant])*(.9+variation(Math.floor(x),this.terrainSeed,214)*.18);if(type==='shark')r*=([.82,1.02,1.23][variant])*(.93+variation(Math.floor(x),this.terrainSeed,215)*.14);if(type==='submarine')r*=variant?1.1:1;if(type==='anchor')y=12;if(type==='treasure')y=this.floorAt(x)-20;if(type==='coral')y=this.floorAt(x)-r*1.5+3;if(type==='rock')y=this.floorAt(x)-r+3;if(type==='vent')y=this.floorAt(x)-r*.8+3;if(type==='kelp')y=this.floorAt(x)-r*7+3;if(y>=0&&(type==='gem'||type==='hidden'||type==='treasure'||type.startsWith('power:')))y=Math.min(y,this.floorAt(x)-(type==='treasure'?20:28));let e=this.entities.find(e=>!e.active);if(!e){e={} as Entity;this.entities.push(e)}Object.assign(e,{variant,active:!(this.mode==='adventure'&&x>=this.finishX-55),type,x,y,baseY:y,baseX:x,motionAge:0,r,value,group,phase:this.rand()*6.28,near:false,boss:false,warning:false,firing:false,pulse:0,targetY:y,attackCycle:-1,motionSpeed:1,cave:undefined,source:undefined});if((type==='hook'||type==='anchor')&&e.active){e.source=this.spawn('boat',x-42,-3,26);e.baseX=e.source.baseX+e.source.r*1.7}this.clearEntity(e,true);return e}
+ spawn(type:string,x:number,y:number,r=20,value=0,group=0){if(type==='boat'){const existing=this.entities.find(e=>e.active&&e.type==='boat'&&Math.abs(e.baseX-x)<85);if(existing)return existing}const variant=type==='boat'?Math.floor(variation(Math.floor(x),this.terrainSeed,211)*3):type==='shark'?Math.floor(variation(Math.floor(x),this.terrainSeed,212)*Math.min(3,this.mode==='adventure'?(this.level<7?1:this.level<9?2:3):1+Math.floor(x*.08/200))):type==='submarine'?Math.floor(variation(Math.floor(x),this.terrainSeed,213)*2):0;if(type==='boat')r*=([.86,1.1,1.2][variant])*(.9+variation(Math.floor(x),this.terrainSeed,214)*.18);if(type==='shark')r*=([.82,1.02,1.23][variant])*(.93+variation(Math.floor(x),this.terrainSeed,215)*.14);if(type==='submarine')r*=variant?1.1:1;if(type==='rock')r*=.82+variation(Math.floor(x),this.terrainSeed,216)*.42;if(type==='anchor')y=12;if(type==='treasure')y=this.floorAt(x)-20;if(type==='coral')y=this.floorAt(x)-r*1.5+3;const rockSeat=type==='rock'?terrainSeat(x,r*2.1,wx=>this.floorAt(wx)):undefined;if(rockSeat)y=rockSeat.y-r;if(type==='vent')y=this.floorAt(x)-r*.8+3;if(type==='kelp')y=this.floorAt(x)-r*7+3;if(y>=0&&(type==='gem'||type==='hidden'||type==='treasure'||type.startsWith('power:')))y=Math.min(y,this.floorAt(x)-(type==='treasure'?20:28));let e=this.entities.find(e=>!e.active);if(!e){e={} as Entity;this.entities.push(e)}Object.assign(e,{groundAngle:rockSeat?.angle||0,variant,active:!(this.mode==='adventure'&&x>=this.finishX-55),type,x,y,baseY:y,baseX:x,motionAge:0,r,value,group,phase:this.rand()*6.28,near:false,boss:false,warning:false,firing:false,pulse:0,targetY:y,attackCycle:-1,motionSpeed:1,cave:undefined,source:undefined});if((type==='hook'||type==='anchor')&&e.active){e.source=this.spawn('boat',x-42,-3,26);e.baseX=e.source.baseX+e.source.r*1.7}if(rockSeat&&rockSeat.roughness>Math.max(10,r*.4))e.active=false;this.clearEntity(e,true);return e}
  clearEntity(e:Entity,settle=false){
   if(!e.active||e.y<0||['boat','bird','current'].includes(e.type)||e.boss)return;
   const f=entityFootprint(e.type,e.r);let y=e.y;
@@ -295,7 +295,9 @@ for(const e of this.entities){
    ctx.beginPath();ctx.moveTo(bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.quadraticCurveTo(x+8*s,(by-boat.r*1.8*s+y-e.r*s)/2,x,y-e.r*s);ctx.strokeStyle='#e2f1ddaa';ctx.lineWidth=1.1*s;ctx.stroke();ctx.restore();
   }
   if(e.warning){ctx.save();ctx.strokeStyle=e.boss?'#ffb1a4cc':'#ffe3a6bb';ctx.lineWidth=2*s;ctx.setLineDash([4*s,5*s]);ctx.beginPath();ctx.arc(x,y,(e.r+12)*s,0,Math.PI*2);ctx.stroke();ctx.restore()}
-  if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,toY(0),e.phase,e.variant);
+  if(e.type==='rock'){ctx.save();const left=x-e.r*1.3*s,right=x+e.r*1.3*s;ctx.beginPath();ctx.moveTo(left,y-e.r*3*s);ctx.lineTo(right,y-e.r*3*s);for(let gx=right;gx>=left-6*s;gx-=6*s){const wx=this.x+(gx-px)/s;ctx.lineTo(gx,toY(this.floorAt(wx))+s)}ctx.closePath();ctx.clip()}
+  if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,toY(0),e.phase,e.variant,e.groundAngle);
+  if(e.type==='rock')ctx.restore();
  }
 }
 for(const p of this.particles){if(!p.active)continue;ctx.globalAlpha=Math.min(1,p.life*1.5);const x=toX(p.x),y=toY(p.y);if(['#a7e9dc','#d8fff3','#6fccc5'].includes(p.color))bubble(ctx,x,y,p.r*s,.65);else{ellipse(x,y,p.r*s,p.r*s,p.color);if(p.life>.55)strokeLine(x-p.r*s,y,x+p.r*s,y,'#fff8e090',.8*s)}}ctx.globalAlpha=1;

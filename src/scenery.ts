@@ -74,7 +74,7 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
   if(variation(tile,seed,72)<(theme===3||theme===4?.4:.25))continue;const wx=tile*plantSpan+variation(tile,seed,73)*115,name=families[Math.floor(variation(tile,seed,74)*families.length)],worldWidth=48+variation(tile,seed,75)*67,p=seat(wx,worldWidth*.45),x=project(p.x),y=depthAt(p.x)+(view?p.y-view.floorAt(p.x):3)*s;
   if(x< -150*s||x>W+150*s)continue;const tall=name==='kelp'||name==='eelgrass',height=(tall?170:85)*( .72+variation(tile,seed,76)*.65)*s,phase=tile*1.19+seed*.002,sway=Math.sin(t*(.43+variation(tile,seed,79)*.4)+phase)*(tall?.04:.012);
   contactShadow(ctx,x,y-3*s,worldWidth*s*.36,worldWidth*s*.045,.16);ctx.save();ctx.translate(x,y);ctx.rotate(p.angle*.55);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
-  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55),px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;ctx.save();if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
+  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55);if(rock.roughness>14)continue;const px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;ctx.save();if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
  }
  ctx.restore();
 }

@@ -81,7 +81,7 @@ for(let layer=0;layer<2;layer++){
 }
 ctx.restore();ctx.beginPath();for(let x=0;x<=W;x+=8){const y=surface+surfaceWave(x,t,view?.seed??7);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle='#d9fff0a0';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(0,surface+8);ctx.lineTo(W,surface+8);ctx.strokeStyle='#c7ffec18';ctx.lineWidth=6;ctx.stroke();for(let i=0;i<18;i++){const x=((i*113-scroll*.17)%(W+150)+W+150)%(W+150)-50;const yy=surface+surfaceWave(x,t,view?.seed??7);strokeLine(x,yy-2,x+12+i%4*7,yy-2,'#e8fff170',1.5)}}
 if(menu){const grad=ctx.createLinearGradient(0,0,W*.75,0);grad.addColorStop(0,'#e5eedb36');grad.addColorStop(.7,'#e5eedb00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}}
-export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0){
+export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0,groundAngle=0){
  t+=phase;ctx.save();ctx.translate(x,y);const unit=r/25;
  if(type==='anchor')chain(ctx,0,-r*.8,waterline===undefined?H+300:Math.max(0,y-r*.8-waterline),unit);
  let rendered=false;
@@ -94,7 +94,7 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='puffer')rendered=drawAsset(ctx,'enemy-puffer',0,0,{width:r*2.3,height:r*2.3,motion:'shark',time:t*.7});
  else if(type==='shark')rendered=drawAsset(ctx,['shark-reef','shark-hammer','shark-greatwhite'][variant%3],0,0,{width:r*3.5,height:r*1.9,rotation:Math.sin(t*(variant===2?.8:1.3))*.018,motion:'shark',time:t*(variant===0?1.18:variant===2?.82:1)});
  else if(type==='coral')rendered=drawAsset(ctx,'danger-coral',0,r*1.5,{width:r*2.35,height:r*3,anchorY:1});
- else if(type==='rock')rendered=drawAsset(ctx,'danger-rock',0,r,{width:r*2.1,height:r*2,anchorY:1});
+ else if(type==='rock'){ctx.save();ctx.translate(0,r);ctx.rotate(groundAngle);rendered=drawAsset(ctx,'danger-rock',0,0,{width:r*2.1,height:r*2,anchorY:1});ctx.restore()}
  else if(type==='boat'){
   const name=['boat-sail','boat-fishing','boat-speed'][variant%3],roll=Math.sin(t*(variant===2?1.1:.75))*.022/(r/25);
   ctx.save();ctx.translate(0,r*.25);ctx.scale(1,-.17);drawAsset(ctx,name,0,0,{width:r*4.2,height:r*4.5,anchorY:1,alpha:.1,rotation:roll});ctx.restore();

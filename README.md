@@ -115,3 +115,5 @@ New original illustrated artwork adds sailboats, fishing boats, motorboats, reef
 See [ARTWORK-V5.md](ARTWORK-V5.md) for saved asset paths, the final prompt, and generation method. This release is built and published for the user's playtesting; no added gameplay test pass is run, as requested.
 
 Rooted coral, rocks, vents, and kelp hazards also seat their actual rendered base on the seabed. Kelp tip movement uses the same game-time phase as its drawing, with the root counter-offset fixed to its original sand position.
+
+Stone obstacles are strictly seabed-only: their base is fitted to the terrain slope, clipped into the sand, and fixed in world space. Unstable placements on sharp terrain changes are omitted. Decorative stone clusters likewise skip unstable seats. Rocks are never assigned free-swimming positions.
