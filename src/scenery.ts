@@ -1,4 +1,5 @@
 import {trackImage} from './loading';
+import {subjectFrames} from './atlas-frames';
 import {variation,noise,terrainSeat,type OceanView} from './terrain';
 import {contactShadow,sandColor} from './lighting';
 import {mixRGB,seabedColor,type ThemeBlend} from './themes';
@@ -6,11 +7,9 @@ import {drawAsset} from './assets';
 import {ctx,W,H,ellipse,path,strokeLine} from './art';
 const atlas=new Image();const landmarkFrames:{x:number;y:number;w:number;h:number}[]=[];
 trackImage(atlas,'Ocean backdrop',()=>{
- const canvas=document.createElement('canvas');canvas.width=atlas.naturalWidth;canvas.height=atlas.naturalHeight;const c=canvas.getContext('2d',{willReadFrequently:true})!;c.drawImage(atlas,0,0);const pixels=c.getImageData(0,0,canvas.width,canvas.height).data,cw=canvas.width/2,ch=canvas.height/2;
- for(let i=0;i<4;i++){const x0=Math.round(i%2*cw),y0=Math.round(Math.floor(i/2)*ch),x1=Math.round(x0+cw),y1=Math.round(y0+ch);let l=x1,r=x0,t=y1,b=y0;
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(pixels[(y*canvas.width+x)*4+3]>64){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
-  landmarkFrames.push(r>l?{x:l,y:t,w:r-l+1,h:b-t+1}:{x:x0,y:y0,w:cw,h:ch});
- }return true;
+ const names=['reef-0','reef-1','reef-2','reef-3'],frames=subjectFrames(atlas,2,2,names);
+ if(frames.size!==names.length)return false;
+ landmarkFrames.splice(0,landmarkFrames.length,...names.map(name=>frames.get(name)!));return true;
 });atlas.src='/reef-atlas-v2.webp';
 const mod=(n:number,m:number)=>(n%m+m)%m;
 /** Original generated scenery is an atlas; gameplay and collisions never depend on bitmap edges. */
@@ -61,20 +60,22 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
  const project=(wx:number)=>view?anchor+(wx-scroll)*s:wx*s-scroll*.22*s;
  const depthAt=(wx:number)=>view?surface+view.floorAt(wx)*s:ground(project(wx));
  const position=view?scroll:scroll*.22,seat=(wx:number,width:number)=>view?terrainSeat(wx,width,view.floorAt):{x:wx,y:0,angle:0,roughness:0};
- ctx.save();ctx.beginPath();ctx.moveTo(-20,-40);ctx.lineTo(W+20,-40);for(let x=W+20;x>=-38;x-=18)ctx.lineTo(x,ground(x)+s);ctx.closePath();ctx.clip();
+ // Only bury the lowest part of foliage; a rising bank must never slice its branches.
+ const clipSand=(root?:number)=>{ctx.beginPath();ctx.moveTo(-20,-40);ctx.lineTo(W+20,-40);for(let x=W+20;x>=-38;x-=18)ctx.lineTo(x,root===undefined?ground(x)+s:Math.max(ground(x)+s,root-8*s));ctx.closePath();ctx.clip()};
+ ctx.save();
  const span=1070+(stage%4)*60,firstLandmark=Math.floor((position-anchor/s)/span),kinds=theme===1?[0,0,3,1]:theme===2?[2,1,2,3]:theme>=3?[1,3,1,1]:stage<3?[2,1,2,3]:[0,1,2,3];
  for(let tile=firstLandmark-1;tile<firstLandmark+Math.ceil(W/(span*s))+3;tile++){
   if(variation(tile,seed,66)<.31)continue;const kind=kinds[Math.floor(variation(tile,seed,68)*kinds.length)],worldWidth=(kind===0?300:kind===1?255:220)*(.8+variation(tile,seed,69)*.4),wx=tile*span+180+variation(tile,seed,67)*500,p=seat(wx,worldWidth);
   if(p.roughness>35)continue;const x=project(p.x),y=depthAt(p.x)+(view?(p.y-view.floorAt(p.x))*s:3*s);if(x< -worldWidth*s||x>W+worldWidth*s)continue;
-  ctx.save();if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';ctx.translate(x,y);ctx.rotate(p.angle);reefProp(kind,0,0,worldWidth*s,menu?.94:.9);ctx.restore();
+  ctx.save();clipSand();if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';ctx.translate(x,y);ctx.rotate(p.angle);reefProp(kind,0,0,worldWidth*s,menu?.94:.9);ctx.restore();
  }
  const families=theme===1?['eelgrass','grass','tube-sponge','sea-fan']:theme===2?['kelp','eelgrass','kelp','sea-fan']:theme===3?['grass','anemone','eelgrass']:theme===4?['tube-sponge','pink-coral','anemone']:theme===5?['sea-fan','anemone','eelgrass','tube-sponge']:stage%3===1?['grass','eelgrass','anemone','kelp']:stage%3===2?['sea-fan','tube-sponge','pink-coral','grass']:['kelp','anemone','sea-fan','eelgrass'];
  const plantSpan=170+(stage%4)*15,first=Math.floor((position-anchor/s)/plantSpan);
  for(let tile=first-2;tile<first+Math.ceil(W/(plantSpan*s))+4;tile++){
   if(variation(tile,seed,72)<(theme===3||theme===4?.4:.25))continue;const wx=tile*plantSpan+variation(tile,seed,73)*115,name=families[Math.floor(variation(tile,seed,74)*families.length)],worldWidth=48+variation(tile,seed,75)*67,p=seat(wx,worldWidth*.45),x=project(p.x),y=depthAt(p.x)+(view?p.y-view.floorAt(p.x):3)*s;
   if(x< -150*s||x>W+150*s)continue;const tall=name==='kelp'||name==='eelgrass',height=(tall?170:85)*( .72+variation(tile,seed,76)*.65)*s,phase=tile*1.19+seed*.002,sway=Math.sin(t*(.43+variation(tile,seed,79)*.4)+phase)*(tall?.04:.012);
-  contactShadow(ctx,x,y-3*s,worldWidth*s*.36,worldWidth*s*.045,.16);ctx.save();ctx.translate(x,y);ctx.rotate(p.angle*.55);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
-  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55);if(rock.roughness>14)continue;const px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;ctx.save();if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
+  contactShadow(ctx,x,y-3*s,worldWidth*s*.36,worldWidth*s*.045,.16);ctx.save();clipSand(y);ctx.translate(x,y);ctx.rotate(p.angle*.55);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
+  if(variation(tile,seed,80)>.45){const rx=wx+worldWidth*.45,rock=seat(rx,55);if(rock.roughness>14)continue;const px=project(rock.x),py=depthAt(rock.x)+(view?rock.y-view.floorAt(rock.x):3)*s;ctx.save();clipSand();if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,(12+variation(tile,seed,81)*24)*s,tile,.86,rock.angle);ctx.restore()}
  }
  ctx.restore();
 }
