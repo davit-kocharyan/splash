@@ -4,6 +4,8 @@ import {drawBird} from './birds';
 import {drawAirplane} from './airplanes';
 import {nightSky,fallingSnow} from './sky';
 import {drawIceFloe} from './ice-floes';
+import {drawNet} from './nets';
+import {ambientBubbles} from './ambient-bubbles';
 import {variation,type OceanView} from './terrain';
 import {oceanLighting,surfaceWave} from './lighting';
 import {drawAsset} from './assets';
@@ -14,7 +16,7 @@ import {distantReef,seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
 export const ctx=canvas.getContext('2d',{alpha:false})!;
 export let W=innerWidth,H=innerHeight,DPR=1;
-export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}resize();addEventListener('resize',resize);
+export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
@@ -65,7 +67,10 @@ if(surface<H){const water=ctx.createLinearGradient(0,surface,0,surface+1150*scal
 distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
-for(let i=0;i<Math.round(24*renderDetail());i++){const x=((i*137.3-scroll*.13+Math.sin(t*.3+i)*12)%(W+30)+W+30)%(W+30);const y=surface+((i*59-t*(8+i%4)*scale)%(H-surface+100)+(H-surface+100))%(H-surface+100);if(y>surface){i%7===0?drawAsset(ctx,'bubbles',x,y,{width:14,height:20,alpha:.16}):bubble(ctx,x,y,1.7+i%3,.24)}}
+for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
+ const wx=scroll+(p.x-(view?.anchorX??0))/scale;if(view&&p.depth>view.floorAt(wx)-12)continue;
+ bubble(ctx,p.x,p.y,p.r,.19);
+}
 // Small, independently layered shoals add life without competing with foreground hazards.
 for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  const seed=view?.seed??47,span=layer?450:365,direction=variation(layer,seed,141)>.5?1:-1;
@@ -85,7 +90,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
   }
  }
 }
-ctx.restore();ctx.beginPath();for(let x=0;x<=W;x+=8){const y=surface+surfaceWave(x,t,view?.seed??7);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle='#d9fff0a0';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(0,surface+8);ctx.lineTo(W,surface+8);ctx.strokeStyle='#c7ffec18';ctx.lineWidth=6;ctx.stroke();for(let i=0;i<18;i++){const x=((i*113-scroll*.17)%(W+150)+W+150)%(W+150)-50;const yy=surface+surfaceWave(x,t,view?.seed??7);strokeLine(x,yy-2,x+12+i%4*7,yy-2,'#e8fff170',1.5)}}
+ctx.restore();ctx.beginPath();for(let x=0;x<=W;x+=8){const y=surface+surfaceWave(x,t,view?.seed??7);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle='#a1dcd54d';ctx.lineWidth=1.15;ctx.stroke();}
 if(menu){const grad=ctx.createLinearGradient(0,0,W*.75,0);grad.addColorStop(0,'#e5eedb36');grad.addColorStop(.7,'#e5eedb00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}}
 export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0,groundAngle=0){
  t+=phase;ctx.save();ctx.translate(x,y);const unit=r/25;
@@ -102,10 +107,10 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='coral')rendered=drawAsset(ctx,'danger-coral',0,r*1.5,{width:r*2.35,height:r*3,anchorY:1});
  else if(type==='rock'){ctx.save();ctx.translate(0,r);ctx.rotate(groundAngle);rendered=drawAsset(ctx,'danger-rock',0,0,{width:r*2.1,height:r*2,anchorY:1});ctx.restore()}
  else if(type==='boat'){
-  const name=['boat-sail','boat-fishing','boat-speed'][variant%3],roll=Math.sin(t*(variant===2?1.1:.75))*.022/(r/25);
-  ctx.save();ctx.translate(0,r*.25);ctx.scale(1,-.17);drawAsset(ctx,name,0,0,{width:r*4.2,height:r*4.5,anchorY:1,alpha:.1,rotation:roll});ctx.restore();
-  rendered=drawAsset(ctx,name,0,r*.25,{width:r*4.2,height:r*4.5,anchorY:1,rotation:roll});
-  ctx.beginPath();ctx.ellipse(0,r*.29,r*1.8,r*.12,0,0,Math.PI);ctx.strokeStyle='#ddfff688';ctx.lineWidth=1.2*unit;ctx.stroke();
+  const name=['boat-sail','boat-fishing','boat-speed'][variant%3],roll=Math.sin(t*(variant===2?1.1:.75))*.012/(r/25),line=waterline===undefined?-y:waterline-y,root=line+r*.32;
+  // Register the hull to the actual wave and tint its submerged strip through the water.
+  ctx.save();ctx.beginPath();ctx.rect(-r*3,-r*6,r*6,r*6+line);ctx.clip();rendered=drawAsset(ctx,name,0,root,{width:r*4.2,height:r*4.5,anchorY:1,rotation:roll});ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(-r*3,line,r*6,r*3);ctx.clip();drawAsset(ctx,name,0,root,{width:r*4.2,height:r*4.5,anchorY:1,alpha:.58,rotation:roll});ctx.restore();
  }
  else if(type==='submarine'){
   rendered=drawAsset(ctx,variant%2?'sub-patrol':'sub-yellow',0,0,{width:r*3.9,height:r*2.25,anchorY:.57,rotation:Math.sin(t*.7)*.014});
@@ -116,7 +121,7 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='airplane')rendered=drawAirplane(ctx,0,0,r,t,variant);
  else if(type==='bird')rendered=drawBird(ctx,0,0,r*2.6,t);
  else if(type==='hook')rendered=drawAsset(ctx,'hook',0,0,{width:r*1.45,height:r*2.5,anchorY:.6});
- else if(type==='net')rendered=drawAsset(ctx,'net',0,0,{width:r*2,height:r*4,stretch:true});
+ else if(type==='net')rendered=drawNet(ctx,r,t);
  else if(type==='anchor')rendered=drawAsset(ctx,'anchor',0,0,{width:r*2.1,height:r*2.5});
  if(!rendered){
   if(type==='coral'){coral(0,r*1.5,r/35,'#e48d83',t)}

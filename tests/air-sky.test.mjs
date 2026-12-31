@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {loadTS} from './load-ts.mjs';
-const {airplaneFlightY}=await loadTS('../src/airplanes.ts');
+const {airplaneFlightY}=await loadTS('../src/motion.ts');
 const {hazardSpace,spaceContains}=await loadTS('../src/pickup-placement.ts');
 const {skyColors,nightAmount,worldAmount,endlessTheme}=await loadTS('../src/themes.ts');
 test('planes stay entirely airborne on a steady bounded lane',()=>{
@@ -19,11 +19,11 @@ test('night, sky colors and frozen snowfall blend continuously through all Endle
  }
 });
 
-test('the moon keeps its scale and horizon-relative position when diving',async()=>{
+test('distant sky moves with gentle parallax instead of following the swimmer',async()=>{
  const {moonPose}=await loadTS('../src/sky.ts');
  for(const [w,h,scale]of [[390,844,.8125],[844,390,.736],[1440,900,1.3]]){
   const surface=h*.48-100*scale,a=moonPose(w,h,surface,scale,47),b=moonPose(w,h,surface-90,scale,47);
-  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.ok(Math.abs((a.y-b.y)-90)<1e-9);
+  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.ok(Math.abs((a.y-b.y)-10.8)<1e-9);
   assert.ok(a.y-a.radius>0);assert.ok(a.y+a.radius<surface);
  }
 });

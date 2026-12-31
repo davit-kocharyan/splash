@@ -10,7 +10,7 @@ export function floatingMotion(type:string,t:number,phase:number,baseY:number,fl
 
 /** Shared hull pose keeps the fishing rod, tether and boat together. */
 export function boatPose(x:number,y:number,t:number,phase:number){
- return {x:x+Math.sin(t*(.3+phase*.04)+phase)*6,y:y+Math.sin(t*(.55+phase*.08)+phase)*2};
+ return {x:x+Math.sin(t*(.3+phase*.04)+phase)*6,y:2+Math.sin(t*(.55+phase*.08)+phase)*.8};
 }
 
 /** Keep the entire gull airborne, including the bob at the bottom of a swoop. */
@@ -18,3 +18,5 @@ export function birdFlightY(base:number,target:number,r:number,t:number,phase:nu
  const safe=-r-16,b=Math.min(base,safe-18),goal=Math.min(target,safe-18),u=Math.max(0,Math.min(1,swoop));
  return Math.min(safe,b+(goal-b)*u+Math.sin(t*(.8+phase*.1)+phase)*12*(1-u*.7));
 }
+/** Level flight stays safely above the surface and never follows the player. */
+export function airplaneFlightY(base:number,r:number,time:number,phase:number){return Math.min(-r*1.3-24,base+Math.sin(time*.65+phase)*7)}

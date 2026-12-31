@@ -4,7 +4,8 @@ let measuredFrame=0,measuredWork=0;
 const budgets=[2000000,1350000,850000];
 export function renderDensity(width:number,height:number,dpr:number){
  const phone=width<=760||height<=540&&width<=1100;
- return Math.min(Math.max(1,dpr||1),phone?1.5:1.75,Math.sqrt(budgets[tier]/Math.max(1,width*height)));
+ const native=Math.max(1,dpr||1),floor=phone?Math.min(2,native):Math.min(1,native);
+ return Math.max(floor,Math.min(native,phone?2.5:1.75,Math.sqrt(budgets[tier]/Math.max(1,width*height))));
 }
 export function renderDetail(){return[1,.75,.55][tier]}
 export function renderTier(){return tier}

@@ -25,3 +25,8 @@
 @media(max-height:650px) and (orientation:portrait){.home-header{gap:6px}.home-header .wordmark{width:220px}}
 @media(max-height:540px) and (orientation:landscape){.home-header{gap:6px}.home-header .brand{align-self:flex-start}.mode-card h2{font-size:27px}.home-header .home-tools .currency,.home-header .home-tools .home-settings{height:40px;min-height:40px}.home-header .home-tools .home-settings{width:40px;min-width:40px}.mode-rank{font-size:11px}.overlay .panel.ocean-dialog.leaderboard-panel{height:calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom))}.leaderboard-panel .panel-head{padding-bottom:8px;margin-bottom:5px}.ocean-dialog.leaderboard-panel .leader-name-bar{margin-bottom:5px;min-height:30px}.ocean-dialog.leaderboard-panel .leader-name-bar .text-button{min-height:30px;padding-block:3px}.leader-tabs>button{min-height:32px;padding-block:5px}.leaderboard-panel .leader-columns{padding-block:7px}}
 @media(max-height:350px) and (orientation:landscape){.mode-card h2{font-size:24px}.leaderboard-panel .panel-head h2{font-size:23px}.leader-tabs>button{min-height:30px}.leaderboard-panel .leader-tabs{padding:3px}.ocean-dialog.leaderboard-panel .leader-name-bar>span{font-size:15px}}
+
+/* Wallet numerals share the path's gold color on every device. */
+.home-header .home-tools .currency[data-action=star-info]{color:#f5d397}
+.home-header .home-tools .currency[data-action=gem-info]{color:#dcf4ed}
+.fish-balance,.journey-panel .journey-wallet{font-variant-numeric:tabular-nums}

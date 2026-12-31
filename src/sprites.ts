@@ -2,7 +2,7 @@ import {trackImage} from './loading';
 import {renderDetail} from './render-quality';
 const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
-export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean};
+export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean;tailPhase?:number};
 const faces=[
  {eye:[.817,.513,.078,.103],mouth:[.91,.635,.052,.04],skin:'#ef9c3c'},
  {eye:[.847,.507,.059,.076],mouth:[.92,.57,.04,.03],skin:'#66b9d1'},
@@ -16,18 +16,18 @@ export function fishFrame(id:string){const i=Math.max(0,ids.indexOf(id));return 
 export function fishExpression(time:number,phase:number,motion?:FishMotion){
  const cycle=((time+phase*1.13)%5.4)/5.4,blink=cycle>.964?Math.sin((cycle-.964)/.036*Math.PI)**2:0;
  const focus=motion?Math.min(.38,Math.max(0,motion.speed-1)*.12+motion.effort*.08+motion.focus*.16):0;
- return {lid:Math.min(1,Math.max(blink,focus+(motion?.impact||0)*.72)),tailRate:5.5+(motion?.effort||.35)*3+Math.min(2,motion?.speed||1),breath:Math.sin(time*2.1+phase)*.022};
+ return {lid:Math.min(1,Math.max(blink,focus+(motion?.impact||0)*.72)),tailRate:7.4,breath:Math.sin(time*2.1+phase)*.022};
 }
 export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,angle:number,time:number,id:string,alpha:number,motion?:FishMotion){
  if(!fishAtlas.complete||!fishAtlas.naturalWidth)return false;
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;
  if(!animated){ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left,top,w,h);ctx.restore();return true}
- const expression=fishExpression(time,index,motion),slices=Math.round(8+6*renderDetail());
+ const expression=fishExpression(time,index,motion),tailPhase=motion?.tailPhase??time*expression.tailRate,slices=Math.round(8+6*renderDetail());
  // A small continuous body wave has most of its movement at the tail and fins.
  for(let i=0;i<slices;i++){
-  const u=i/slices,weight=Math.max(0,1-u/.72),dy=Math.sin(time*expression.tailRate-u*5+index)*w*.017*weight*weight;
-  const stretch=1+Math.sin(time*expression.tailRate+u*4)*.016*weight,sw=f.w/slices+Math.min(1,f.w-f.w*(i+1)/slices);
+  const u=i/slices,weight=Math.max(0,1-u/.72),dy=Math.sin(tailPhase-u*5+index)*w*.017*weight*weight;
+  const stretch=1+Math.sin(tailPhase+u*4)*.016*weight,sw=f.w/slices+Math.min(1,f.w-f.w*(i+1)/slices);
   ctx.drawImage(fishAtlas,f.x+f.w*u,f.y,sw,f.h,left+w*u,top*stretch+dy,w*sw/f.w+.25,h*stretch);
  }
  const face=faces[index],[ex,ey,erx,ery]=face.eye,cx=left+ex*w,cy=top+ey*h,rx=erx*w,ry=ery*h;
