@@ -1,12 +1,12 @@
 import {playCalmEffect} from './calm-effects';
 import {save} from './data';
 // One gesture-unlocked Web Audio context for music and effects, including iOS.
-const tracks=['/music.m4a','/music-ships.m4a','/music-kelp.m4a','/music-frozen.m4a','/music-volcanic.m4a','/music-atlantis.m4a'];
+const tracks=['/music.m4a?mix=calm1','/music-ships.m4a?mix=calm1','/music-kelp.m4a?mix=calm1','/music-frozen.m4a?mix=calm1','/music-volcanic.m4a?mix=calm1','/music-atlantis.m4a?mix=calm1'];
 type Voice={world:number;source:AudioBufferSourceNode;gain:GainNode;filter:BiquadFilterNode;started:number;offset:number;rate:number};
 let ctx:AudioContext|undefined,musicGain:GainNode|undefined,voice:Voice|undefined;
 const buffers=new Map<number,AudioBuffer>(),downloads=new Map<number,Promise<ArrayBuffer>>(),loading=new Set<number>(),failed=new Set<number>(),retiring=new Set<Voice>(),offsets=new Map<number,number>();
 let ambient:AudioBufferSourceNode|undefined,ambientGain:GainNode|undefined,ambientFilter:BiquadFilterNode|undefined,lastWarning=-10;
-let desiredWorld=0,musicError='',musicVolume=.24,musicRate=1,musicCutoff=14000;
+let desiredWorld=0,musicError='',musicVolume=.16,musicRate=.98,musicCutoff=10000;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function preloadMusic(world=0){
  world=clamp(Math.floor(world),0,tracks.length-1);
@@ -61,9 +61,9 @@ export function syncAudio(){
 export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,progress=0){
  desiredWorld=clamp(Math.floor(world),0,tracks.length-1);const advance=clamp(progress,0,1);
  if(ctx&&ambientGain&&ambientFilter){ambientGain.gain.setTargetAtTime(save.settings.sfx&&!paused?(depth>=0?.018:.008):0,ctx.currentTime,.3);ambientFilter.frequency.setTargetAtTime(depth<0?1600:world===4?200:450,ctx.currentTime,.4)}
- // A small combined tempo/pitch lift builds energy within each chapter.
- const rate=1+advance*.055+(frenzy?.035:0);musicVolume=paused?.1:depth>=0?.21:.29;
- musicCutoff=clamp([13800,10500,12000,14500,9200,13000][desiredWorld]+advance*1400-Math.max(0,depth-100)*3,3800,16500);
+ // Keep the soundtrack behind the action, with only a slight pace lift.
+ const rate=.98+advance*.008+(frenzy?.004:0);musicVolume=paused?.07:depth>=0?.15:.18;
+ musicCutoff=clamp([11000,9000,9800,10500,8400,8600][desiredWorld]+advance*500-Math.max(0,depth-100)*2,3800,16500);
  if(ctx&&musicGain)musicGain.gain.setTargetAtTime(musicVolume,ctx.currentTime,.25);
  if(ctx&&voice){
   if(Math.abs(voice.rate-rate)>.001){remember(voice);voice.offset=offsets.get(voice.world)||0;voice.started=ctx.currentTime;voice.rate=rate;voice.source.playbackRate.setTargetAtTime(rate,ctx.currentTime,.8)}
