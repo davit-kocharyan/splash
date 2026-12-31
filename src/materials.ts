@@ -1,2 +1,3 @@
-/** Cave geology is generated from its own shell; it has no repeating bitmap texture to load. */
-export function caveMaterialReady(){return true}
+import {hasAsset} from './assets';
+/** Detailed rock faces are loaded with the boot artwork. */
+export function caveMaterialReady(){return hasAsset('cave-overhang')}

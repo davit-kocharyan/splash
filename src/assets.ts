@@ -6,6 +6,7 @@ export type {Frame} from './atlas-frames';
 import type {Frame} from './atlas-frames';
 /** Shared original-art atlases. Transparent margins are trimmed once when each image loads. */
 const definitions=[
+ {url:'/cave-faces-v8.webp',cols:2,rows:2,connected:true,names:['cave-overhang','cave-shoulder','cave-ledge','cave-crag']},
  {url:'/biome-hazards-v7.webp',cols:2,rows:2,connected:true,names:['thorn-kelp','iceberg','basalt-vent','rune-stone']},
  {url:'/airplanes-v2.webp',cols:2,rows:1,connected:true,names:['plane-coral','plane-teal']},
  {url:'/ocean-diversity-v5.webp',cols:3,rows:4,connected:true,names:['boat-sail','boat-fishing','boat-speed','shark-reef','shark-hammer','shark-greatwhite','sub-yellow','sub-patrol','sea-fan','eelgrass','tube-sponge','anemone']},
@@ -62,3 +63,5 @@ export function assetIcon(name:string,size=22){
  return `<svg class="resource-icon asset-icon asset-icon-${name}" width="${size}" height="${size}" viewBox="0 0 ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" overflow="hidden" aria-hidden="true"><defs><clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><rect width="${f.w}" height="${f.h}"/></clipPath></defs><g clip-path="url(#${clip})"><image href="${atlas.url}" x="${-f.x}" y="${-f.y}" width="${atlas.image.naturalWidth}" height="${atlas.image.naturalHeight}"/></g></svg>`;
 }
 export function assetStatus(){return definitions.map(d=>{const a=assets.get(d.names[0])!;return {url:d.url,ready:a.ready,failed:a.failed,count:a.frames.size}})}
+
+export function hasAsset(name:string){return assets.get(name)?.ready===true}

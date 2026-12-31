@@ -1,4 +1,4 @@
-import {rockBand,rockBandPoint,rockCreases} from './cave-geology';
+import {drawAsset} from './assets';
 import {ctx,W,H} from './art';
 import {renderDetail} from './render-quality';
 import {caveMaterialReady} from './materials';
@@ -34,27 +34,24 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  // Dim distant folds suggest a cavern behind the route, without fake collidable rocks.
  for(let i=0;i<3;i++){const x=p.start+p.length*(.24+i*.25),w=passageWalls(p,x),xx=toX(x),cy=toY((w.ceiling+w.floor)/2),rx=p.length*s*(.13+variation(i,p.seed,91)*.05),ry=(w.floor-w.ceiling)*s*.75;const g=c.createRadialGradient(xx,cy,0,xx,cy,Math.max(rx,ry));g.addColorStop(0,'#0012202d');g.addColorStop(1,'#00122000');c.fillStyle=g;c.beginPath();c.ellipse(xx,cy,rx,ry,-.12+i*.1,0,Math.PI*2);c.fill()}
  c.restore();
- const palettes=[['#617d7c','#476c73','#2d5365','#16394e'],['#1b3b4a','#294d59','#3a626b','#5b7d7c']],cuts=[0,.2,.46,.73,1];
+ // Large painted cliff faces break up the shell; clipping keeps every visible rock
+ // inside the exact collidable boundary. These are cached once, never tiled per frame.
  for(const isRoof of [true,false]){
   const shape=isRoof?roofShape:floorShape;c.save();c.beginPath();traceRock(c,shape);c.clip();
-  for(let band=0;band<cuts.length-1;band++){
-   const raw=rockBand(p,isRoof,cuts[band],cuts[band+1]),points=raw.map((v,i)=>i%2?toY(v):toX(v)),color=palettes[isRoof?0:1][band];
-   fillPath(c,points,color);const shade=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);shade.addColorStop(0,'#c1e0cd1a');shade.addColorStop(.3,'#0b2c3c0a');shade.addColorStop(.58,'#08263724');shade.addColorStop(1,'#8dbaad12');fillPath(c,points,shade as unknown as string);
+  const stone=c.createLinearGradient(0,toY(120),0,toY(950));stone.addColorStop(0,'#667780');stone.addColorStop(.5,'#425260');stone.addColorStop(1,'#303d4b');fillPath(c,shape,stone as unknown as string);
+  const step=145;
+  for(let i=-1;i<=Math.ceil(p.length/step);i++){
+   const wx=p.start+i*step+variation(i,p.seed,isRoof?111:112)*65,w=passageWalls(p,Math.max(p.start,Math.min(p.start+p.length,wx))),thickness=isRoof?w.ceiling-w.roofTop:w.rockBottom-w.floor;
+   if(thickness<6)continue;
+   const name=['cave-overhang','cave-shoulder','cave-ledge','cave-crag'][Math.floor(variation(i,p.seed,isRoof?113:114)*4)],width=(280+variation(i,p.seed,115)*150)*s,height=Math.max(100,thickness*1.8)*s;
+   drawAsset(c,name,toX(wx),toY(isRoof?(w.roofTop+w.ceiling)/2:(w.floor+w.rockBottom)/2),{width,height,stretch:true,rotation:(variation(i,p.seed,116)-.5)*.25,flipX:variation(i,p.seed,117)>.5});
   }
-  // A few large water-worn hollows replace the former grid of small stones.
-  for(let i=0;i<Math.ceil(p.length/280);i++){
-   const wx=p.start+95+i*280+variation(i,p.seed,isRoof?93:94)*110;if(wx>p.start+p.length-45)continue;
-   const w=passageWalls(p,wx),thickness=isRoof?w.ceiling-w.roofTop:w.rockBottom-w.floor,xx=toX(wx),yy=toY(rockBandPoint(p,wx,.45,isRoof)),rx=(48+variation(i,p.seed,95)*58)*s,ry=Math.min(30,thickness*.25)*s;
-   if(ry<3*s)continue;const hollow=c.createRadialGradient(xx-rx*.12,yy-ry*.2,0,xx,yy,rx);hollow.addColorStop(0,'#092a3c27');hollow.addColorStop(.65,'#163a4610');hollow.addColorStop(1,'#163a4600');c.fillStyle=hollow;c.beginPath();c.ellipse(xx,yy,rx,ry,-.12,0,Math.PI*2);c.fill();
-  }
-  if(detailed)for(const crease of rockCreases(p)){
-   if(crease.roof!==isRoof)continue;const x=toX(crease.x),a=toY(rockBandPoint(p,crease.x,crease.depth,isRoof)),b=toY(rockBandPoint(p,crease.x,.84,isRoof));c.beginPath();c.moveTo(x-crease.width*s*.3,a);c.bezierCurveTo(x+crease.width*s*.4,a+(b-a)*.25,x-crease.width*s*.2,a+(b-a)*.65,x+crease.width*s*.35,b);c.strokeStyle='#0b293c45';c.lineWidth=1.3*s;c.lineCap='round';c.stroke();
-  }
+  const recess=c.createLinearGradient(0,toY(isRoof?p.entry-200:p.entry),0,toY(isRoof?p.entry:p.entry+250));recess.addColorStop(0,'#07192a00');recess.addColorStop(1,'#07192a50');fillPath(c,shape,recess as unknown as string);
   c.restore();
  }
  // Recessed rounded rims define real ceiling/floor edges and their carved ledges.
  for(const [points,isRoof]of [[ceiling,true],[floor,false]] as const){
-  const rim=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);rim.addColorStop(0,'#739c9c00');rim.addColorStop(.12,isRoof?'#06263d88':'#87a69c65');rim.addColorStop(.8,isRoof?'#06263d99':'#87a69c50');rim.addColorStop(1,'#739c9c00');
+  const rim=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);rim.addColorStop(0,'#a1acb500');rim.addColorStop(.12,isRoof?'#06263d88':'#b2aca565');rim.addColorStop(.8,isRoof?'#06263d99':'#b2aca550');rim.addColorStop(1,'#a1acb500');
   c.beginPath();for(let i=0;i<points.length;i+=2)i?c.lineTo(points[i],points[i+1]):c.moveTo(points[i],points[i+1]);c.strokeStyle=rim;c.lineWidth=(isRoof?4:2.2)*s;c.lineJoin='round';c.lineCap='round';c.stroke();
  }
  // Sparse embedded growth forms small irregular clusters, rather than a repeating light strip.

@@ -1,3 +1,4 @@
+import {courseSection} from './course-director';
 import {Onboarding} from './onboarding';
 import {playtestConfig} from './playtest-config';
 import {characters,levels,physics,powerups,rng,save,persist} from './data';
@@ -128,14 +129,15 @@ export class Game{
  }
 
  addPassage(x:number,tier:number){
-  const p=createPassage(x,++this.passageId,this.rand,{terrainSeed:this.terrainSeed,tier});p.gap+=(1-this.pressure)*90;this.passages.push(p);preparePassage(p);
+  const adventure=this.mode==='adventure'?adventureDifficulty(this.level,this.progress):null;
+  const p=createPassage(x,++this.passageId,this.rand,{terrainSeed:this.terrainSeed,tier,...(adventure?{lengthScale:adventure.caveLength,curves:adventure.caveCurves,travelSpeed:175*adventure.speed,chamber:Math.max(0,this.level-8)*1.4}:{})});p.gap+=(1-this.pressure)*90;this.passages.push(p);preparePassage(p);
   const group=++this.groupId,count=Math.floor(p.length/48);
   for(let i=0;i<count;i++){const gx=p.start+40+i*(p.length-80)/(count-1);this.spawn('gem',gx,passageCenter(p,gx),9,i%6===3?10:i%3===0?5:1,group)}this.groups.set(group,count);
   for(let i=0;i<3+Math.floor(tier/2);i++){const gx=p.start+p.length*(.2+i*.6/(2+Math.floor(tier/2)));this.spawn('hidden',gx,passageCenter(p,gx),9,10)}
   if(p.raised)for(let i=0;i<6;i++){const gx=p.start+80+i*(p.length-160)/5,w=passageWalls(p,gx);this.spawn('gem',gx,(w.rockBottom+w.ground)/2,9,i%2?5:1)}
   // Rooted ledges are part of the walls. Small drifting hazards occupy one side,
   // leaving the opposite half of the tunnel available for a deliberate dodge.
-  const enemies=tier<2?0:tier<4?1:tier<6?2:tier===6?3:4;let previousEnemy=-Infinity;
+  const enemies=tier<2?0:tier<4?1:tier<6?3:tier===6?5:6;let previousEnemy=-Infinity;
   for(let i=0;i<enemies;i++){
    const target=.27+i*.46/Math.max(1,enemies-1);
    let wx=p.start+p.length*target,w=passageWalls(p,wx);
@@ -162,23 +164,25 @@ export class Game{
   if(this.rand()>.48)this.spawn('treasure',wx,this.floorAt(wx)-43,22,25+difficulty*5);
   if(difficulty>=2&&this.rand()>.5)this.spawn('shark',wx+120,depth-315,30);
  }
- addEncounter(x:number,sequence:number,d:{hazards:number;families:string[];tier:number;pairedChance?:number;airChance?:number}){
+ addEncounter(x:number,sequence:number,d:{hazards:number;families:string[];tier:number;pairedChance?:number;airChance?:number;safeLane?:number;surface?:boolean}){
   const floor=this.floorAt(x),bottom=Math.min(floor-100,670),lanes=[115,(115+bottom)/2,bottom];
-  const safe=sequence%3,blocked=[(safe+1)%3,(safe+2)%3],water=d.families.filter(type=>type!=='boat'&&type!=='bird'&&(type!=='submarine'||(this.mode==='adventure'?this.level>=6:x*.08>=230)));
+  const safe=d.safeLane??sequence%3,blocked=[(safe+1)%3,(safe+2)%3],water=d.families.filter(type=>type!=='boat'&&type!=='bird'&&(type!=='submarine'||(this.mode==='adventure'?this.level>=6:x*.08>=230)));
   let hasBoat=false;
   const pairedRoll=this.mode==='adventure'?variation(sequence,this.terrainSeed,233):sequence%5/5,waterCount=d.hazards===1?1:pairedRoll<(d.pairedChance??1)?2:1;
   for(let i=0;i<waterCount;i++){
    const lane=blocked[i],y=lanes[lane];let type=water[Math.floor(this.rand()*water.length)];
+   if(d.surface&&['ice','gate','kelp','vent','hook','anchor','shark','net'].includes(type))type=i%2?'jelly':'mine';
    if(i===0&&!this.submarineIntroduced&&(this.mode==='adventure'?this.level===6:x*.08>=230))type='submarine';if(type==='coral'&&lane!==2)type='jelly';if(type==='rock'&&lane!==2)type='mine';
    const ey=type==='ice'?12:type==='vent'?floor-28:type==='kelp'?floor-155:type==='gate'?Math.min(floor-160,330):type==='coral'?floor-65:type==='rock'?floor-34:type==='net'?Math.min(y,floor-140):y;
    const enemy=this.spawn(type,x,ey,type==='shark'?29:type==='submarine'?29:type==='rock'?32:type==='net'?23:type==='ice'?42:type==='vent'?28:type==='gate'?25:22);
    if(type==='submarine'&&enemy.active)this.submarineIntroduced=true;enemy.motionSpeed=1+Math.min(.6,d.tier*.08);if(type==='hook')hasBoat=true;
   }
+  if(d.surface){this.spawn('boat',x,-3,28);hasBoat=true;if(this.level>=16){const net=this.spawn('net',x,85,27);net.motionSpeed=.55}}
   if(!hasBoat&&(d.airChance===undefined?(d.hazards>=3||(d.tier>=2&&sequence%3===0)):variation(sequence,this.terrainSeed,234)<d.airChance))this.spawn(sequence%2?'bird':'boat',x,sequence%2?-85:-3,25);
  }
  addSetpiece(x:number,index:number,finale=false){
   const d=this.mode==='adventure'?adventureDifficulty(this.level,this.progress):this.difficulty,plan=designedEncounter(this.world,index),length=Math.max(1100,175*d.speed*(finale?9:6.5));
-  for(const slot of plan.slots){const wx=x+slot.at*length,floor=this.floorAt(wx),y=slot.type==='ice'?12:slot.type==='vent'?floor-28:slot.type==='kelp'?floor-155:slot.type==='gate'?Math.min(370,floor-150):100+slot.depth*Math.min(550,floor-180);const hazard=this.spawn(slot.type,wx,y,slot.type==='ice'?42:slot.type==='vent'?28:25);hazard.phase=slot.phase;hazard.motionSpeed=1+d.tier*.06}
+  for(const slot of plan.slots){const wx=x+slot.at*length,floor=this.floorAt(wx),y=slot.type==='boat'?-3:slot.type==='ice'?12:slot.type==='vent'?floor-28:slot.type==='kelp'?floor-155:slot.type==='gate'?Math.min(370,floor-150):100+slot.depth*Math.min(550,floor-180);const hazard=this.spawn(slot.type,wx,y,slot.type==='ice'?42:slot.type==='vent'?28:25);hazard.phase=slot.phase;hazard.motionSpeed=1+d.tier*.06}
   const group=++this.groupId,count=14;for(let i=0;i<count;i++){const wx=x+80+i*(length-160)/(count-1),floor=this.floorAt(wx),y=this.world===3?Math.min(380,floor-140):this.world===4?140:200+Math.sin(i/(count-1)*Math.PI*2)*95;this.spawn('gem',wx,y,9,i%4===0?5:1,group)}this.groups.set(group,count);
   this.setpieces.push({start:x,length,name:finale?finaleName(this.world):plan.name,seen:false,finale});return length;
  }
@@ -229,13 +233,13 @@ export class Game{
    if(finaleSpan&&x>=levelLength-finaleSpan){this.addFinale(x);this.nextChunk=Infinity;break}
    if(x>=this.scriptAt&&x+2600<levelLength-finaleSpan){const length=this.addSetpiece(x,this.openSections++);this.nextChunk=x+length;this.nextPassage=Math.max(this.nextPassage,this.nextChunk+350);this.scriptAt=this.nextChunk+3400;continue}
    if(x>=this.routeAt&&x+1100<levelLength-finaleSpan){this.addSpecialistRoute(x,Math.floor(x/3000)+this.world);this.routeAt=x+4300}
-   if(d.caves&&x>=this.nextPassage&&x+(850+d.tier*255)*1.16+400<levelLength-finaleSpan){const p=this.addPassage(x,d.tier);this.nextChunk=p.start+p.length+380;this.nextPassage=this.nextChunk+d.caveInterval;continue}
+   if(d.caves&&x>=this.nextPassage&&x+(850+d.tier*255)*1.16*d.caveLength+400<levelLength-finaleSpan){const p=this.addPassage(x,d.tier);this.nextChunk=p.start+p.length+380;this.nextPassage=this.nextChunk+d.caveInterval;continue}
    const length=Math.min(d.spacing*d.columns,levelLength-x-90,d.caves&&this.nextPassage>x?this.nextPassage-x:d.spacing*d.columns,Math.max(240,levelLength-finaleSpan-x));this.nextChunk+=length;if(length<230)continue;
-   const section=++this.openSections,group=++this.groupId,count=Math.max(7,Math.ceil(length/95)),base=100+this.rand()*Math.min(370,this.floorAt(x+length*.5)-240),air=(section+([3,8].includes(this.level)?2:0))%4===0,deep=section%5===0;
-   for(let i=0;i<count;i++){const gx=x+90+i*(length-180)/(count-1);let gy=base+Math.sin(i/(count-1)*Math.PI)*85;if(air)gy=22-Math.sin(i/(count-1)*Math.PI)*150;if(deep)gy=220+i/(count-1)*Math.min(520,this.floorAt(gx)-280);this.spawn('gem',gx,gy,10,deep&&i>4?10:group%3===0&&i%3===0?5:1,group)}this.groups.set(group,count);
+   const section=++this.openSections,group=++this.groupId,count=Math.max(7,Math.ceil(length/95)),base=100+this.rand()*Math.min(370,this.floorAt(x+length*.5)-240),profile=courseSection(this.level,section),air=(section+([3,8].includes(this.level)?2:0))%4===0,deep=section%5===0;
+   for(let i=0;i<count;i++){const gx=x+90+i*(length-180)/(count-1);let gy=base+Math.sin(i/(count-1)*Math.PI*profile.curve)*(65+this.level*2);if(air)gy=22-Math.sin(i/(count-1)*Math.PI)*150;if(deep)gy=220+i/(count-1)*Math.min(520,this.floorAt(gx)-280);this.spawn('gem',gx,gy,10,deep&&i>4?10:group%3===0&&i%3===0?5:1,group)}this.groups.set(group,count);
    if(x>d.reaction){
     const columns=Math.max(1,Math.round(length/d.spacing));
-    for(let col=0;col<columns;col++)this.addEncounter(x+(col+.52)*length/columns,section+col,d);
+    for(let col=0;col<columns;col++)this.addEncounter(x+(col+.52)*length/columns,section+col,{...d,...courseSection(this.level,section+col)});
    }
    if(group%4===2){const choices=this.level<4?['shield','magnet','gold']:['shield','magnet','gold','leap','slow','ghost','turbo'];this.spawn('power:'+choices[Math.floor(this.rand()*choices.length)],x+length*.72,base,20)}
    if(this.level>=3&&group%5===3&&(!d.caves||x+length<this.nextPassage-600))this.spawn('current',x+length*.6,350,45,-1);
