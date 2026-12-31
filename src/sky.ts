@@ -5,6 +5,7 @@ export function moonPose(w:number,h:number,_surface:number,_scale:number,seed:nu
  return{radius,x:((base-scroll*.006+padding)%span+span)%span-padding,y:Math.max(radius+24,Math.min(h*.15,100))};
 }
 const moonCache=new Map<string,HTMLCanvasElement>();
+let moonCutout:HTMLCanvasElement|undefined;
 /** Paint soft maria, crater rims and a shaded solid sphere once, rather than per frame. */
 function moonArtwork(radius:number,seed:number){
  const key=radius.toFixed(2)+':'+seed,old=moonCache.get(key);if(old)return old;
@@ -25,7 +26,7 @@ function moonArtwork(radius:number,seed:number){
  c.strokeStyle='#edf0df75';c.lineWidth=.65;c.beginPath();c.arc(0,0,radius-.3,0,Math.PI*2);c.stroke();moonCache.set(key,canvas);while(moonCache.size>6)moonCache.delete(moonCache.keys().next().value!);return canvas;
 }
 /** Cheap, stable celestial details; no image or blur filters are required. */
-export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,scroll:number,seed:number,night:number,scale=1){
+export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,scroll:number,seed:number,night:number,scale=1,occludeMoon?:(target:CanvasRenderingContext2D,left:number,top:number,size:number)=>void){
  if(night<.005||surface<15)return;c.save();c.beginPath();c.rect(0,0,w,Math.min(h,surface));c.clip();
  const moon=moonPose(w,h,surface,scale,seed,scroll),{radius,x:mx,y:my}=moon;
  for(let i=0;i<42;i++){
@@ -36,7 +37,14 @@ export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:nu
   if(i%11===0){c.strokeStyle='#dce8e3';c.lineWidth=.7;c.beginPath();c.moveTo(x-r*2,y);c.lineTo(x+r*2,y);c.moveTo(x,y-r*2);c.lineTo(x,y+r*2);c.stroke()}
  }
  if(my+radius>=0&&my-radius<=h){
-  c.globalAlpha=Math.min(1,night/.65);const extent=radius*1.7;c.drawImage(moonArtwork(radius,seed),mx-extent,my-extent,extent*2,extent*2);
+  c.globalAlpha=Math.min(1,night/.65);const extent=radius*1.7,art=moonArtwork(radius,seed);let image=art;
+  if(occludeMoon){
+   moonCutout??=document.createElement('canvas');if(moonCutout.width!==art.width||moonCutout.height!==art.height){moonCutout.width=art.width;moonCutout.height=art.height}
+   const mask=moonCutout.getContext('2d')!;mask.setTransform(1,0,0,1,0,0);mask.globalCompositeOperation='source-over';mask.clearRect(0,0,art.width,art.height);mask.drawImage(art,0,0);
+   // Mask the moon itself, so translucent night clouds still pass in front of it.
+   mask.setTransform(2,0,0,2,0,0);mask.globalCompositeOperation='destination-out';occludeMoon(mask,mx-extent,my-extent,extent*2);mask.globalCompositeOperation='source-over';image=moonCutout;
+  }
+  c.drawImage(image,mx-extent,my-extent,extent*2,extent*2);
  }
  c.restore();
 }

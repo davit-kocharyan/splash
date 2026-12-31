@@ -6,6 +6,7 @@ export type {Frame} from './atlas-frames';
 import type {Frame} from './atlas-frames';
 /** Shared original-art atlases. Transparent margins are trimmed once when each image loads. */
 const definitions=[
+ {url:'/biome-hazards-v7.webp',cols:2,rows:2,connected:true,names:['thorn-kelp','iceberg','basalt-vent','rune-stone']},
  {url:'/airplanes-v2.webp',cols:2,rows:1,connected:true,names:['plane-coral','plane-teal']},
  {url:'/ocean-diversity-v5.webp',cols:3,rows:4,connected:true,names:['boat-sail','boat-fishing','boat-speed','shark-reef','shark-hammer','shark-greatwhite','sub-yellow','sub-patrol','sea-fan','eelgrass','tube-sponge','anemone']},
  {url:'/scenery-atlas-v3.webp',cols:4,rows:2,connected:true,names:['kelp','grass','pink-coral','sailboat','cloud','gull','reef-rocks','chest']},
@@ -17,7 +18,7 @@ const assets=new Map<string,Atlas>();
 for(const definition of definitions){
  const image=new Image();const atlas:Atlas={url:definition.url,image,frames:new Map(),ready:false,failed:false};
  for(const name of definition.names)assets.set(name,atlas);
- trackImage(image,definition.names[0]==='plane-coral'?'Propeller aircraft':definition.names[0]==='kelp'?'Ocean scenery':definition.names[0]==='jelly'?'Obstacles':definition.names[0]==='boat-sail'?'Ocean life and vessels':'Gems and power-ups',()=>{
+ trackImage(image,definition.names[0]==='thorn-kelp'?'Biome obstacles':definition.names[0]==='plane-coral'?'Propeller aircraft':definition.names[0]==='kelp'?'Ocean scenery':definition.names[0]==='jelly'?'Obstacles':definition.names[0]==='boat-sail'?'Ocean life and vessels':'Gems and power-ups',()=>{
   if('connected' in definition&&definition.connected){atlas.frames=subjectFrames(image,definition.cols,definition.rows,definition.names);atlas.ready=atlas.frames.size===definition.names.length;atlas.failed=!atlas.ready;return atlas.ready}
   const {width,height}=image,cw=width/definition.cols,ch=height/definition.rows;
   const scratch=document.createElement('canvas');scratch.width=width;scratch.height=height;

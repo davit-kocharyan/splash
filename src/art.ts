@@ -2,7 +2,7 @@ import {renderDensity,renderDetail} from './render-quality';
 import {characters,type Character} from './data';
 import {drawBird} from './birds';
 import {drawAirplane} from './airplanes';
-import {nightSky,fallingSnow} from './sky';
+import {nightSky,fallingSnow,moonPose} from './sky';
 import {drawIceFloe} from './ice-floes';
 import {drawNet} from './nets';
 import {ambientBubbles} from './ambient-bubbles';
@@ -55,7 +55,7 @@ function paintBackground(t:number,scroll:number,surface:number,scale:number,them
 const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 // Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
 if(surface>0){
- const skySeed=view?.seed??47;nightSky(ctx,W,H,surface,t,scroll,skySeed,night,scale);
+ const skySeed=view?.seed??47,clouds:{x:number;y:number;width:number;height:number;alpha:number;flipX:boolean}[]=[];
  for(let layer=0;layer<3;layer++){
   const span=650+layer*210,wind=[.8,2.2,5.1][layer],offset=scroll*(.012+layer*.025)-t*wind,first=Math.floor(offset/span);
   for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){
@@ -63,9 +63,12 @@ if(surface>0){
    const x=tile*span-offset+variation(tile,skySeed,104+layer)*span*.7;
    const altitude=52+variation(tile,skySeed,107+layer)*180,y=surface-altitude*scale;
    const width=(65+layer*30+variation(tile,skySeed,110+layer)*130)*( .9+scale*.1);if(x<-width||x>W+width)continue;
-   drawAsset(ctx,'cloud',x,y,{width,height:width*.58,alpha:(.22+layer*.1+variation(tile,skySeed,113+layer)*.14)*(1-night*.65),flipX:variation(tile,skySeed,116+layer)>.5});
+   clouds.push({x,y,width,height:width*.58,alpha:(.22+layer*.1+variation(tile,skySeed,113+layer)*.14)*(1-night*.65),flipX:variation(tile,skySeed,116+layer)>.5});
   }
  }
+ const moon=moonPose(W,H,surface,scale,skySeed,scroll),extent=moon.radius*1.7,cover=night>.005?clouds.filter(cloud=>Math.abs(cloud.x-moon.x)<cloud.width/2+extent&&Math.abs(cloud.y-moon.y)<cloud.height/2+extent):[];
+ nightSky(ctx,W,H,surface,t,scroll,skySeed,night,scale,cover.length?(target,left,top)=>{for(const cloud of cover)drawAsset(target,'cloud',cloud.x-left,cloud.y-top,{width:cloud.width,height:cloud.height,flipX:cloud.flipX})}:undefined);
+ for(const cloud of clouds)drawAsset(ctx,'cloud',cloud.x,cloud.y,cloud);
  // Finite flights enter and leave, instead of permanent birds parked over the same spot.
  const slot=Math.floor(t/10);
  for(let i=slot-2;i<=slot+1;i++){
