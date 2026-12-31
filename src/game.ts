@@ -357,7 +357,7 @@ for(const route of this.routes){
  if(x< -90||x>W+90||gemY<35||y>H+30)continue;
  ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,(entry.x-this.x+20)/70));strokeLine(x,y+14*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);strokeLine(x-4*s,gemY-20*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);strokeLine(x+4*s,gemY-20*s,x,gemY-15*s,'#f6dd9ebb',1.3*s);
  ctx.font=`800 ${Math.max(9,10*s)}px 'DM Sans',sans-serif`;const label='BONUS TRAIL +'+bonus,width=ctx.measureText(label).width+20*s;
- ctx.fillStyle='#103c4ce8';ctx.strokeStyle='#f6dd9e99';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,y-13*s,width,26*s,12*s);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffebbf';ctx.fillText(label,x,y);ctx.restore();
+ ctx.fillStyle='#103c4ce8';ctx.strokeStyle='#f6dd9e99';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,y-13*s,width,26*s,12*s);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e8b45a';ctx.fillText(label,x,y);ctx.restore();
 }
 for(const ripple of this.ripples)if(ripple.active)waterSplash(ctx,toX(ripple.x),toY(0),s,ripple.age,ripple.strength);
 for(const e of this.entities){
@@ -397,11 +397,12 @@ const fx=px+(this.entering?entrancePose(this.entranceAge,this.entranceHeight).of
 for(const fx of this.abilityBursts)abilityBurst(ctx,toX(fx.x),toY(fx.y),s,fx.kind,fx.age);
 for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)-44));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age)}
 if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),toY(p.y),s,this.deathTime,i*.7)}
-if(this.bannerTime>0){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Trebuchet MS',sans-serif`;ctx.shadowColor='#0c3d4c';ctx.shadowBlur=10;ctx.fillStyle=this.frenzy>0?'#ffda8d':'#f8f5de';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
+if(this.bannerTime>0){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Trebuchet MS',sans-serif`;ctx.strokeStyle='#10364e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.fillStyle=this.frenzy>0?'#eca83a':'#e9b452';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.strokeText(this.banner,W*.5,H*.25);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
 if(!this.entering&&this.mode==='adventure'&&this.level===1&&!save.tutorial){const line=['Hold to dive','Follow the blue gems','Release to swim up','Hold to dive back in','A deeper dive builds momentum','Give the reef a little room'][this.tutorialStage]||'Find your flow';ctx.fillStyle='#f8f6e3';ctx.font='600 18px "Trebuchet MS",sans-serif';ctx.textAlign='center';ctx.fillText(line,W*.5,H*.78)}
-if(this.entering){
- const landed=this.entranceAge>=entranceSplashAt,fade=landed?Math.min(1,(entranceDuration-this.entranceAge)/.22):Math.min(1,this.entranceAge/.16);
- ctx.save();ctx.globalAlpha=fade;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${Math.max(25,Math.min(42,W*.075))}px 'Fredoka',sans-serif`;ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#073951';ctx.fillStyle=landed?'#ffd679':'#e3fff8';const label=landed?'GO!':'READY';ctx.strokeText(label,W*.56,H*.28);ctx.fillText(label,W*.56,H*.28);ctx.restore();
+// GO is tied to the control handoff, not the earlier waterline splash.
+if(this.running&&!this.dying&&(this.entering||this.time<.55)){
+ const go=!this.entering,fade=go?Math.min(1,(.55-this.time)/.18):Math.min(1,this.entranceAge/.16,(entranceDuration-this.entranceAge)/.08),pop=go?1+.1*Math.exp(-this.time*12):1;
+ ctx.save();ctx.globalAlpha=Math.max(0,fade);ctx.translate(W*.56,H*.28);ctx.scale(pop,pop);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${Math.max(25,Math.min(42,W*.075))}px 'Fredoka',sans-serif`;ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#073951';ctx.fillStyle=go?'#eab04b':'#e3fff8';const label=go?'GO!':'READY';ctx.strokeText(label,0,0);ctx.fillText(label,0,0);ctx.restore();
 }
 
  }

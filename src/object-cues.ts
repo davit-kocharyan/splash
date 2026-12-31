@@ -15,7 +15,7 @@ export function rewardCue(c:CanvasRenderingContext2D,x:number,y:number,r:number,
   // A ground-level reward, with a clear gem payout instead of an ambiguous box.
   c.strokeStyle='#ffe091b0';c.lineWidth=1.4*s;c.beginPath();c.ellipse(x,y+22*s,r*1.18,6*s,0,0,Math.PI*2);c.stroke();
   const label='+'+value+' GEMS',font=Math.max(9,11*s);c.font=`800 ${font}px 'DM Sans',sans-serif`;const width=c.measureText(label).width+20*s,h=20*s,top=y-43*s;
-  c.fillStyle='#174f60ed';c.strokeStyle='#ffdf8c';c.lineWidth=1.2*s;c.beginPath();c.roundRect(x-width/2,top,width,h,9*s);c.fill();c.stroke();c.fillStyle='#ffedb2';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,top+h/2);
+  c.fillStyle='#174f60ed';c.strokeStyle='#dfaa53';c.lineWidth=1.2*s;c.beginPath();c.roundRect(x-width/2,top,width,h,9*s);c.fill();c.stroke();c.fillStyle='#efb74f';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,top+h/2);
   for(let i=0;i<3;i++){const a=t*.45+i*Math.PI*2/3,xx=x+Math.cos(a)*r*1.2,yy=y-8*s+Math.sin(a)*r*.65;c.globalAlpha=.55;c.strokeStyle='#fff4bf';c.lineWidth=1.3*s;c.beginPath();c.moveTo(xx-2*s,yy);c.lineTo(xx+2*s,yy);c.moveTo(xx,yy-2*s);c.lineTo(xx,yy+2*s);c.stroke()}
  }
  c.restore();

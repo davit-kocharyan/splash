@@ -7,23 +7,20 @@
  background:none;text-shadow:none;filter:none;transform:none;-webkit-text-stroke:0;
 }
 .game-wordmark{display:block;width:100%;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none}
-.home-header .brand small.brand-tagline,.loading-screen .loading-slogan.brand-tagline{
- display:table;position:relative;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;font-style:normal;
- line-height:1.3;letter-spacing:1.7px;text-transform:none;text-align:center;white-space:nowrap;
- padding:6px 18px 7px;margin:-8px auto 0;border-radius:5px 5px 15px 15px;
- color:#ecfff3;background:linear-gradient(180deg,#249ead,#14768e);border:1px solid #b4f4e6;
- box-shadow:inset 0 1px 0 #dcfff44d,0 3px 0 #0a506a,0 5px 8px #00354a24;
- text-shadow:0 1px 1px #084d66;opacity:1;
-}
-.loading-screen .loading-brand{width:min(340px,82vw)}
-.loading-screen .loading-slogan.brand-tagline{margin-bottom:36px;color:#f1fff3}
-@media(max-width:760px){.home-header .wordmark{width:min(285px,74vw)}.home-header .brand small.brand-tagline{font-size:14px;letter-spacing:1.4px;padding:5px 16px 6px}}
-@media(max-width:360px){.home-header .wordmark{width:245px}.home-header .brand small.brand-tagline{font-size:13px;padding-inline:14px}}
-@media(max-height:540px) and (orientation:landscape){
- .home-header .wordmark{width:220px}.home-header .brand small.brand-tagline{font-size:12px;letter-spacing:1.2px;padding:4px 14px 5px;margin-top:-8px}
- .loading-screen .loading-brand{width:240px}.loading-screen .loading-slogan.brand-tagline{font-size:12px;margin-bottom:22px}
-}
-@media(max-height:350px) and (orientation:landscape){.home-header .wordmark{width:195px}.home-header .brand small.brand-tagline{font-size:11px;padding:3px 12px 4px}}
-
 .loading-content{width:min(340px,82vw)}
 .loading-screen .loading-brand{width:100%}
+/* Soft rounded lettering complements the painted logo, without a badge or plaque. */
+.loading-screen .loading-slogan.brand-tagline{
+ display:block;font-family:'Fredoka',sans-serif;font-size:clamp(20px,5vw,25px);font-weight:600;
+ line-height:1.25;letter-spacing:.6px;text-transform:none;text-align:center;white-space:nowrap;
+ padding:0;margin:7px 0 30px;border:0;border-radius:0;background:none;box-shadow:none;
+ color:#f5dfaf;-webkit-text-stroke:1px #0a4660;paint-order:stroke fill;
+ text-shadow:0 2px 0 #06364e;opacity:1;
+}
+@media(max-width:760px){.home-header .wordmark{width:min(285px,74vw)}}
+@media(max-width:360px){.home-header .wordmark{width:245px}}
+@media(max-height:540px) and (orientation:landscape){
+ .home-header .wordmark{width:220px}.loading-content{width:min(240px,70vw)}
+ .loading-screen .loading-slogan.brand-tagline{font-size:20px;margin:5px 0 22px}
+}
+@media(max-height:350px) and (orientation:landscape){.home-header .wordmark{width:195px}}
