@@ -1,3 +1,4 @@
+import {playCalmEffect} from './calm-effects';
 import {save} from './data';
 // One gesture-unlocked Web Audio context for music and effects, including iOS.
 const tracks=['/music.m4a','/music-ships.m4a','/music-kelp.m4a','/music-frozen.m4a','/music-volcanic.m4a','/music-atlantis.m4a'];
@@ -75,10 +76,15 @@ export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,prog
  }
 }
 export function audioStatus(){return {contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:buffers.has(desiredWorld),musicPlaying:!!voice&&ctx?.state==='running',world:desiredWorld,playingWorld:voice?.world,duration:voice?.source.buffer?.duration||0,volume:musicVolume,rate:musicRate,decodedTracks:buffers.size,error:musicError}}
-export function effect(kind:string){if(!save.settings.sfx||!ctx)return;const t=ctx.currentTime;
+export function effect(kind:string,strength=1){if(!save.settings.sfx||!ctx)return;const t=ctx.currentTime;
+ if(kind==='gem'||kind==='splash'){playCalmEffect(ctx,kind,strength);return}
  if(kind.startsWith('warning:')||kind.startsWith('ability:')){
   if(kind.startsWith('warning:')){if(t-lastWarning<.15)return;lastWarning=t}
   const duration=kind.includes('pulse')?.32:kind.includes('boss')?.4:.19,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(i/data.length*Math.PI)*Math.pow(1-i/data.length,1.5);
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type=kind.includes('cutter')?'highpass':'bandpass';filter.frequency.value=kind.includes('boss')?150:kind.includes('shark')?260:kind.includes('gate')?1450:kind.includes('vent')?720:kind.includes('pulse')?330:kind.includes('guard')?1200:950;filter.Q.value=kind.includes('pulse')?4:1.3;gain.gain.value=.1;source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start();return;
  }
- if(kind==='splash'||kind==='hit'){const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=kind==='splash'?1800:550;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start(t);return}const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);const f=kind==='gem'?900:kind==='power'?640:1100;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.12);g.gain.setValueAtTime(kind==='gem'?.045:.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.start(t);o.stop(t+.23)}
+ if(kind==='hit'){const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=550;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start(t);return}const o=ctx.createOscillator(),g=ctx.createGain(),reward=kind==='combo',duration=reward?.2:.22;
+ o.connect(g);g.connect(ctx.destination);const f=reward?760:kind==='power'?640:1100;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(reward?1.15:1.6),t+.12);
+ if(reward){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.027,t+.012)}else g.gain.setValueAtTime(.07,t);
+ g.gain.exponentialRampToValueAtTime(.001,t+duration);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+duration+.01);
+}
