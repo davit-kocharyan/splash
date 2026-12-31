@@ -19,11 +19,11 @@ test('night, sky colors and frozen snowfall blend continuously through all Endle
  }
 });
 
-test('distant sky moves with gentle parallax instead of following the swimmer',async()=>{
+test('moon altitude stays fixed during dives and travel has distant horizontal parallax',async()=>{
  const {moonPose}=await loadTS('../src/sky.ts');
  for(const [w,h,scale]of [[390,844,.8125],[844,390,.736],[1440,900,1.3]]){
   const surface=h*.48-100*scale,a=moonPose(w,h,surface,scale,47),b=moonPose(w,h,surface-90,scale,47);
-  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.ok(Math.abs((a.y-b.y)-10.8)<1e-9);
+  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.equal(a.y,b.y);const travel=moonPose(w,h,surface,scale,47,1000);assert.ok(Math.abs(a.x-travel.x-6)<1e-9);assert.equal(a.y,travel.y);
   assert.ok(a.y-a.radius>0);assert.ok(a.y+a.radius<surface);
  }
 });

@@ -1,24 +1,42 @@
 import {variation} from './terrain';
-/** Keep the moon's size and altitude stable as the swimming camera moves. */
-export function moonPose(w:number,h:number,surface:number,scale:number,seed:number){
- const radius=Math.min(26,w*.045,h*.065),baseline=Math.max(72,h*.48-100*scale),pan=(surface-baseline)*.12;
- return{radius,x:w*(.64+variation(1,seed,311)*.12),y:baseline*.35+pan};
+/** Celestial altitude is screen anchored; only distant horizontal parallax follows travel. */
+export function moonPose(w:number,h:number,_surface:number,_scale:number,seed:number,scroll=0){
+ const radius=Math.min(38,w*.065,h*.075),padding=radius*2,span=w+padding*2,base=w*(.66+variation(1,seed,311)*.12);
+ return{radius,x:((base-scroll*.006+padding)%span+span)%span-padding,y:Math.max(radius+24,Math.min(h*.15,100))};
+}
+const moonCache=new Map<string,HTMLCanvasElement>();
+/** Paint soft maria, crater rims and a shaded solid sphere once, rather than per frame. */
+function moonArtwork(radius:number,seed:number){
+ const key=radius.toFixed(2)+':'+seed,old=moonCache.get(key);if(old)return old;
+ const extent=radius*1.7,canvas=document.createElement('canvas');canvas.width=canvas.height=Math.ceil(extent*4);
+ const c=canvas.getContext('2d')!;c.scale(2,2);c.translate(extent,extent);
+ const halo=c.createRadialGradient(0,0,radius*.8,0,0,extent);halo.addColorStop(0,'#d7e9d928');halo.addColorStop(.65,'#d7e9d90c');halo.addColorStop(1,'#d7e9d900');c.fillStyle=halo;c.fillRect(-extent,-extent,extent*2,extent*2);
+ const disk=c.createRadialGradient(-radius*.35,-radius*.4,radius*.12,0,0,radius*1.06);disk.addColorStop(0,'#f5f0dc');disk.addColorStop(.65,'#d9ded6');disk.addColorStop(1,'#94a5ae');c.fillStyle=disk;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill();c.save();c.clip();
+ for(let i=0;i<5;i++){
+  const x=(variation(i,seed,331)-.5)*radius*1.15,y=(variation(i,seed,332)-.5)*radius*1.3,r=radius*(.18+variation(i,seed,333)*.15);c.beginPath();
+  for(let j=0;j<14;j++){const a=j/14*Math.PI*2,rr=r*(.75+variation(j+i*17,seed,334)*.4),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*.8;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();c.fillStyle='#677f8d26';c.fill();
+ }
+ for(let i=0;i<19;i++){
+  const a=variation(i,seed,341)*Math.PI*2,d=Math.sqrt(variation(i,seed,342))*radius*.91,x=Math.cos(a)*d,y=Math.sin(a)*d,r=radius*(.025+variation(i,seed,343)*.09);
+  const crater=c.createRadialGradient(x-r*.2,y-r*.3,0,x,y,r);crater.addColorStop(0,'#627a8970');crater.addColorStop(.7,'#80939d30');crater.addColorStop(1,'#e6e9de45');c.fillStyle=crater;c.beginPath();c.ellipse(x,y,r,r*.8,.2,0,Math.PI*2);c.fill();c.strokeStyle='#f9f3df60';c.lineWidth=radius*.018;c.beginPath();c.ellipse(x,y+r*.04,r*.82,r*.65,.2,.1,2.8);c.stroke();
+ }
+ for(let i=0;i<90;i++){const a=variation(i,seed,351)*Math.PI*2,d=Math.sqrt(variation(i,seed,352))*radius;c.fillStyle=i%2?'#ffffff0c':'#4b68780c';c.beginPath();c.arc(Math.cos(a)*d,Math.sin(a)*d,radius*.025,0,Math.PI*2);c.fill()}
+ const limb=c.createLinearGradient(-radius,0,radius,0);limb.addColorStop(0,'#152f4500');limb.addColorStop(.65,'#152f4500');limb.addColorStop(1,'#152f454a');c.fillStyle=limb;c.fillRect(-radius,-radius,radius*2,radius*2);c.restore();
+ c.strokeStyle='#edf0df75';c.lineWidth=.65;c.beginPath();c.arc(0,0,radius-.3,0,Math.PI*2);c.stroke();moonCache.set(key,canvas);while(moonCache.size>6)moonCache.delete(moonCache.keys().next().value!);return canvas;
 }
 /** Cheap, stable celestial details; no image or blur filters are required. */
 export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,scroll:number,seed:number,night:number,scale=1){
  if(night<.005||surface<15)return;c.save();c.beginPath();c.rect(0,0,w,Math.min(h,surface));c.clip();
- const baseline=Math.max(72,h*.48-100*scale),pan=(surface-baseline)*.12,moon=moonPose(w,h,surface,scale,seed),{radius,x:mx,y:my}=moon;
+ const moon=moonPose(w,h,surface,scale,seed,scroll),{radius,x:mx,y:my}=moon;
  for(let i=0;i<42;i++){
-  const x=((variation(i,seed,301)*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+variation(i,seed,302)*(h*.56+70)+pan,r=.65+variation(i,seed,303)*1.05;
+  const x=((variation(i,seed,301)*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+variation(i,seed,302)*(h*.56+70),r=.65+variation(i,seed,303)*1.05;
   // The moon occludes distant stars, including during day/night crossfades.
   if(Math.hypot(x-mx,y-my)<radius+r+2)continue;
   c.globalAlpha=night*(.38+variation(i,seed,304)*.45)*(.88+Math.sin(t*(.35+variation(i,seed,305)*.4)+i)*.12);c.fillStyle='#e1eee1';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   if(i%11===0){c.strokeStyle='#dce8e3';c.lineWidth=.7;c.beginPath();c.moveTo(x-r*2,y);c.lineTo(x+r*2,y);c.moveTo(x,y-r*2);c.lineTo(x,y+r*2);c.stroke()}
  }
  if(my+radius>=0&&my-radius<=h){
-  c.globalAlpha=Math.min(1,night/.65);const disk=c.createLinearGradient(mx-radius,my-radius,mx+radius,my+radius);disk.addColorStop(0,'#f0ecd5');disk.addColorStop(1,'#cbd7d0');c.fillStyle=disk;c.beginPath();c.arc(mx,my,radius,0,Math.PI*2);c.fill();c.strokeStyle='#9eafb5';c.lineWidth=.8;c.stroke();c.save();c.clip();
-  c.globalAlpha=Math.min(1,night/.65)*.18;c.fillStyle='#718a96';c.beginPath();c.ellipse(mx+radius*.7,my,radius*.65,radius*1.1,0,0,Math.PI*2);c.fill();
-  for(let i=0;i<5;i++){c.globalAlpha=Math.min(1,night/.65)*.12;c.beginPath();c.ellipse(mx+(variation(i,seed,312)-.5)*radius*1.25,my+(variation(i,seed,313)-.5)*radius*1.3,radius*(.09+variation(i,seed,314)*.1),radius*.1,.2,0,Math.PI*2);c.fill()}c.restore();
+  c.globalAlpha=Math.min(1,night/.65);const extent=radius*1.7;c.drawImage(moonArtwork(radius,seed),mx-extent,my-extent,extent*2,extent*2);
  }
  c.restore();
 }
