@@ -1,5 +1,7 @@
 # Splash! illustrated logo
 
+Historical V2 artwork. The current home/loading logo uses the softer V3 finish documented in `ARTWORK-LOGO-V3.md`.
+
 Original artwork generated with the built-in imagegen tool. The source PNG preserves transparency; the game uses a 1140 × 495 WebP (about 148 KiB), including its alpha channel. No font is needed for the logo.
 
 - Source: `public/splash-logo-v2.png`

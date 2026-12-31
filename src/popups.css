@@ -120,3 +120,13 @@
 @media(max-height:540px){.ocean-dialog .settings-more{padding-top:8px;margin-top:10px}}
 
 .ocean-dialog .settings-row:has(+ .settings-more){border-bottom:0}
+
+/* One earned/unearned star per task, with genuinely hollow missing stars. */
+.node-goal-list{gap:10px;margin:15px 0 18px}
+.node-goal-list li{align-items:center;color:#adcfd6;gap:9px}
+.node-goal-list li.complete{color:#e1f3e9}
+.node-goal-list svg.resource-star{width:21px;height:21px;margin:0}
+.node-goal-list svg.resource-star.empty{filter:none;opacity:1}
+.node-goal-list .resource-star.empty>path:not(:nth-of-type(2)),.node-goal-list .resource-star.empty>ellipse{display:none}
+.node-goal-list .resource-star.empty>path:nth-of-type(2){fill:none;stroke:#92bbc9;stroke-width:1.8}
+.journey-popover .legacy-task-note{font-size:10px;color:#a1c3cd;margin:-5px 0 13px;line-height:1.4}

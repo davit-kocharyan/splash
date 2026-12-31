@@ -1,5 +1,6 @@
 import {chapters,campaignSize,newLevelNames,chapterForLevel,localLevel,isFinale} from './campaign';
 import {campaignBounty,fishPrices} from './career';
+import {levelGoalMask} from './level-goals';
 export type Character = { id:string; name:string; subtitle:string; color:string; accent:string; cost:number; stats:number[]; ability:string };
 export const characters:Character[] = [
 {id:'clown',name:'Cleo',subtitle:'The Clownfish',color:'#ff9849',accent:'#fff4d5',cost:0,stats:[3,3,3,3,3],ability:'A little courage goes a long way. Balanced, buoyant, and ready for anything.'},
@@ -15,14 +16,15 @@ const coralNames=['First light','Find your flow','A leap of faith','Jelly dance'
 export const levels=Array.from({length:campaignSize},(_,i)=>{const id=i+1,world=chapterForLevel(id),local=localLevel(id),j=world?local-1:i,kind=['trail','jumps','air','combo','near','deep','jumps','air','combo','rare'][j],target=[1,2,5,3,2,1,3,10,5,3][j];return {id,world,local,finale:isFinale(id),name:world?newLevelNames[world-1][j]:coralNames[j],duration:world?52+j*4:48+i*3,gemGoal:world?38+world*6+j*5:18+i*6,objective:['Complete a gem trail','Make 2 perfect jumps','Collect 5 airborne gems','Reach a ×3 combo','Make 2 near misses','Return from a deep dive','Make 3 perfect jumps','Collect 10 airborne gems','Reach a ×5 combo','Collect 3 rare gems'][j],kind,target,seed:9173+i*391}});
 export const physics={speed:175,dive:440,rise:370,gravity:430,jump:440};
 export const powerups=[{id:'magnet',name:'Attract Gems',short:'M',color:'#edb0e4',duration:8},{id:'shield',name:'1-Hit Shield',short:'S',color:'#a0e8ff',duration:60},{id:'gold',name:'2x Gems',short:'2×',color:'#ffda75',duration:10},{id:'leap',name:'Higher Jumps',short:'↑',color:'#b6efb4',duration:8},{id:'slow',name:'Slower Speed',short:'◷',color:'#a5beff',duration:6},{id:'ghost',name:'Invincibility',short:'G',color:'#e2dcff',duration:5},{id:'turbo',name:'Fast + Invincible',short:'»',color:'#ffbb86',duration:5}];
-export type Save={playerName:string;gems:number;unlocked:string[];upgrades:Record<string,number>;selected:string;stars:number[];bestScore:number;bestDistance:number;tutorial:boolean;settings:{music:boolean;sfx:boolean;vibration:boolean;adaptive:boolean};rewardedStars:number[];masteryClaimed:boolean;progressionVersion:number};
-const fresh=():Save=>({playerName:'',gems:0,unlocked:['clown'],upgrades:{},selected:'clown',stars:Array(campaignSize).fill(0),bestScore:0,bestDistance:0,tutorial:false,settings:{music:true,sfx:true,vibration:true,adaptive:true},rewardedStars:Array(campaignSize).fill(0),masteryClaimed:false,progressionVersion:3});
+export type Save={playerName:string;gems:number;unlocked:string[];upgrades:Record<string,number>;selected:string;stars:number[];levelGoals:number[];bestScore:number;bestDistance:number;tutorial:boolean;settings:{music:boolean;sfx:boolean;vibration:boolean;adaptive:boolean};rewardedStars:number[];masteryClaimed:boolean;progressionVersion:number};
+const fresh=():Save=>({playerName:'',gems:0,unlocked:['clown'],upgrades:{},selected:'clown',stars:Array(campaignSize).fill(0),levelGoals:Array(campaignSize).fill(0),bestScore:0,bestDistance:0,tutorial:false,settings:{music:true,sfx:true,vibration:true,adaptive:true},rewardedStars:Array(campaignSize).fill(0),masteryClaimed:false,progressionVersion:3});
 export function load():Save{try{
  const raw=JSON.parse(localStorage.getItem('deep-leap-v1')||'null');
  if(raw&&Array.isArray(raw.stars)&&Array.isArray(raw.unlocked)){
   const result:Save={...fresh(),...raw,settings:{...fresh().settings,...raw.settings}};
   result.playerName=typeof result.playerName==='string'?Array.from(result.playerName.replace(/[\u0000-\u001f\u007f]/g,'').trim().replace(/\s+/g,' ')).slice(0,18).join(''):'';
   result.stars=Array.from({length:campaignSize},(_,i)=>Math.max(0,Math.min(3,Number(raw.stars[i])||0)));
+  result.levelGoals=Array.from({length:campaignSize},(_,i)=>levelGoalMask(result.stars[i],Array.isArray(raw.levelGoals)?raw.levelGoals[i]:undefined));
   result.unlocked=Array.from(new Set(['clown',...raw.unlocked.filter((id:string)=>Object.hasOwn(fishPrices,id))]));
   if(!result.unlocked.includes(result.selected))result.selected='clown';
   result.gems=Math.max(0,Number(result.gems)||0);
