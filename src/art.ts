@@ -6,6 +6,7 @@ import {nightSky,fallingSnow} from './sky';
 import {drawIceFloe} from './ice-floes';
 import {drawNet} from './nets';
 import {ambientBubbles} from './ambient-bubbles';
+import {shoalHeading} from './ambient-swim';
 import {variation,type OceanView} from './terrain';
 import {oceanLighting,surfaceWave} from './lighting';
 import {drawAsset} from './assets';
@@ -74,7 +75,8 @@ for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDe
 // Small, independently layered shoals add life without competing with foreground hazards.
 for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  const seed=view?.seed??47,span=layer?450:365,direction=variation(layer,seed,141)>.5?1:-1;
- const offset=scroll*(.13+layer*.09)-t*(8+variation(layer,seed,142)*10)*direction,first=Math.floor(offset/span);
+ const parallax=.13+layer*.09,swimSpeed=8+variation(layer,seed,142)*10,heading=shoalHeading(direction,swimSpeed,view?.cameraSpeed??13,parallax);
+ const offset=scroll*parallax-t*swimSpeed*direction,first=Math.floor(offset/span);
  for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){
   if(variation(tile,seed,143+layer)<.16)continue;
   const x=tile*span-offset+variation(tile,seed,145+layer)*170;if(x<-200||x>W+200)continue;
@@ -82,11 +84,11 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
   const depthLimit=view?Math.max(220,view.floorAt(scroll+(x-view.anchorX)/scale)-100):Math.max(230,(H-surface)/scale-60);
   const depth=75+variation(tile,seed,151+layer)*(depthLimit-75),size=(9+variation(tile,seed,153+layer)*8)*(layer?1.12:.85);
   for(let j=0;j<count;j++){
-   const xx=x+direction*j*(13+variation(j+tile,seed,155)*9)+Math.sin(t*1.4+j+tile)*3;
+   const xx=x+direction*j*(13+variation(j+tile,seed,155)*9);
    const yy=surface+(depth+Math.sin(j*.9+tile)*15+Math.sin(t*.65+tile*.7)*6)*scale;
    if(xx< -35||xx>W+35||yy< -35||yy>H+35)continue;
    if(view&&yy>surface+(view.floorAt(scroll+(xx-view.anchorX)/scale)-45)*scale)continue;
-   ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(direction<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t+j)*.025,t,characters[kind]);ctx.restore();
+   ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(heading<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t+j)*.025,t,characters[kind]);ctx.restore();
   }
  }
 }
