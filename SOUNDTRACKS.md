@@ -18,8 +18,10 @@ Only the opening soundtrack downloads at boot. Other tracks load on demand, with
 
 ## Calmer gameplay effects
 
-Splash and gem feedback remain original procedural Web Audio effects in the existing iOS-unlocked context. Gems now use a short, warm sine plink around 680–708 Hz, with a 14 ms attack and a small downward pitch change instead of the former sharp upward sweep. Pickups within 85 ms share one audible cue so a magnet or gem cluster cannot stack a large number of voices.
+Splash and gem feedback remain original procedural Web Audio effects in the existing iOS-unlocked context. Gems now use a short, warm sine plink starting at 680 Hz, with a 14 ms attack and a small downward pitch change instead of the former sharp upward sweep. Pickups within 85 ms share one audible cue so a magnet or gem cluster cannot stack a large number of voices.
 
 Splashes use a cached, gently smoothed water-noise buffer, band-limited to remove bass thumps and sharp hiss, with a 25 ms swell and a soft decay. Jump strength changes their fullness/duration within a restrained level range. A 220 ms separation prevents duplicate splash bursts. The bonus ping over a perfect landing or gem trail is also quieter and has a smaller pitch lift. Music, power-up cues, and warning cues retain their existing settings.
 
 Offline Chromium renders at 44.1 and 48 kHz compared single events and dense 30-event clusters against the previous synthesis. Single gem RMS fell about 10.4 dB and splash RMS about 12 dB in the sampled renders; dense clusters no longer sum every pickup into a louder burst. Peak level and sample-to-sample transients decreased in all eight comparisons. These are relative digital-output measurements, not hardware loudness guarantees or a listening review on the user's devices.
+
+Consecutive gem pickups now advance through an original short pentatonic chime contour in the existing procedural effects. Gaps longer than 750 ms reset to the single base plink; isolated pickups do not advance the pattern. Audible pickups keep the 85 ms spacing limit and quiet envelope, with a restrained 1% settling of each pitch. An offline check verified distinct consecutive pitches, reset after a gap, suppressed near-simultaneous duplicates, and a combined peak below .018 in the sampled sequence.

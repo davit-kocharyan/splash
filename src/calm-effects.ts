@@ -1,12 +1,14 @@
-type EffectState={lastGem:number;lastSplash:number;water?:AudioBuffer};
+type EffectState={lastGem:number;lastSplash:number;lastGemCollected:number;gemStep:number;water?:AudioBuffer};
 const states=new WeakMap<BaseAudioContext,EffectState>();
 /** Soft attacks, restrained pitch and bounded overlap keep dense pickups comfortable. */
 export function playCalmEffect(ctx:BaseAudioContext,kind:'gem'|'splash',strength=1,at=ctx.currentTime){
- let state=states.get(ctx);if(!state){state={lastGem:-Infinity,lastSplash:-Infinity};states.set(ctx,state)}
+ let state=states.get(ctx);if(!state){state={lastGem:-Infinity,lastSplash:-Infinity,lastGemCollected:-Infinity,gemStep:0};states.set(ctx,state)}
  if(kind==='gem'){
-  if(at-state.lastGem<.085)return false;state.lastGem=at;
-  const tone=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),pitch=680+Math.random()*28;
-  tone.type='sine';tone.frequency.setValueAtTime(pitch,at);tone.frequency.exponentialRampToValueAtTime(pitch*.94,at+.13);
+  const consecutive=at-state.lastGemCollected<=.75;state.lastGemCollected=at;
+  if(at-state.lastGem<.085)return false;state.lastGem=at;state.gemStep=consecutive?state.gemStep+1:0;
+  const steps=[0,2,4,7,9,7,4,2],pitch=680*Math.pow(2,steps[state.gemStep%steps.length]/12);
+  const tone=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  tone.type='sine';tone.frequency.setValueAtTime(pitch,at);tone.frequency.exponentialRampToValueAtTime(pitch*.99,at+.13);
   filter.type='lowpass';filter.frequency.value=1500;filter.Q.value=.35;
   gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.015,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+.16);
   tone.connect(filter);filter.connect(gain);gain.connect(ctx.destination);tone.onended=()=>{tone.disconnect();filter.disconnect();gain.disconnect()};tone.start(at);tone.stop(at+.18);return true;
