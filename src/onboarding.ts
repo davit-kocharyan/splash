@@ -8,12 +8,12 @@ export const lessonSteps=[
 ];
 /** Only player actions advance lessons; entry physics and elapsed time cannot finish them. */
 export class Onboarding{
- stage=0;gems=0;held=0;retry=0;avoided=false;skipped=false;
+ stage=0;gems=0;held=0;retry=0;misses=0;avoided=false;skipped=false;
  get active(){return !this.skipped&&this.stage<lessonSteps.length}
  get cue(){return lessonSteps[Math.min(this.stage,lessonSteps.length-1)]}
  collect(){if(this.active&&this.stage<=1)this.gems++}
  dodge(){if(this.stage===4)this.avoided=true}
- miss(){this.retry=1.8}
+ miss(){this.misses++;this.retry=2.4}
  skip(){this.skipped=true}
  update(frame:LessonFrame){
   if(!this.active)return;this.retry=Math.max(0,this.retry-frame.dt);this.held=frame.hold?this.held+frame.dt:0;
