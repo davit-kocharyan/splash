@@ -2,7 +2,7 @@ import {trackImage} from './loading';
 import {renderDetail} from './render-quality';
 const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
-export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean;tailPhase?:number};
+export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean;tailPhase?:number;ambient?:boolean};
 const faces=[
  {eye:[.817,.513,.078,.103],mouth:[.91,.635,.052,.04],skin:'#ef9c3c'},
  {eye:[.847,.507,.059,.076],mouth:[.92,.57,.04,.03],skin:'#66b9d1'},
@@ -23,13 +23,14 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;
  if(!animated){ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left,top,w,h);ctx.restore();return true}
- const expression=fishExpression(time,index,motion),tailPhase=motion?.tailPhase??time*expression.tailRate,slices=Math.round(8+6*renderDetail());
+ const expression=fishExpression(time,index,motion),tailPhase=motion?.tailPhase??time*expression.tailRate,slices=motion?.ambient?5:Math.round(8+6*renderDetail());
  // A small continuous body wave has most of its movement at the tail and fins.
  for(let i=0;i<slices;i++){
   const u=i/slices,weight=Math.max(0,1-u/.72),dy=Math.sin(tailPhase-u*5+index)*w*.017*weight*weight;
   const stretch=1+Math.sin(tailPhase+u*4)*.016*weight,sw=f.w/slices+Math.min(1,f.w-f.w*(i+1)/slices);
   ctx.drawImage(fishAtlas,f.x+f.w*u,f.y,sw,f.h,left+w*u,top*stretch+dy,w*sw/f.w+.25,h*stretch);
  }
+ if(motion?.ambient){ctx.restore();return true}
  const face=faces[index],[ex,ey,erx,ery]=face.eye,cx=left+ex*w,cy=top+ey*h,rx=erx*w,ry=ery*h;
  if(expression.lid>.025){ctx.save();ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.clip();const lid=expression.lid,g=ctx.createLinearGradient(cx,cy-ry,cx,cy+ry);g.addColorStop(0,face.skin);g.addColorStop(1,face.skin);ctx.fillStyle=g;
   const edge=cy-ry+ry*1.55*lid;ctx.beginPath();ctx.moveTo(cx-rx-2,cy-ry-2);ctx.lineTo(cx+rx+2,cy-ry-2);ctx.lineTo(cx+rx+2,edge);ctx.quadraticCurveTo(cx,edge+ry*.15,cx-rx-2,edge-ry*.05);ctx.closePath();ctx.fill();

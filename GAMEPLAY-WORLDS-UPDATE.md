@@ -11,3 +11,5 @@
 Validation: production TypeScript/Vite build and 12 focused tests for legacy task credit, replay progress, entrance timing/shape, aircraft altitude, moving obstacle clearance, continuous skies/snow, and viewport safety. Visual playtesting is left to the user.
 
 Cave formations now reserve their complete painted bounds (including mouth/contact shadows) against the full width of seabed decorations, stones and ambient shoals/bubbles. Homepage counters use darker numerals for contrast on light glass.
+
+Seabed props retain their run layout after treasure collection and camera dives. World atlas loading completes before a cold start, avoiding fallback-to-final artwork swaps. Opening pickups are excluded from the first max(480 world units, 1.5 seconds of forward travel), including pickups relocated by the clearance planner. Background schools now contain 2–4 fish before adaptive reduction, use wider gaps between schools and individuals, keep seeded depths independent of the sampled seabed, and have subtle independently phased body/tail movement.

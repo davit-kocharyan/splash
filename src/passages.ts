@@ -20,7 +20,7 @@ function fillPath(c:CanvasRenderingContext2D,points:number[],fill:string,stroke?
 
 function dot(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
 /** Geometry and collisions still share the same world-space wall profiles. */
-function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>number,toY:(y:number)=>number,s:number){
+function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>number,toY:(y:number)=>number,s:number,detailed=true){
  const ceiling:number[]=[],floor:number[]=[],roof:number[]=[],base:number[]=[];
  const samples=Math.max(84,Math.ceil(p.length/18));
  for(let i=0;i<=samples;i++){
@@ -38,9 +38,9 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  const darkness=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
  darkness.addColorStop(0,'#00152700');darkness.addColorStop(.12,'#00182d35');darkness.addColorStop(.37,'#00162b8c');darkness.addColorStop(.68,'#00162b9a');darkness.addColorStop(.9,'#00182d35');darkness.addColorStop(1,'#00152700');fillPath(c,inside,darkness as unknown as string);
  const stone=c.createLinearGradient(0,toY(p.entry-p.gap),0,toY(p.entry+p.gap));stone.addColorStop(0,'#7c858b');stone.addColorStop(.4,'#4a5969');stone.addColorStop(1,'#233b50');
- c.shadowColor='#001d3b65';c.shadowBlur=14*s;c.shadowOffsetY=6*s;fillPath(c,roofShape,stone as unknown as string);fillPath(c,floorShape,stone as unknown as string);c.shadowBlur=0;c.shadowOffsetY=0;
+ fillPath(c,roofShape,stone as unknown as string);fillPath(c,floorShape,stone as unknown as string);c.shadowBlur=0;c.shadowOffsetY=0;
  c.save();c.beginPath();trace(roofShape);trace(floorShape);c.clip();
- const material=caveMaterial(c,s,p.seed,toX(p.start),toY(0));if(material){c.fillStyle=material;c.fillRect(toX(p.start)-4*s,topY,p.length*s+8*s,bottomY-topY)}
+ const material=detailed?caveMaterial(c,s,p.seed,toX(p.start),toY(0)):null;if(material){c.fillStyle=material;c.fillRect(toX(p.start)-4*s,topY,p.length*s+8*s,bottomY-topY)}
  // Local face shading gives each formation its own volume instead of repeating reef props.
  const shade=c.createLinearGradient(0,toY(p.entry-p.gap),0,toY(p.entry+p.gap));shade.addColorStop(0,'#c4d5d31a');shade.addColorStop(.4,'#0b2a4160');shade.addColorStop(1,'#071f3978');c.fillStyle=shade;c.fillRect(toX(p.start)-4*s,topY,p.length*s+8*s,bottomY-topY);
  // Irregular embedded blocks and mineral seams give the shell its own structure.
@@ -63,14 +63,14 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  }
  // Subtle, feathered ambient occlusion sits behind the inner roof and floor.
  for(const points of [ceiling,floor]){
-  c.save();c.beginPath();trace(inside);c.clip();c.beginPath();for(let i=8;i<points.length-8;i+=2)i===8?c.moveTo(points[i],points[i+1]):c.lineTo(points[i],points[i+1]);c.strokeStyle='#06263f75';c.lineWidth=4*s;c.shadowColor='#00152caa';c.shadowBlur=17*s;c.stroke();c.restore();
+  c.save();c.beginPath();trace(inside);c.clip();c.beginPath();for(let i=8;i<points.length-8;i+=2)i===8?c.moveTo(points[i],points[i+1]):c.lineTo(points[i],points[i+1]);c.strokeStyle='#06263f75';c.lineWidth=4*s;c.stroke();c.restore();
  }
  // Uneven, sparse bioluminescent growth guides the route without a repeated light strip.
  for(let i=0;i<Math.floor(p.length/95);i++){
   if(variation(i,p.seed,11)<.45)continue;
   const wx=p.start+55+i*95+variation(i,p.seed,12)*55;if(wx>p.start+p.length-40)continue;
   const cy=passageCenter(p,wx),gap=passageHalfGap(p,wx),dir=variation(i,p.seed,13)>.5?1:-1,x=toX(wx),y=toY(cy+dir*(gap-6));
-  c.shadowColor='#8affd5';c.shadowBlur=(7+variation(i,p.seed,14)*7)*s;dot(c,x,y,(1.5+variation(i,p.seed,15))*s,2.4*s,'#a1f6d0');c.shadowBlur=0;
+  const glow=c.createRadialGradient(x,y,0,x,y,10*s);glow.addColorStop(0,'#8affd54a');glow.addColorStop(1,'#8affd500');dot(c,x,y,10*s,10*s,glow as unknown as string);dot(c,x,y,(1.5+variation(i,p.seed,15))*s,2.4*s,'#a1f6d0');
  }
  // A few dedicated slate pebbles blend the mouth into the sand without reef sprites.
  for(const wx of [p.start+18,p.start+p.length-20]){
@@ -80,32 +80,50 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  c.restore();
 }
 
-type CaveArt={canvas:HTMLCanvasElement;left:number;top:number;width:number;height:number;textured:boolean};
+type CaveTile={canvas:HTMLCanvasElement;left:number;width:number};
+type CaveArt={canvas:HTMLCanvasElement;left:number;top:number;width:number;height:number;textured:boolean;tiles:CaveTile[];next:number;density:number};
 const cached=new WeakMap<Passage,CaveArt>(),pending=new WeakSet<Passage>();
 function bakePassage(p:Passage){
  const padding=p.length*.1+32,left=p.start-padding,width=p.length+padding*2;
  let top=Infinity,bottom=-Infinity;
  for(let i=0;i<=84;i++){const w=passageWalls(p,p.start+i*p.length/84);top=Math.min(top,w.roofTop);bottom=Math.max(bottom,w.rockBottom,w.ground)}
- top-=40;bottom+=40;const height=bottom-top;
- // Long late-game caves must not allocate giant textures on phone GPUs.
- const density=Math.min(1.5,4094/width,4094/height,Math.sqrt(2000000/(width*height)));
- const canvas=document.createElement('canvas');canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(height*density);
- const c=canvas.getContext('2d')!;c.scale(density,density);paintPassage(p,c,x=>x-left,y=>y-top,1);
- const art={canvas,left,top,width,height,textured:caveMaterialReady()};cached.set(p,art);return art;
+ top-=40;bottom+=40;const height=bottom-top,density=Math.min(1.5,4094/height,Math.sqrt(2000000/(width*height)));
+ // A small complete preview prevents an invisible shell while detailed tiles warm ahead.
+ const canvas=document.createElement('canvas');canvas.width=Math.ceil(width*.22);canvas.height=Math.ceil(height*.22);
+ const c=canvas.getContext('2d')!;c.scale(.22,.22);paintPassage(p,c,x=>x-left,y=>y-top,1,false);
+ const art:CaveArt={canvas,left,top,width,height,textured:caveMaterialReady(),tiles:[],next:0,density};cached.set(p,art);return art;
 }
-/** Bake ahead of arrival; weak references release artwork when a cave leaves the run. */
+/** One bounded tile per idle task avoids baking a whole long cave in a gameplay frame. */
 export function preparePassage(p:Passage){
- const art=cached.get(p);if(pending.has(p)||(art&&art.textured===caveMaterialReady()))return;
- pending.add(p);const paint=()=>{pending.delete(p);const current=cached.get(p);if(!current||current.textured!==caveMaterialReady())bakePassage(p)};
- if('requestIdleCallback' in window)window.requestIdleCallback(paint,{timeout:700});else setTimeout(paint,0);
+ if(pending.has(p))return;let art=cached.get(p);
+ if(art&&art.textured===caveMaterialReady()&&art.next>=art.width)return;
+ pending.add(p);
+ const paint=()=>{
+  if(!art||art.textured!==caveMaterialReady())art=bakePassage(p);
+  const width=Math.min(512,art.width-art.next),left=art.left+art.next,pad=16;
+  if(width>0){
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil((width+pad*2)*art.density);canvas.height=Math.ceil(art.height*art.density);
+   const c=canvas.getContext('2d')!;c.scale(art.density,art.density);paintPassage(p,c,x=>x-left+pad,y=>y-art!.top,1);
+   art.tiles.push({canvas,left,width});art.next+=width;
+  }
+  if(art.next<art.width)schedule();else pending.delete(p);
+ };
+ const schedule=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(paint,{timeout:1000});else setTimeout(paint,16)};schedule();
 }
 export function drawPassage(p:Passage,toX:(x:number)=>number,toY:(y:number)=>number,s:number,t:number){
- let art=cached.get(p);if(!art)art=bakePassage(p);else if(!art.textured&&caveMaterialReady())preparePassage(p);
+ let art=cached.get(p);if(!art)art=bakePassage(p);preparePassage(p);
  const x=toX(art.left),y=toY(art.top),width=art.width*s,height=art.height*s;
  if(x+width<0||x>W||y+height<0||y>H)return;
  // Upload and resample only the visible part of a long cave texture.
  const left=Math.max(0,x),top=Math.max(0,y),right=Math.min(W,x+width),bottom=Math.min(H,y+height);
- if(right>left&&bottom>top)ctx.drawImage(art.canvas,(left-x)/width*art.canvas.width,(top-y)/height*art.canvas.height,(right-left)/width*art.canvas.width,(bottom-top)/height*art.canvas.height,left,top,right-left,bottom-top);
+ const previewLeft=Math.max(left,toX(art.left+art.next));
+ if(right>previewLeft&&bottom>top)ctx.drawImage(art.canvas,(previewLeft-x)/width*art.canvas.width,(top-y)/height*art.canvas.height,(right-previewLeft)/width*art.canvas.width,(bottom-top)/height*art.canvas.height,previewLeft,top,right-previewLeft,bottom-top);
+ // Detailed tiles replace the preview without changing any silhouettes or positions.
+ for(const tile of art.tiles){
+  const tx=toX(tile.left),tw=tile.width*s,l=Math.max(0,tx),r=Math.min(W,tx+tw);if(r<=l)continue;
+  const d=art.density;
+  ctx.drawImage(tile.canvas,(16+(l-tx)/s)*d,(top-y)/s*d,(r-l)/s*d,(bottom-top)/s*d,l,top,r-l,bottom-top);
+ }
  // Only drifting suspended particles need to be painted on every frame.
  for(let i=0;i<Math.round(6*renderDetail());i++){
   const wx=p.start+((i*167+t*(4+variation(i,p.seed,19)*5))%p.length),cy=passageCenter(p,wx)+Math.sin(i*7+t*.3)*p.gap*.25;

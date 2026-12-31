@@ -16,7 +16,9 @@ import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {distantReef,seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
-export const ctx=canvas.getContext('2d',{alpha:false})!;
+const mainContext=canvas.getContext('2d',{alpha:false})!;
+export let ctx=mainContext;
+const sceneryCanvas=document.createElement('canvas'),sceneryContext=sceneryCanvas.getContext('2d',{alpha:false})!;
 export let W=innerWidth,H=innerHeight,DPR=1;
 export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
@@ -40,7 +42,16 @@ export function gem(x:number,y:number,size:number,type:number,time:number,phase=
 }
 function coral(x:number,y:number,s:number,color:string,t:number){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const sw=Math.sin(t+x)*3;ctx.strokeStyle=color;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(3,-35,sw,-92);ctx.moveTo(0,-26);ctx.quadraticCurveTo(-28,-30,-32,-58);ctx.moveTo(-23,-36);ctx.lineTo(-42,-42);ctx.moveTo(1,-43);ctx.quadraticCurveTo(30,-44,31,-77);ctx.moveTo(22,-49);ctx.lineTo(40,-57);ctx.moveTo(-1,-61);ctx.lineTo(-17,-79);ctx.stroke();ctx.restore()}
 export function seaweed(x:number,y:number,s:number,color:string,t:number){if(drawAsset(ctx,'kelp',x,y,{width:112*s,height:205*s,anchorY:1,shear:Math.sin(t*.8)*.025}))return;ctx.save();ctx.translate(x,y);ctx.scale(s,s);for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(k*9-15,0);ctx.bezierCurveTo(-30+k*13,-50,30+Math.sin(t+k)*14,-90,k*6-12,-140-k*15);ctx.strokeStyle=color;ctx.lineWidth=6-k;ctx.lineCap='round';ctx.stroke()}ctx.restore()}
+/** Keep actors sharp while limiting expensive layered scenery to its own backing surface. */
 export function background(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
+ const density=Math.min(DPR,renderDetail()<.7?1:1.25),width=Math.ceil(W*density),height=Math.ceil(H*density);
+ if(sceneryCanvas.width!==width||sceneryCanvas.height!==height){sceneryCanvas.width=width;sceneryCanvas.height=height}
+ sceneryContext.setTransform(density,0,0,density,0,0);sceneryContext.imageSmoothingEnabled=true;sceneryContext.imageSmoothingQuality='medium';
+ const target=ctx;ctx=sceneryContext;
+ try{paintBackground(t,scroll,surface,scale,theme,menu,worldFloor,view,blend)}finally{ctx=target}
+ ctx.save();ctx.imageSmoothingQuality='medium';ctx.drawImage(sceneryCanvas,0,0,W,H);ctx.restore();
+}
+function paintBackground(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
 const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 // Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
 if(surface>0){
@@ -75,21 +86,20 @@ for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDe
 }
 // Small, independently layered shoals add life without competing with foreground hazards.
 for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
- const seed=view?.seed??47,span=layer?450:365,direction=variation(layer,seed,141)>.5?1:-1;
+ const seed=view?.seed??47,span=layer?780:620,direction=variation(layer,seed,141)>.5?1:-1;
  const parallax=.13+layer*.09,swimSpeed=8+variation(layer,seed,142)*10,heading=shoalHeading(direction,swimSpeed,view?.cameraSpeed??13,parallax);
  const offset=scroll*parallax-t*swimSpeed*direction,first=Math.floor(offset/span);
  for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){
-  if(variation(tile,seed,143+layer)<.16)continue;
+  if(variation(tile,seed,143+layer)<.4)continue;
   const x=tile*span-offset+variation(tile,seed,145+layer)*170;if(x<-200||x>W+200)continue;
-  const count=Math.max(2,Math.round((4+Math.floor(variation(tile,seed,147+layer)*5))*renderDetail())),kind=[0,1,3][Math.floor(variation(tile,seed,149+layer)*3)];
-  const depthLimit=view?Math.max(220,view.floorAt(scroll+(x-view.anchorX)/scale)-100):Math.max(230,(H-surface)/scale-60);
-  const depth=75+variation(tile,seed,151+layer)*(depthLimit-75),size=(9+variation(tile,seed,153+layer)*8)*(layer?1.12:.85);
+  const count=Math.max(2,Math.round((2+Math.floor(variation(tile,seed,147+layer)*3))*renderDetail())),kind=[0,1,3][Math.floor(variation(tile,seed,149+layer)*3)];
+  const depth=90+variation(tile,seed,151+layer)*380,size=(9+variation(tile,seed,153+layer)*8)*(layer?1.12:.85);
   for(let j=0;j<count;j++){
-   const xx=x+direction*j*(13+variation(j+tile,seed,155)*9);
-   const yy=surface+(depth+Math.sin(j*.9+tile)*15+Math.sin(t*.65+tile*.7)*6)*scale;
+   const xx=x+direction*j*30+(variation(j+tile,seed,155)-.5)*16;
+   const yy=surface+(depth+Math.sin(j*2.1+tile)*24+Math.sin(t*(.35+variation(j+tile,seed,159)*.18)+j*1.7+tile*.7)*5)*scale;
    if(xx< -35||xx>W+35||yy< -35||yy>H+35)continue;
    if(view&&(yy>surface+(view.floorAt(scroll+(xx-view.anchorX)/scale)-45)*scale||overlapsCave(scroll+(xx-view.anchorX)/scale,size*2,view.caves)))continue;
-   ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(heading<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t+j)*.025,t,characters[kind]);ctx.restore();
+   ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(heading<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t*.45+j+tile)*.025,t+j*.7+tile*.31,characters[kind],1,{effort:0,speed:1,impact:0,focus:0,air:false,ambient:true});ctx.restore();
   }
  }
 }
