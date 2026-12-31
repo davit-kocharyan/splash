@@ -113,3 +113,10 @@
 .node-goal-list{display:grid;gap:8px;list-style:none;margin:14px 0 17px;padding:0;text-align:left}
 .node-goal-list li{display:flex;align-items:flex-start;gap:9px;color:#d0e9e5;font-size:12px;line-height:1.4}
 .node-goal-list svg{flex-shrink:0;margin-top:1px}
+
+.pause-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.ocean-dialog .pause-secondary .button{font-size:15px;min-height:48px}
+.ocean-dialog .settings-more{border-top:1px solid #9dd4dc40;padding-top:12px;margin-top:18px;text-align:left}
+@media(max-height:540px){.ocean-dialog .settings-more{padding-top:8px;margin-top:10px}}
+
+.ocean-dialog .settings-row:has(+ .settings-more){border-bottom:0}
