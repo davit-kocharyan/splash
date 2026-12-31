@@ -37,7 +37,7 @@ for(const definition of definitions){
  });
  image.onerror=()=>{atlas.failed=true};image.src=definition.url;
 }
-export type DrawOptions={width:number;height?:number;anchorX?:number;anchorY?:number;alpha?:number;rotation?:number;shear?:number;flipX?:boolean;stretch?:boolean;motion?:'shark'|'jelly';time?:number;energy?:number};
+export type DrawOptions={width:number;height?:number;anchorX?:number;anchorY?:number;alpha?:number;rotation?:number;shear?:number;flipX?:boolean;stretch?:boolean;motion?:'shark'|'jelly';time?:number;energy?:number;motionPhase?:number};
 export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,options:DrawOptions){
  const atlas=assets.get(name),original=atlas?.frames.get(name);if(!atlas?.ready||!original)return false;
  const sprite=filteredSprite(atlas.image,original,ctx.filter),f=sprite.frame;
@@ -48,7 +48,7 @@ export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:nu
  const left=-width*(options.anchorX??.5),top=-height*(options.anchorY??.5),time=options.time||0;
  if(options.motion==='shark'){
   const n=Math.round(12+8*renderDetail()),rate=5.6+(options.energy||0)*3;
-  for(let i=0;i<n;i++){const u=i/n,tail=Math.max(0,(u-.38)/.62),wave=Math.sin(time*rate-u*5),dy=wave*height*.075*tail*tail,stretch=1+Math.cos(time*rate-u*4)*.045*tail,sw=Math.min(f.w-f.w*u,f.w/n+.6);
+  for(let i=0;i<n;i++){const u=i/n,tail=Math.max(0,(u-.38)/.62),wave=Math.sin((options.motionPhase??time*rate)-u*5),dy=wave*height*.075*tail*tail,stretch=1+Math.cos(time*rate-u*4)*.045*tail,sw=Math.min(f.w-f.w*u,f.w/n+.6);
    ctx.drawImage(sprite.image,f.x+f.w*u,f.y,sw,f.h,left+width*u,top*stretch+dy,width*sw/f.w+.2,height*stretch)}
  }else if(options.motion==='jelly'){
   const n=Math.round(12+12*renderDetail()),pulse=Math.sin(time*2.8),bell=1+pulse*.028;

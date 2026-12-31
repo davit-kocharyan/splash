@@ -34,7 +34,7 @@ import {fishBuild,fishAbilityName} from './fish-builds';
 import {playtestReport,clearPlaytest} from './playtest';
 import {chapters} from './campaign';
 import {observeRender,resetRenderTiming,renderStatus,renderTier} from './render-quality';
-import {initAudio,syncAudio,effect,soundscape,audioStatus,preloadMusic} from './audio';
+import {initAudio,syncAudio,effect,soundscape,audioStatus,preloadMusic,preloadReward} from './audio';
 const app=document.querySelector<HTMLDivElement>('#app')!;
 const game=new Game();let screen='loading',preview=0,selectedLevel=1,settingsBack='menu',charactersBack='menu',lastResult:Result|undefined,notice='',mapScroll=0,selectedWorld=worlds.reduce((last,w,i)=>canPlayLevel(save.stars,w.start)?i:last,0);
 const svg=(body:string,size=20,extra='')=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${body}</svg>`;
@@ -249,6 +249,7 @@ async function boot(){
  const slow=setTimeout(()=>{message.textContent='Still preparing your ocean…';retry.hidden=false},15000);
  trackTask('Fonts',Promise.all(['600 16px "Fredoka"','400 16px "DM Sans"','500 16px "DM Sans"','600 16px "DM Sans"','700 16px "DM Sans"','400 16px "Outfit"','500 16px "Outfit"','600 16px "Outfit"','700 16px "Outfit"','800 16px "Outfit"'].map(font=>document.fonts.load(font))),false);
  trackTask('Soundtrack',preloadMusic(),false);
+ trackTask('Reward sound',preloadReward(),false);
  trackTask('Coral landmarks',loadJourneyArtwork(0),false);
  const state=await waitForAssets(status=>{bar.style.transform=`scaleX(${status.progress/100})`;bar.parentElement!.setAttribute('aria-valuenow',String(status.progress));document.getElementById('loading-percent')!.textContent=status.progress+'%'});
  clearTimeout(slow);

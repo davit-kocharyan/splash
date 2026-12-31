@@ -6,6 +6,9 @@ type Voice={world:number;source:AudioBufferSourceNode;gain:GainNode;filter:Biqua
 let ctx:AudioContext|undefined,musicGain:GainNode|undefined,voice:Voice|undefined;
 const buffers=new Map<number,AudioBuffer>(),downloads=new Map<number,Promise<ArrayBuffer>>(),loading=new Set<number>(),failed=new Set<number>(),retiring=new Set<Voice>(),offsets=new Map<number,number>();
 let ambient:AudioBufferSourceNode|undefined,ambientGain:GainNode|undefined,ambientFilter:BiquadFilterNode|undefined,lastWarning=-10;
+let rewardBuffer:AudioBuffer|undefined,rewardDownload:Promise<ArrayBuffer>|undefined,rewardDecoding=false,lastReward=-Infinity;
+export function preloadReward(){if(!rewardDownload)rewardDownload=fetch('/reward-water-v1.m4a').then(r=>{if(!r.ok)throw new Error('Reward sound could not load');return r.arrayBuffer()}).catch(error=>{rewardDownload=undefined;throw error});return rewardDownload}
+function loadReward(){if(!ctx||rewardBuffer||rewardDecoding)return;rewardDecoding=true;const context=ctx;void preloadReward().then(bytes=>context.decodeAudioData(bytes.slice(0))).then(buffer=>{rewardBuffer=buffer;rewardDecoding=false}).catch(()=>{rewardDecoding=false})}
 let desiredWorld=0,musicError='',musicVolume=.16,musicRate=.98,musicCutoff=10000;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function preloadMusic(world=0){
@@ -49,7 +52,7 @@ export function initAudio(){
   ctx.addEventListener('statechange',()=>{if(ctx?.state==='running')syncAudio()});
  }catch{return}
  if(ctx.state!=='running'&&ctx.state!=='closed')void ctx.resume().then(syncAudio).catch(()=>{});
- syncAudio();
+ loadReward();syncAudio();
 }
 export function syncAudio(){
  if(!ctx)return;if(ambientGain&&!save.settings.sfx)ambientGain.gain.value=0;
@@ -75,16 +78,14 @@ export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,prog
   if(advance>.7)loadMusic((desiredWorld+1)%tracks.length);
  }
 }
-export function audioStatus(){return {contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:buffers.has(desiredWorld),musicPlaying:!!voice&&ctx?.state==='running',world:desiredWorld,playingWorld:voice?.world,duration:voice?.source.buffer?.duration||0,volume:musicVolume,rate:musicRate,decodedTracks:buffers.size,error:musicError}}
+export function audioStatus(){return {rewardReady:!!rewardBuffer,contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:buffers.has(desiredWorld),musicPlaying:!!voice&&ctx?.state==='running',world:desiredWorld,playingWorld:voice?.world,duration:voice?.source.buffer?.duration||0,volume:musicVolume,rate:musicRate,decodedTracks:buffers.size,error:musicError}}
 export function effect(kind:string,strength=1){if(!save.settings.sfx||!ctx)return;const t=ctx.currentTime;
  if(kind==='gem'||kind==='splash'){playCalmEffect(ctx,kind,strength);return}
+ if(kind==='combo'||kind==='win'||kind==='power'){if(!rewardBuffer){loadReward();return}if(t-lastReward<.24)return;lastReward=t;const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=rewardBuffer;source.playbackRate.value=kind==='win'?.92:kind==='power'?1.05:1;gain.gain.value=kind==='combo'?.1:.14;source.connect(gain);gain.connect(ctx.destination);source.onended=()=>{source.disconnect();gain.disconnect()};source.start(t);return}
  if(kind.startsWith('warning:')||kind.startsWith('ability:')){
   if(kind.startsWith('warning:')){if(t-lastWarning<.15)return;lastWarning=t}
   const duration=kind.includes('pulse')?.32:kind.includes('boss')?.4:.19,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(i/data.length*Math.PI)*Math.pow(1-i/data.length,1.5);
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type=kind.includes('cutter')?'highpass':'bandpass';filter.frequency.value=kind.includes('boss')?150:kind.includes('shark')?260:kind.includes('gate')?1450:kind.includes('vent')?720:kind.includes('pulse')?330:kind.includes('guard')?1200:950;filter.Q.value=kind.includes('pulse')?4:1.3;gain.gain.value=.1;source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start();return;
  }
- if(kind==='hit'){const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=550;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start(t);return}const o=ctx.createOscillator(),g=ctx.createGain(),reward=kind==='combo',duration=reward?.2:.22;
- o.connect(g);g.connect(ctx.destination);const f=reward?760:kind==='power'?640:1100;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(reward?1.15:1.6),t+.12);
- if(reward){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.027,t+.012)}else g.gain.setValueAtTime(.07,t);
- g.gain.exponentialRampToValueAtTime(.001,t+duration);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+duration+.01);
+ if(kind==='hit'){const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=550;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start(t);return}
 }

@@ -108,7 +108,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
 }
 ctx.restore();ctx.beginPath();for(let x=0;x<=W;x+=8){const y=surface+surfaceWave(x,t,view?.seed??7);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle='#a1dcd54d';ctx.lineWidth=1.15;ctx.stroke();}
 if(menu){const grad=ctx.createLinearGradient(0,0,W*.75,0);grad.addColorStop(0,'#e5eedb36');grad.addColorStop(.7,'#e5eedb00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}}
-export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0,groundAngle=0){
+export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0,groundAngle=0,swimAngle=0,swimPhase?:number,sharkRight=false){
  t+=phase;ctx.save();ctx.translate(x,y);const unit=r/25;
  if(type==='anchor')chain(ctx,0,-r*.8,waterline===undefined?H+300:Math.max(0,y-r*.8-waterline),unit);
  let rendered=false;
@@ -119,7 +119,7 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
   ctx.save();ctx.rotate(roll);const glow=ctx.createRadialGradient(0,0,0,0,0,r*.38);glow.addColorStop(0,'rgba(255,115,79,'+(.18+(Math.sin(t*2)+1)*.12)+')');glow.addColorStop(1,'#ff856e00');ctx.fillStyle=glow;ctx.fillRect(-r*.4,-r*.4,r*.8,r*.8);ctx.restore();
  }
  else if(type==='puffer')rendered=drawAsset(ctx,'enemy-puffer',0,0,{width:r*2.3,height:r*2.3,motion:'shark',time:t*.7});
- else if(type==='shark')rendered=drawAsset(ctx,['shark-reef','shark-hammer','shark-greatwhite'][variant%3],0,0,{width:r*3.5,height:r*1.9,rotation:Math.sin(t*(variant===2?.8:1.3))*.018,motion:'shark',time:t*(variant===0?1.18:variant===2?.82:1)});
+ else if(type==='shark')rendered=drawAsset(ctx,['shark-reef','shark-hammer','shark-greatwhite'][variant%3],0,0,{width:r*3.5,height:r*1.9,rotation:(sharkRight?-swimAngle:swimAngle)+Math.sin(t*.9)*.01,flipX:sharkRight,motion:'shark',motionPhase:swimPhase,time:t*(variant===0?1.18:variant===2?.82:1)});
  else if(type==='coral')rendered=drawAsset(ctx,'danger-coral',0,r*1.5,{width:r*2.35,height:r*3,anchorY:1});
  else if(type==='rock'){ctx.save();ctx.translate(0,r);ctx.rotate(groundAngle);rendered=drawAsset(ctx,'danger-rock',0,0,{width:r*2.1,height:r*2,anchorY:1});ctx.restore()}
  else if(type==='boat'){
