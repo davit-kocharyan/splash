@@ -1,7 +1,7 @@
 import {drawAsset} from './assets';
 /** Hazards always carry a red triangle; collectible bonuses use round mint/gold cues. */
 export function hazardCue(c:CanvasRenderingContext2D,type:string,x:number,y:number,r:number,s:number,urgent=false){
- const long=type==='shark'||type==='submarine'||type==='boat',bx=x+r*(long?1.15:.72),by=y-r*(type==='jelly'?.75:type==='gate'?3.5:type==='ice'?.2:.85);
+ const long=type==='shark'||type==='submarine'||type==='boat'||type==='airplane',bx=x+r*(long?1.15:.72),by=y-r*(type==='jelly'?.75:type==='gate'?3.5:type==='ice'?.2:.85);
  const a=Math.max(7,9*s);c.save();c.translate(bx,by);c.lineJoin='round';
  c.beginPath();c.moveTo(0,-a);c.lineTo(a*.94,a*.72);c.quadraticCurveTo(a,a,-a*.94,a*.72);c.closePath();
  c.fillStyle=urgent?'#f56653':'#c94f4c';c.strokeStyle='#ffe4cd';c.lineWidth=Math.max(1,1.2*s);c.fill();c.stroke();

@@ -1,7 +1,7 @@
 import {passageWalls,type Passage} from './endless';
 export type Footprint={left:number;right:number;up:number;down:number};
 export function entityFootprint(type:string,r:number):Footprint{
- const dims:Record<string,number[]>={treasure:[1.5,1.5,2.1,1.25],jelly:[1.15,1.15,1.05,2.65],shark:[1.9,1.9,1.1,1.1],submarine:[2,2,1.3,.95],net:[1.15,1.15,2.15,2.15],hook:[1,1,1.8,1.4],ice:[1.2,1.2,1.2,2.6],gate:[1.2,1.2,125/r,125/r],vent:[1.6,1.6,210/r,1],kelp:[2,2,1.2,7.2],coral:[1.3,1.3,1.8,1.8]};
+ const dims:Record<string,number[]>={floe:[1.6,1.6,1,1],airplane:[2,2,1.3,1.3],treasure:[1.5,1.5,2.1,1.25],jelly:[1.15,1.15,1.05,2.65],shark:[1.9,1.9,1.1,1.1],submarine:[2,2,1.3,.95],net:[1.15,1.15,2.15,2.15],hook:[1,1,1.8,1.4],ice:[1.2,1.2,1.2,2.6],gate:[1.2,1.2,125/r,125/r],vent:[1.6,1.6,210/r,1],kelp:[2,2,1.2,7.2],coral:[1.3,1.3,1.8,1.8]};
  const d=dims[type]||[1.2,1.2,1.2,1.2];return{left:d[0]*r+8,right:d[1]*r+8,up:d[2]*r+8,down:d[3]*r+8};
 }
 /** Intersect open-water bands over the whole sprite, including interior ledges. */

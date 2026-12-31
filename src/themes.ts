@@ -10,3 +10,10 @@ export function mixRGB(a:number[],b:number[],u:number){return a.map((v,i)=>v+(b[
 function rgb(hex:string){return[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
 export function waterColors(blend:ThemeBlend){return water[blend.from].map((hex,i)=>`rgb(${mixRGB(rgb(hex),rgb(water[blend.to][i]),blend.mix).join(',')})`)}
 export function seabedColor(theme:number,coral:number[]){return[coral,[165,156,120],[132,164,109],[183,218,226],[70,88,104],[139,163,146]][theme]}
+
+// Daylight, moonlit wrecks, green daylight, polar night, volcanic dusk, Atlantis night.
+const skies=[['#dfeddf','#bce6d9'],['#152740','#42617a'],['#c9dfca','#acd9cf'],['#10233f','#385c7a'],['#28243b','#81564e'],['#131e3d','#414f79']];
+const nights=[0,.9,0,1,.65,1];
+export function skyColors(blend:ThemeBlend){return skies[blend.from].map((hex,i)=>`rgb(${mixRGB(rgb(hex),rgb(skies[blend.to][i]),blend.mix).join(',')})`)}
+export function nightAmount(blend:ThemeBlend){return nights[blend.from]+(nights[blend.to]-nights[blend.from])*blend.mix}
+export function worldAmount(blend:ThemeBlend,world:number){return(blend.from===world?1-blend.mix:0)+(blend.to===world?blend.mix:0)}

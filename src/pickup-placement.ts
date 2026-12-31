@@ -14,10 +14,12 @@ export function hazardSpace(e:LayoutEntity,floorAt:(x:number)=>number,lookahead=
  }
  if(e.type==='hook'){dx=12;up=Math.max(0,y-24);down=5}
  if(e.type==='anchor'){up=Math.max(0,y-12);down=Math.max(0,floorAt(x)+100-y)}
+ if(e.type==='floe'){dx=6;up=down=2}
  if(e.type==='ice'){dx=14;up=down=3}
  if(e.type==='kelp')dx=e.r*1.27;
  if(e.type==='boat'){dx=6;up=e.r*3.5;down=3}
  if(e.type==='bird'){left=Math.max(350,lookahead*65/215+50);up=Math.max(0,y+220);down=Math.max(0,-e.r-16-y)}
+ if(e.type==='airplane'){left=Math.max(350,lookahead*.23+70);up=down=7}
  if(e.type==='shark'){left=650;up=Math.max(0,y-70);let deepest=floorAt(x);for(let i=1;i<=8;i++)deepest=Math.max(deepest,floorAt(x-left*i/8));down=Math.max(0,deepest-45-y)}
  if(e.type==='submarine'){left=Math.max(400,lookahead*.2+80);let shallow=floorAt(x);for(let i=1;i<=8;i++)shallow=Math.min(shallow,floorAt(x-left*i/8));up=Math.max(16,y-Math.max(95,shallow-85));down=16}
  return{left:x-f.left-dx-left-pad,right:x+f.right+dx+pad,top:y-f.up-up-pad,bottom:y+f.down+down+pad};

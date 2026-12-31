@@ -1,6 +1,6 @@
 import {chapters,campaignSize,newLevelNames,chapterForLevel,localLevel,isFinale} from './campaign';
 import {campaignBounty,fishPrices} from './career';
-import {levelGoalMask} from './level-goals';
+import {levelGoalMask,goalStarCount} from './level-goals';
 export type Character = { id:string; name:string; subtitle:string; color:string; accent:string; cost:number; stats:number[]; ability:string };
 export const characters:Character[] = [
 {id:'clown',name:'Cleo',subtitle:'The Clownfish',color:'#ff9849',accent:'#fff4d5',cost:0,stats:[3,3,3,3,3],ability:'A little courage goes a long way. Balanced, buoyant, and ready for anything.'},
@@ -23,8 +23,9 @@ export function load():Save{try{
  if(raw&&Array.isArray(raw.stars)&&Array.isArray(raw.unlocked)){
   const result:Save={...fresh(),...raw,settings:{...fresh().settings,...raw.settings}};
   result.playerName=typeof result.playerName==='string'?Array.from(result.playerName.replace(/[\u0000-\u001f\u007f]/g,'').trim().replace(/\s+/g,' ')).slice(0,18).join(''):'';
-  result.stars=Array.from({length:campaignSize},(_,i)=>Math.max(0,Math.min(3,Number(raw.stars[i])||0)));
+  result.stars=Array.from({length:campaignSize},(_,i)=>Math.max(0,Math.min(3,Math.floor(Number(raw.stars[i])||0))));
   result.levelGoals=Array.from({length:campaignSize},(_,i)=>levelGoalMask(result.stars[i],Array.isArray(raw.levelGoals)?raw.levelGoals[i]:undefined));
+  result.stars=result.levelGoals.map(goalStarCount);
   result.unlocked=Array.from(new Set(['clown',...raw.unlocked.filter((id:string)=>Object.hasOwn(fishPrices,id))]));
   if(!result.unlocked.includes(result.selected))result.selected='clown';
   result.gems=Math.max(0,Number(result.gems)||0);

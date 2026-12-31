@@ -12,6 +12,6 @@ Edit this existing transparent Splash! fish-game logo with a restrained surface 
 
 ## Task stars
 
-The path popup shows one filled or hollow star beside each task; the duplicate rating row is removed. `levelGoals` persists separate finish/gem/special-task bits. Completed tasks accumulate across successful replays; unsuccessful runs add no stars. Existing star totals, unlocks and reward ledgers are retained. Legacy zero/one/three-star records can be inferred exactly; a legacy two-star record confirms only completion, so the popup asks for a replay to record the missing detail rather than guess which optional task was completed.
+The path popup shows one filled or hollow star beside each task; the duplicate rating row is removed. `levelGoals` persists separate finish/gem/special-task bits. Completed tasks accumulate across successful replays; unsuccessful runs add no stars. Existing star totals, unlocks and reward ledgers are retained. Legacy totals are reconciled to task credit without reducing earned stars. Where an older two-star save has an unassigned star, the gem task receives that credit; already-recorded tasks are preserved. The node and popup render the same task mask, including star positions. This is compatibility credit, not reconstructed run history.
 
 Validation: TypeScript/Vite production build and four targeted goal-record tests, including legacy migration, independent optional tasks, replay accumulation and failed runs. Visual playtesting remains with the user.

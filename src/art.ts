@@ -1,10 +1,13 @@
 import {renderDensity,renderDetail} from './render-quality';
 import {characters,type Character} from './data';
 import {drawBird} from './birds';
+import {drawAirplane} from './airplanes';
+import {nightSky,fallingSnow} from './sky';
+import {drawIceFloe} from './ice-floes';
 import {variation,type OceanView} from './terrain';
 import {oceanLighting,surfaceWave} from './lighting';
 import {drawAsset} from './assets';
-import {waterColors,type ThemeBlend} from './themes';
+import {waterColors,skyColors,nightAmount,worldAmount,type ThemeBlend} from './themes';
 import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {distantReef,seabed} from './scenery';
@@ -34,10 +37,10 @@ export function gem(x:number,y:number,size:number,type:number,time:number,phase=
 function coral(x:number,y:number,s:number,color:string,t:number){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const sw=Math.sin(t+x)*3;ctx.strokeStyle=color;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(3,-35,sw,-92);ctx.moveTo(0,-26);ctx.quadraticCurveTo(-28,-30,-32,-58);ctx.moveTo(-23,-36);ctx.lineTo(-42,-42);ctx.moveTo(1,-43);ctx.quadraticCurveTo(30,-44,31,-77);ctx.moveTo(22,-49);ctx.lineTo(40,-57);ctx.moveTo(-1,-61);ctx.lineTo(-17,-79);ctx.stroke();ctx.restore()}
 export function seaweed(x:number,y:number,s:number,color:string,t:number){if(drawAsset(ctx,'kelp',x,y,{width:112*s,height:205*s,anchorY:1,shear:Math.sin(t*.8)*.025}))return;ctx.save();ctx.translate(x,y);ctx.scale(s,s);for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(k*9-15,0);ctx.bezierCurveTo(-30+k*13,-50,30+Math.sin(t+k)*14,-90,k*6-12,-140-k*15);ctx.strokeStyle=color;ctx.lineWidth=6-k;ctx.lineCap='round';ctx.stroke()}ctx.restore()}
 export function background(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
-const sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,'#dfeddf');sky.addColorStop(1,'#bce6d9');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 // Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
 if(surface>0){
- const skySeed=view?.seed??47;
+ const skySeed=view?.seed??47;nightSky(ctx,W,H,surface,t,scroll,skySeed,night);
  for(let layer=0;layer<3;layer++){
   const span=650+layer*210,wind=[.8,2.2,5.1][layer],offset=scroll*(.012+layer*.025)-t*wind,first=Math.floor(offset/span);
   for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){
@@ -45,7 +48,7 @@ if(surface>0){
    const x=tile*span-offset+variation(tile,skySeed,104+layer)*span*.7;
    const altitude=52+variation(tile,skySeed,107+layer)*180,y=surface-altitude*scale;
    const width=(65+layer*30+variation(tile,skySeed,110+layer)*130)*( .9+scale*.1);if(x<-width||x>W+width)continue;
-   drawAsset(ctx,'cloud',x,y,{width,height:width*.58,alpha:.22+layer*.1+variation(tile,skySeed,113+layer)*.14,flipX:variation(tile,skySeed,116+layer)>.5});
+   drawAsset(ctx,'cloud',x,y,{width,height:width*.58,alpha:(.22+layer*.1+variation(tile,skySeed,113+layer)*.14)*(1-night*.65),flipX:variation(tile,skySeed,116+layer)>.5});
   }
  }
  // Finite flights enter and leave, instead of permanent birds parked over the same spot.
@@ -56,6 +59,7 @@ if(surface>0){
   const size=15+variation(i,skySeed,124)*17,y=surface-(58+variation(i,skySeed,125)*125)*scale+Math.sin(age*.7+i)*9;
   if(!drawBird(ctx,x,y,size,t,i*.37,right,.45+variation(i,skySeed,126)*.23))drawAsset(ctx,'gull',x,y,{width:size,height:size,alpha:.5,flipX:right});
  }
+ fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
 if(surface<H){const water=ctx.createLinearGradient(0,surface,0,surface+1150*scale);const palette=waterColors(blend);water.addColorStop(0,palette[0]);water.addColorStop(.3,palette[1]);water.addColorStop(.7,palette[2]);water.addColorStop(1,'#03152d');ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.fillStyle=water;ctx.fill();ctx.save();ctx.clip();
 distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
@@ -108,6 +112,8 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
   ctx.save();ctx.translate(r*1.65,r*.12);ctx.rotate(t*(variant%2?8:6));ctx.strokeStyle='#dbf1da9c';ctx.lineWidth=Math.max(1,r*.06);ctx.lineCap='round';for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(r*.13,-r*.05,r*.2,r*.08);ctx.stroke()}ctx.restore();
   for(let i=0;i<3;i++){const u=((t*.8+i*.33)%1+1)%1;bubble(ctx,r*(1.95+u*.8),r*(.08-u*.25+Math.sin(t*2+i)*.07),r*(.035+u*.025),.4*(1-u))}
  }
+ else if(type==='floe')rendered=drawIceFloe(ctx,r);
+ else if(type==='airplane')rendered=drawAirplane(ctx,0,0,r,t,variant);
  else if(type==='bird')rendered=drawBird(ctx,0,0,r*2.6,t);
  else if(type==='hook')rendered=drawAsset(ctx,'hook',0,0,{width:r*1.45,height:r*2.5,anchorY:.6});
  else if(type==='net')rendered=drawAsset(ctx,'net',0,0,{width:r*2,height:r*4,stretch:true});
