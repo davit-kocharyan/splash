@@ -75,10 +75,12 @@
 /* Stars straddle the lower rim, with a larger center star sitting slightly lower. */
 .journey-node .journey-node-face{font-family:'Fredoka',sans-serif;font-size:29px;font-weight:600;transform:translateY(-3px);letter-spacing:0}
 .journey-stop.available .journey-node-face{color:#123650;text-shadow:0 1px 0 #fff0bd}
-.journey-node .journey-node-rating{bottom:-8px;height:28px;z-index:2;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.journey-node-rating .stars{display:flex;align-items:center;gap:1px;filter:none}
+.journey-node .journey-node-rating{bottom:-14px;height:28px;z-index:2;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.journey-node-rating .stars{display:flex;align-items:center;gap:0;filter:none}
 .journey-node-rating svg.node-star{display:block;width:20px;height:20px;flex-shrink:0;overflow:visible;filter:none;opacity:1}
-.journey-node-rating svg.node-star-middle{width:26px;height:26px;transform:translateY(5px)}
+.journey-node-rating svg.node-star+svg.node-star{margin-left:-3px}
+.journey-node-rating svg.node-star-middle{position:relative;z-index:1;width:26px;height:26px;transform:translateY(5px)}
+.journey-node-rating .node-star.earned{--node-star-fill-top:#fff16a;--node-star-fill-bottom:#ffd326;--node-star-rim:#24455d;--node-star-shadow:#be8811;--node-star-lip:#fff3ac}
 .journey-node-rating .node-star.unearned{--node-star-fill-top:#c7ced1;--node-star-fill-bottom:#8b979f;--node-star-rim:#5b6b77;--node-star-shadow:#66747e;--node-star-lip:#e0e6e5}
 .journey-node{overflow:visible}
 .journey-stop.locked .journey-node-face,.journey-stop.awaiting-unlock .journey-node-face{color:#d4e9f2;opacity:1;text-shadow:0 1px 0 #173b53}
