@@ -10,6 +10,6 @@ export function starIcon(size=20,empty=false){
 
 /** Matching gold and gray stars retain soft inset edges as they overlap the node rim. */
 export function nodeStarIcon(earned:boolean,middle=false){
- const id='node-star-'+(++starSequence),size=middle?23:18;
+ const id='node-star-'+(++starSequence),size=middle?26:20;
  return `<svg class="node-star ${earned?'earned':'unearned'} ${middle?'node-star-middle':''}" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="${id}-clip"><path d="${starShape}"/></clipPath><linearGradient id="${id}-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--node-star-fill-top,#ffedb4)"/><stop offset="1" stop-color="var(--node-star-fill-bottom,#f2c563)"/></linearGradient></defs><path class="node-star-lip" d="${starShape}" transform="translate(0 1.35)" fill="none" stroke="var(--node-star-lip,#ffe4a0)" stroke-width="2"/><path class="node-star-well" d="${starShape}" fill="url(#${id}-fill)" stroke="var(--node-star-rim,#96612a)" stroke-width="${earned?1.5:2.4}" stroke-linejoin="round"/><g clip-path="url(#${id}-clip)"><path d="${starShape}" transform="translate(0 1.6)" fill="none" stroke="var(--node-star-shadow,#835423)" stroke-width="${earned?2.4:3.2}" opacity=".75"/><path d="${starShape}" transform="translate(0 -.9)" fill="none" stroke="var(--node-star-lip,#ffe4a0)" stroke-width="1.3" opacity="${earned?.5:.28}"/></g></svg>`;
 }
