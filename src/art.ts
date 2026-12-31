@@ -40,7 +40,7 @@ export function background(t:number,scroll:number,surface:number,scale:number,th
 const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 // Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
 if(surface>0){
- const skySeed=view?.seed??47;nightSky(ctx,W,H,surface,t,scroll,skySeed,night);
+ const skySeed=view?.seed??47;nightSky(ctx,W,H,surface,t,scroll,skySeed,night,scale);
  for(let layer=0;layer<3;layer++){
   const span=650+layer*210,wind=[.8,2.2,5.1][layer],offset=scroll*(.012+layer*.025)-t*wind,first=Math.floor(offset/span);
   for(let tile=first-2;tile<first+Math.ceil(W/span)+3;tile++){

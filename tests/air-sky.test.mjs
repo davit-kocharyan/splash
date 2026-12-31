@@ -18,3 +18,12 @@ test('night, sky colors and frozen snowfall blend continuously through all Endle
   assert.ok(Math.abs(nightAmount(a)-nightAmount(b))<.001);assert.ok(Math.abs(worldAmount(a,3)-worldAmount(b,3))<.001);
  }
 });
+
+test('the moon keeps its scale and horizon-relative position when diving',async()=>{
+ const {moonPose}=await loadTS('../src/sky.ts');
+ for(const [w,h,scale]of [[390,844,.8125],[844,390,.736],[1440,900,1.3]]){
+  const surface=h*.48-100*scale,a=moonPose(w,h,surface,scale,47),b=moonPose(w,h,surface-90,scale,47);
+  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.ok(Math.abs((a.y-b.y)-90)<1e-9);
+  assert.ok(a.y-a.radius>0);assert.ok(a.y+a.radius<surface);
+ }
+});
