@@ -17,7 +17,7 @@ export function seabedDepth(x:number,seed=0){
  return clamp(floor,565,1220);
 }
 export function seabedSlope(x:number,seed=0){return (seabedDepth(x+4,seed)-seabedDepth(x-4,seed))/8}
-export type OceanView={seed:number;anchorX:number;floorAt:(x:number)=>number;level?:number;cameraSpeed?:number;occupied?:{x:number;width:number}[]};
+export type OceanView={seed:number;anchorX:number;floorAt:(x:number)=>number;level?:number;cameraSpeed?:number;caves?:{start:number;length:number}[];occupied?:{x:number;width:number}[]};
 
 /** A rigid prop's buried base follows the terrain; wide landmarks prefer flatter patches. */
 export function terrainSeat(x:number,width:number,floorAt:(x:number)=>number){

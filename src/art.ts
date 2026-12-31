@@ -7,6 +7,7 @@ import {drawIceFloe} from './ice-floes';
 import {drawNet} from './nets';
 import {ambientBubbles} from './ambient-bubbles';
 import {shoalHeading} from './ambient-swim';
+import {overlapsCave} from './scenery-clearance';
 import {variation,type OceanView} from './terrain';
 import {oceanLighting,surfaceWave} from './lighting';
 import {drawAsset} from './assets';
@@ -69,7 +70,7 @@ distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
 for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
- const wx=scroll+(p.x-(view?.anchorX??0))/scale;if(view&&p.depth>view.floorAt(wx)-12)continue;
+ const wx=scroll+(p.x-(view?.anchorX??0))/scale;if(view&&(p.depth>view.floorAt(wx)-12||overlapsCave(wx,p.r*2,view.caves)))continue;
  bubble(ctx,p.x,p.y,p.r,.19);
 }
 // Small, independently layered shoals add life without competing with foreground hazards.
@@ -87,7 +88,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
    const xx=x+direction*j*(13+variation(j+tile,seed,155)*9);
    const yy=surface+(depth+Math.sin(j*.9+tile)*15+Math.sin(t*.65+tile*.7)*6)*scale;
    if(xx< -35||xx>W+35||yy< -35||yy>H+35)continue;
-   if(view&&yy>surface+(view.floorAt(scroll+(xx-view.anchorX)/scale)-45)*scale)continue;
+   if(view&&(yy>surface+(view.floorAt(scroll+(xx-view.anchorX)/scale)-45)*scale||overlapsCave(scroll+(xx-view.anchorX)/scale,size*2,view.caves)))continue;
    ctx.save();ctx.translate(xx,yy);ctx.globalAlpha=.16+layer*.065+variation(tile,seed,157)*.07;if(heading<0)ctx.scale(-1,1);fish(0,0,size*scale,Math.sin(t+j)*.025,t,characters[kind]);ctx.restore();
   }
  }

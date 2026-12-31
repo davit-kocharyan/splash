@@ -9,3 +9,5 @@
 - Adventure levels and Endless both receive their world-specific sky and weather. Endless cycles through all six worlds, changing every 500 m and wrapping after 3000 m; difficulty continues rising independently.
 
 Validation: production TypeScript/Vite build and 12 focused tests for legacy task credit, replay progress, entrance timing/shape, aircraft altitude, moving obstacle clearance, continuous skies/snow, and viewport safety. Visual playtesting is left to the user.
+
+Cave formations now reserve their complete painted bounds (including mouth/contact shadows) against the full width of seabed decorations, stones and ambient shoals/bubbles. Homepage counters use darker numerals for contrast on light glass.

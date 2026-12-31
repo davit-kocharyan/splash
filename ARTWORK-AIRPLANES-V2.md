@@ -15,6 +15,6 @@ Create an original transparent sprite atlas for a polished playful underwater ad
 - Seabed art uses varied size, sand inset and opacity for depth. Fewer plants and stones appear together, decorations avoid grounded hazards, and coincident grounded hazards are deduplicated.
 - Stars/moon use subtle celestial parallax, bubble positions are selected from a world-depth field, and snow no longer reflows with the visible sky height.
 - Decorative surface foam streaks and the straight secondary surface stripe are removed. Clouds remain.
-- Star wallet numerals match the path's gold in portrait, landscape and desktop. The result reward keeps its gem icon and amount without the redundant Gems label.
+- Homepage wallet numerals now use dark teal/gold-brown on light glass; the path retains gold on its darker surface. This supersedes the earlier cross-screen color-equality check. The result reward keeps its gem icon and amount without the redundant Gems label.
 
 Validation: production build; 17 targeted unit checks; 18 actual-engine entrance simulations across phone portrait, phone landscape and desktop in isolated Chromium contexts. Those checks confirmed continuous downward motion and forward scrolling until handoff, stable tail phase, correct new atlas registration, matched wallet colors, and no runtime errors while drawing nets, aircraft and boats. No general visual playtest or real player browser/save was used.
