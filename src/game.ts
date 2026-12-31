@@ -273,20 +273,20 @@ export class Game{
   if(!this.tutorialActive)return;this.tutorial!.skip();this.finishTutorial(false);
  }
  finishTutorial(celebrate=true){
-  for(const e of this.entities)if(e.practice)e.active=false;this.practiceMine=undefined;this.nextChunk=this.x+750;this.nextPassage=Math.max(this.nextPassage,this.x+1800);
+  for(const e of this.entities)if(e.practice)e.practice=false;this.practiceMine=undefined;this.nextChunk=this.x+Math.max(750,worldViewport(W,H).right+240);this.nextPassage=Math.max(this.nextPassage,this.x+1800);
   save.tutorial=true;persist();if(celebrate)this.award('Ready for the reef!',150);this.onHUD();
  }
  updateTutorial(dt:number,jumped:boolean){
   const lesson=this.tutorial;if(!lesson?.active)return;
   const before=lesson.stage;lesson.update({dt,hold:this.hold,y:this.y,vy:this.vy,jumped});
   if(!lesson.active){this.finishTutorial();return}
-  if(before!==lesson.stage){this.tutorialSpawnAt=0;for(const e of this.entities)if(e.practice&&e.type==='gem')e.active=false;this.onHUD()}
+  if(before!==lesson.stage){this.tutorialSpawnAt=0;this.onHUD()}
   const lead=Math.max(210,this.forwardSpeed*1.45);
   if(lesson.stage<=1&&this.time>=this.tutorialSpawnAt&&!this.entities.some(e=>e.active&&e.practice&&e.type==='gem'&&e.x>this.x)){
    const base=Math.max(this.pickupStartX,this.x+lead);for(let i=0;i<3;i++){const e=this.spawn('gem',base+i*65,280,10,1);e.practice=true;e.layoutReady=true}this.tutorialSpawnAt=this.time+1;
   }
   if(lesson.stage===4&&!this.practiceMine?.active&&this.time>=this.tutorialSpawnAt){
-   const x=this.x+Math.max(400,this.forwardSpeed*2.7),mine=this.spawn('mine',x,48,35);mine.practice=true;mine.layoutReady=true;this.practiceMine=mine;
+   const x=this.x+Math.max(worldViewport(W,H).right+140,this.forwardSpeed*2.7),mine=this.spawn('mine',x,48,35);mine.practice=true;mine.layoutReady=true;this.practiceMine=mine;
    for(let i=0;i<4;i++){const e=this.spawn('gem',x-150+i*70,185,10,1);e.practice=true;e.layoutReady=true}
   }
  }
@@ -349,7 +349,7 @@ if(e.type.startsWith('power:')){if(d<e.r+22&&pickupLineClear({x:this.x,y:this.y}
 if(e.practice&&e.type==='mine'){
  const collision=d<e.r+build.radius;
  if(collision){e.active=false;this.practiceMine=undefined;this.tutorial?.miss();this.tutorialSpawnAt=this.time+1;this.faceImpact=.5;this.burst(e.x,e.y,'#b6f6ff',15);effect('hit')}
- else if(dx< -e.r-35){e.active=false;this.tutorial?.dodge()}
+ else if(dx< -e.r-35&&!e.near){e.near=true;this.tutorial?.dodge()}
  continue;
 }
 if(build.ability==='cutter'&&this.time>=this.abilityReadyAt&&d<115&&dx>-25&&['mine','net','hook','anchor','submarine'].includes(e.type)){e.active=false;this.abilityReadyAt=this.time+build.cooldown;this.abilityVisual('cutter',e.x,e.y);this.banner='Reef Cutter';this.bannerTime=1.3;this.burst(e.x,e.y,'#c5efff',20);effect('power');continue}
