@@ -55,3 +55,19 @@
 @keyframes journey-unlock-label{0%{opacity:0;translate:0 8px}20%,75%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
 @keyframes journey-route-reveal{0%{opacity:.3;stroke-dashoffset:30}60%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.journey-unlocking .journey-node,.journey-unlocked-pop .journey-node,.journey-path-unlocking,.journey-unlock-burst>b{animation:none}.journey-unlock-burst:before,.journey-unlock-burst>i{display:none}}
+
+/* Compact world signposts and the same warm gold used by primary buttons. */
+.journey-panel .journey-world-heading{padding:11px 16px;gap:10px;border-radius:19px;top:158px}
+.journey-panel .journey-world:not(.journey-world-0) .journey-world-heading{top:64px}
+.journey-panel .journey-world-heading h3{font-size:22px;margin:2px 0 3px}
+.journey-panel .journey-world-heading small{font-size:7px;letter-spacing:1.5px}
+.journey-panel .journey-world-heading p{font-size:10px}
+.journey-panel .journey-world-emblem{width:37px;height:37px;border-radius:12px}
+.journey-stop.available .journey-node{background:linear-gradient(#f5c266,#dda03c);border-color:#ffe3a0;color:#173e50;box-shadow:0 7px 0 #935c23,0 12px 18px #052d4c35,inset 0 1px 0 #fff1b94d}
+.journey-stop.available.current .journey-node{box-shadow:0 7px 0 #935c23,0 0 0 7px #ffe5a02b,0 0 28px #ffdc8850,inset 0 1px 0 #fff1b94d}
+.journey-stop.available .journey-node-rating .stars .empty{color:#97601d66}
+.journey-stop.available .journey-node:active{box-shadow:0 3px 0 #935c23,0 5px 12px #052d4c30}
+.journey-stop.awaiting-unlock .journey-node{background:linear-gradient(#4d8895,#296276);box-shadow:0 5px 0 #1a475c;border-color:#8bb8c16b;color:#cce4e4}
+.journey-transition{inset:auto;left:50%;width:min(1080px,100%);transform:translateX(-50%);z-index:1}
+@media(min-width:1200px){.journey-panel .journey-world-0 .journey-world-heading{top:115px}}
+@media(max-height:540px) and (min-width:550px){.journey-panel .journey-world-0 .journey-world-heading{top:105px}}

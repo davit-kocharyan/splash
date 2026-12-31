@@ -13,12 +13,12 @@ export function journeyDecorations(world:number,w:number,h:number){
  const pathX=(y:number)=>{let i=nodes.findIndex(n=>n.y>=y);if(i<0)return nodes[nodes.length-1].x;if(i===0)return nodes[0].x;const a=nodes[i-1],b=nodes[i];let lo=0,hi=1;for(let j=0;j<9;j++){const u=(lo+hi)/2,v=1.5*u-1.5*u*u+u*u*u;if(v<(y-a.y)/(b.y-a.y))lo=u;else hi=u}const t=(lo+hi)/2;return a.x+(b.x-a.x)*(t*t*(3-2*t))};
  const count=world===0?4:3;
  for(let i=0;i<count;i++){
-  const art=order[i],f=journeyArtDefinitions[world].frames[art],aspect=f[2]*1.5/f[3],base=Math.min(132,w*.22)*(.88+random(i+20)*.18),slot=415+i*(h-540)/(count-1)+(random(i+50)-.5)*30,preferred=(i+world)%2===0;
+  const art=order[i],f=journeyArtDefinitions[world].frames[art],aspect=f[2]*1.5/f[3],base=Math.min(148,w*.26)*[.60,1.12,.76,.94][(i+world)%4]*(.96+random(i+20)*.08),slot=nodes[0].y+45+i*(h-nodes[0].y-130)/(count-1)+(random(i+50)-.5)*30,preferred=(i+world)%2===0;
   const options:{prop:JourneyDecoration;cost:number}[]=[];
   for(const shrink of [1,.86,.73,.63])for(const dy of [0,-28,28,-56,56,-84,84,-112,112,-140,140])for(const side of [preferred,!preferred]){
    const width=Math.min(base*shrink,165*aspect),height=width/aspect,edge=10+random(i+40)*12,band=Math.min(w,1080),left=(w-band)/2,x=side?left+edge+width/2:left+band-edge-width/2,y=slot+dy;
    const l=x-width/2,r=x+width/2,top=y-height,bottom=y;
-   if(top<280||bottom>h-78||l<6||r>w-6)continue;
+   if(top<(world===0?245:160)||bottom>h-60||l<6||r>w-6)continue;
    if(nodes.some(n=>Math.hypot(Math.max(l-n.x,0,n.x-r),Math.max(top-n.y,0,n.y-bottom))<54))continue;
    let clear=true;for(let j=0;j<=8;j++){const yy=top+(bottom-top)*j/8,px=pathX(yy);if(px>=l-23&&px<=r+23){clear=false;break}}if(!clear)continue;
    const score=(1-shrink)*200+Math.abs(dy)*.3+(side===preferred?0:8);

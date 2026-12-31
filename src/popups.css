@@ -104,3 +104,12 @@
  .ocean-dialog .settings-row{padding-block:8px}.ocean-dialog .settings-row strong{font-size:16px}.ocean-dialog .settings-more{margin-top:6px}
  .ocean-dialog .currency-explainer-icon{width:64px;height:64px}.ocean-dialog .currency-explainer-icon svg{width:43px;height:43px}.ocean-dialog .currency-explainer>strong{font-size:28px}.ocean-dialog .currency-explainer>p{font-size:14px}
 }
+
+/* A single track; legacy mobile pseudo-tracks must not cover the thumb. */
+.ocean-dialog .toggle:before{display:none}
+.ocean-dialog .toggle{box-sizing:border-box;overflow:hidden;touch-action:manipulation;transition:background .18s}
+.ocean-dialog .toggle i{pointer-events:none;left:3px;top:3px;width:24px;height:24px;transition:transform .18s}
+.ocean-dialog .toggle.on i{transform:translateX(22px)}
+.node-goal-list{display:grid;gap:8px;list-style:none;margin:14px 0 17px;padding:0;text-align:left}
+.node-goal-list li{display:flex;align-items:flex-start;gap:9px;color:#d0e9e5;font-size:12px;line-height:1.4}
+.node-goal-list svg{flex-shrink:0;margin-top:1px}
