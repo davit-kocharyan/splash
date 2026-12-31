@@ -13,3 +13,13 @@ Validation: production TypeScript/Vite build and 12 focused tests for legacy tas
 Cave formations now reserve their complete painted bounds (including mouth/contact shadows) against the full width of seabed decorations, stones and ambient shoals/bubbles. Homepage counters use darker numerals for contrast on light glass.
 
 Seabed props retain their run layout after treasure collection and camera dives. World atlas loading completes before a cold start, avoiding fallback-to-final artwork swaps. Opening pickups are excluded from the first max(480 world units, 1.5 seconds of forward travel), including pickups relocated by the clearance planner. Background schools now contain 2–4 fish before adaptive reduction, use wider gaps between schools and individuals, keep seeded depths independent of the sampled seabed, and have subtle independently phased body/tail movement.
+
+## Interactive first-level practice and temporary beta access
+
+Level 1 now starts with five action-driven lessons: hold to reach diving depth, collect three real blue gems, release and rise, leap out of the water, and dive beneath a practice mine along a marked gem route. Lessons wait for actual inputs/physics, collections and a safe pass; timers alone cannot advance them. Practice gems reappear ahead when missed, practice mine hits allow another attempt, and ordinary world generation resumes after completion or Skip. The finish remains ahead during practice so taking more time cannot prematurely end the level.
+
+`src/playtest-config.ts` contains two temporary beta controls: every valid campaign node is playable, and Level 1 repeats the tutorial on every start, including restarts and existing saves. These controls do not grant stars, gems, or fish. Disable `allLevelsOpen` and `repeatFirstLevelTutorial` to restore normal gating and once-only teaching.
+
+Pause shows live finish, gem and special-task progress for Adventure. The HUD uses the level name and places gems below points in desktop, portrait and landscape layouts. The map's top-right locate flag was removed. Leaderboards have independent Points and Distance boards for each existing period; old undated distance bests appear only in All Time, and mock rivals use nicknames. Small procedural three-stone mouth clusters were removed from caves.
+
+Validation: 20 focused unit checks passed, plus isolated real-physics lesson completion with all seven fish; practice collision/retry, skipping, restart behavior, open nodes, HUD layout, pause goal bars and leaderboard switching were checked without a visual gameplay review.

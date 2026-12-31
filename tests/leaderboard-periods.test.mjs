@@ -24,3 +24,11 @@ test('undated legacy bests stay in All Time and never create a false weekly rank
  const rank=playerLeaderboardRank('Player',20000,'week');
  assert.ok(rank>0);assert.equal(leaderboardEntries('Player',20000,'week').find(r=>r.isPlayer).rank,rank);
 });
+test('points and distance keep independent bests and reset in the same periods',()=>{
+ const day=new Date(2027,0,4,12);recordLeaderboardScore(9000,day,430);recordLeaderboardScore(4000,day,900);
+ assert.equal(leaderboardScore('week',0,day),9000);assert.equal(leaderboardScore('week',0,day,'distance'),900);
+ assert.equal(leaderboardScore('week',0,new Date(2027,0,11),'distance'),0);
+ assert.equal(leaderboardScore('all',1200,new Date(2027,0,11),'distance'),1200);
+ const board=leaderboardEntries('ReefTester',0,'week',day,'distance');assert.equal(board.find(r=>r.isPlayer).score,900);assert.ok(board.every(r=>r.metric==='distance'));assert.ok(board.every((r,i)=>!i||board[i-1].score>=r.score));
+ assert.equal(board.some(r=>['Nori','Maya','Kai','Ari','Sunny'].includes(r.name)),false);
+});

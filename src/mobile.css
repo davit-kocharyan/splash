@@ -127,7 +127,7 @@ input{font-size:16px}
  .character-layout{grid-template-columns:.9fr 1.1fr;gap:28px}.char-details{display:block}
  .preview{height:290px;min-height:290px}.char-actions{flex-direction:row}
  .hud-top{padding:calc(12px + var(--safe-top)) max(24px,var(--safe-right)) 12px max(24px,var(--safe-left))}
- .hud-score small{display:inline-block;margin-left:12px;margin-top:0}.hud-label{max-width:none}
+ .hud-score small{display:flex;margin-left:0;margin-top:4px}.hud-label{max-width:none}
  .hud-best{top:calc(86px + var(--safe-top));right:max(24px,var(--safe-right))}
  .endless-stage{top:calc(86px + var(--safe-top));left:max(24px,var(--safe-left))}
  .route-info{top:calc(133px + var(--safe-top));left:max(24px,var(--safe-left));max-width:46%}

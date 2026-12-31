@@ -30,3 +30,8 @@
 .home-header .home-tools .currency[data-action=star-info]{color:#674317;font-weight:800;text-shadow:none}
 .home-header .home-tools .currency[data-action=gem-info]{color:#15465a;font-weight:800;text-shadow:none}
 .fish-balance,.journey-panel .journey-wallet{font-variant-numeric:tabular-nums}
+
+.leader-metrics{display:grid;grid-template-columns:1fr 1fr;flex-shrink:0;gap:5px;margin:0 0 10px;padding:4px;border-radius:16px;background:#061f3470;border:1px solid #9cddd33b}
+.leader-metrics button{min-height:40px;border-radius:12px;font-family:'Fredoka',sans-serif;font-size:16px;font-weight:500;color:#a9d1d6;background:none}
+.leader-metrics button[aria-pressed=true]{background:linear-gradient(#f5c266,#dda03c);color:#173e50;box-shadow:0 2px 0 #935c23,inset 0 1px 0 #fff1b94d}
+@media(max-height:540px) and (orientation:landscape){.leader-metrics{margin-bottom:6px;padding:3px}.leader-metrics button{min-height:32px;font-size:14px}}

@@ -72,11 +72,6 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
   const cy=passageCenter(p,wx),gap=passageHalfGap(p,wx),dir=variation(i,p.seed,13)>.5?1:-1,x=toX(wx),y=toY(cy+dir*(gap-6));
   const glow=c.createRadialGradient(x,y,0,x,y,10*s);glow.addColorStop(0,'#8affd54a');glow.addColorStop(1,'#8affd500');dot(c,x,y,10*s,10*s,glow as unknown as string);dot(c,x,y,(1.5+variation(i,p.seed,15))*s,2.4*s,'#a1f6d0');
  }
- // A few dedicated slate pebbles blend the mouth into the sand without reef sprites.
- for(const wx of [p.start+18,p.start+p.length-20]){
-  const w=passageWalls(p,wx),x=toX(wx),y=toY(w.rockBottom);
-  for(let i=0;i<3;i++){const r=(11+variation(i,p.seed,22)*13)*s,xx=x+(i-1)*19*s;const g=c.createLinearGradient(xx-r,y-r,xx+r,y);g.addColorStop(0,'#8e9a9f');g.addColorStop(1,'#31475c');fillPath(c,[xx-r,y,xx-r*.8,y-r*.7,xx-r*.1,y-r,xx+r*.7,y-r*.7,xx+r,y],g as unknown as string,'#293f5260',.7*s)}
- }
  c.restore();
 }
 
