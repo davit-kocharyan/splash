@@ -72,16 +72,13 @@
 @media(min-width:1200px){.journey-panel .journey-world-0 .journey-world-heading{top:115px}}
 @media(max-height:540px) and (min-width:550px){.journey-panel .journey-world-0 .journey-world-heading{top:105px}}
 
-/* Dark, rounded numbers and outlined stars remain directly on each node. */
+/* Star-shaped recesses are part of the node face, with no surrounding badge. */
 .journey-node .journey-node-face{font-family:'Fredoka',sans-serif;font-size:29px;font-weight:600;transform:translateY(-11px);letter-spacing:0}
 .journey-stop.available .journey-node-face{color:#123650;text-shadow:0 1px 0 #fff0bd}
-.journey-node .journey-node-rating{bottom:7px;height:23px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.journey-node-rating .stars{gap:2px;filter:none}
-.journey-node-rating .stars svg.resource-star{width:18px;height:18px;flex-shrink:0;filter:none;opacity:1}
-.journey-node-rating .stars svg.resource-star.empty{filter:none;opacity:1}
-.journey-node-rating .resource-star.empty>path:not(:nth-of-type(2)),.journey-node-rating .resource-star.empty>ellipse{display:none}
-.journey-node-rating .resource-star:not(.empty)>path:nth-of-type(2){stroke:#163a53;stroke-width:2.6;stroke-linejoin:round}
-.journey-node-rating .resource-star.empty>path:nth-of-type(2){fill:none;stroke:#674d2f;stroke-width:2.2}
+.journey-node .journey-node-rating{bottom:6px;height:26px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.journey-node-rating .stars{display:flex;align-items:flex-end;gap:1px;filter:none}
+.journey-node-rating svg.node-star{display:block;width:18px;height:18px;flex-shrink:0;overflow:visible;filter:none;opacity:1}
+.journey-node-rating svg.node-star-middle{width:23px;height:23px}
 .journey-stop.locked .journey-node-face,.journey-stop.awaiting-unlock .journey-node-face{color:#d4e9f2;opacity:1;text-shadow:0 1px 0 #173b53}
-.journey-stop.locked .journey-node-rating .resource-star.empty>path:nth-of-type(2),.journey-stop.awaiting-unlock .journey-node-rating .resource-star.empty>path:nth-of-type(2){stroke:#b2cedc}
+.journey-stop.locked .journey-node-rating,.journey-stop.awaiting-unlock .journey-node-rating{--node-star-rim:#244f63;--node-star-shadow:#133b50;--node-star-lip:#99cbd2;--node-star-fill-top:#d8f4e7;--node-star-fill-bottom:#87c9c4}
 .journey-stop .journey-finale-number{font-family:'Fredoka',sans-serif;background:#123e58;border-color:#ffe3a0;color:#fff0c8;font-weight:600}

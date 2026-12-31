@@ -12,7 +12,7 @@ import {queueLevelUnlocks,pendingLevelUnlocks,finishLevelUnlock,clearLevelUnlock
 import {loadJourneyArtwork} from './journey-art';
 import {gameWordmark} from './brand';
 import {levelGoalMask,goalStarCount} from './level-goals';
-import {gemIcon,starIcon} from './resource-icons';
+import {gemIcon,starIcon,nodeStarIcon} from './resource-icons';
 import {fishPresentation} from './fish-presentation';
 import {leaderboardEntries,cleanPlayerName,leaderboardScopes,playerLeaderboardRank,clearLeaderboardRecords,type LeaderboardScope} from './leaderboard';
 import {journeyLayout,journeyCurve} from './journey-layout';
@@ -47,7 +47,7 @@ function header(){return `<header class="topbar home-header"><button class="bran
 function menu(){const weeklyRank=playerLeaderboardRank(save.playerName,save.bestScore,'week');soundscape(0,false,false,0,0);disposeJourney();screen='menu';game.running=false;game.hold=false;app.innerHTML=`${header()}<main class="home-screen screen-in"><button class="home-fish-hotspot" data-action="characters" aria-label="Change ${game.char.name}, your fish"></button><button class="change-fish" data-action="characters" aria-label="Change fish"><span>CHANGE</span></button><nav class="menu-cards" aria-label="Play Splash!"><button class="mode-card adventure" data-action="map">${icon('shell',28)}<h2>Adventure</h2><span class="arrow-circle">${icon('arrow',20)}</span></button><button class="mode-card endless" data-action="endless">${icon('wave',28)}<div class="mode-copy"><h2>Endless</h2>${weeklyRank?`<small class="mode-rank">#${weeklyRank} this week</small>`:''}</div><span class="arrow-circle">${icon('arrow',20)}</span></button></nav></main>`;positionHomeFish()}
 function modal(content:string,small=false){disposeJourney();app.innerHTML=`<div class="overlay" data-page="${screen}"><section class="panel ${small?'small-panel':''} ${screen==='map'||screen==='characters'?'':'ocean-dialog'} screen-in" role="dialog" aria-modal="true" tabindex="-1">${content}</section></div>`;const panel=app.querySelector<HTMLElement>('.panel'),title=panel?.querySelector<HTMLElement>('h2,h3');if(panel&&title){title.id='dialog-title';panel.setAttribute('aria-labelledby','dialog-title')}}
 function panelHead(title:string,sub='',action='menu'){return `<div class="panel-head"><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="icon-btn" data-action="${action}" aria-label="Close">${icon('close',18)}</button></div>`}
-function starRow(n:number){return `<span class="stars">${[1,2,3].map(i=>starIcon(18,i>n)).join('')}</span>`}
+function starRow(n:number){return `<span class="stars">${[1,2,3].map(i=>nodeStarIcon(i<=n,i===2)).join('')}</span>`}
 function nextFishCard(){const c=characters.find(c=>!save.unlocked.includes(c.id));if(!c)return `<div class="career-goal"><strong>Collection complete</strong><small>Upgrade your builds and explore all six worlds.</small></div>`;const stars=Math.max(0,fishStarGoals[c.id]-starsTotal()),gems=Math.max(0,c.cost-save.gems);return `<button class="career-goal" data-action="next-fish"><span>${portrait(c,66)}</span><span><strong>Next friend · ${c.name}</strong><small>${stars||gems?[stars?stars+' stars':'',gems?fmt(gems)+' gems':''].filter(Boolean).join(' + ')+' to unlock':'Ready to unlock'}</small></span>${icon('arrow',20)}</button>`}
 const journey=journeyLayout();let journeyDispose:()=>void=()=>{};
 function disposeJourney(){closeJourneyPopover();journeyDispose();journeyDispose=()=>{}}
