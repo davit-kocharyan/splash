@@ -15,3 +15,5 @@ Create a polished ORIGINAL logo asset for a playful underwater fish adventure mo
 ## Fish picker
 
 The modal, header, navigation arrows, dots and swipe target persist while browsing. Updates replace only the fish data and portrait, with a 160 ms incoming animation; reduced-motion users get immediate updates. Layout order is carousel → unlock/choose/upgrade action → stats → ocean-colored ability note. The cream note style from the legacy character page is explicitly overridden.
+
+The chooser now uses the shared animated fish renderer on a small transparent canvas at 30 fps, with pixel density capped at 1.75. The underlying ocean is painted once while the chooser is open. Reduced-motion settings retain a static fish. The panel is content-sized on phones and desktop, capped at 420 px wide, with scrolling on short screens. Level nodes use navy rounded numerals and larger stars in a dark inset, with clearly outlined empty stars.

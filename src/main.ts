@@ -25,7 +25,7 @@ import {birdAnimationReady} from './birds';
 import {caveMaterialReady} from './materials';
 import {bubble} from './effects';
 import {assetIcon,assetStatus,drawAsset} from './assets';
-import {fishFrame} from './sprites';
+import {fishFrame,renderFish} from './sprites';
 import {Game,type Result} from './game';
 import {adventureDifficulty} from './progression';
 import {canPlayLevel,nextLevelRequirement,fishStarGoals,upgradePrices,recommendedFish,levelStarGoals,affordableFish} from './career';
@@ -46,7 +46,7 @@ function header(){return `<header class="topbar home-header"><button class="bran
 function menu(){const weeklyRank=playerLeaderboardRank(save.playerName,save.bestScore,'week');soundscape(0,false,false,0,0);disposeJourney();screen='menu';game.running=false;game.hold=false;app.innerHTML=`${header()}<main class="home-screen screen-in"><button class="home-fish-hotspot" data-action="characters" aria-label="Change ${game.char.name}, your fish"></button><button class="change-fish" data-action="characters" aria-label="Change fish"><span>CHANGE</span></button><nav class="menu-cards" aria-label="Play Splash!"><button class="mode-card adventure" data-action="map">${icon('shell',28)}<h2>Adventure</h2><span class="arrow-circle">${icon('arrow',20)}</span></button><button class="mode-card endless" data-action="endless">${icon('wave',28)}<div class="mode-copy"><h2>Endless</h2>${weeklyRank?`<small class="mode-rank">#${weeklyRank} this week</small>`:''}</div><span class="arrow-circle">${icon('arrow',20)}</span></button></nav></main>`;positionHomeFish()}
 function modal(content:string,small=false){disposeJourney();app.innerHTML=`<div class="overlay" data-page="${screen}"><section class="panel ${small?'small-panel':''} ${screen==='map'||screen==='characters'?'':'ocean-dialog'} screen-in" role="dialog" aria-modal="true" tabindex="-1">${content}</section></div>`;const panel=app.querySelector<HTMLElement>('.panel'),title=panel?.querySelector<HTMLElement>('h2,h3');if(panel&&title){title.id='dialog-title';panel.setAttribute('aria-labelledby','dialog-title')}}
 function panelHead(title:string,sub='',action='menu'){return `<div class="panel-head"><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="icon-btn" data-action="${action}" aria-label="Close">${icon('close',18)}</button></div>`}
-function starRow(n:number){return `<span class="stars">${[1,2,3].map(i=>`<span class="${i>n?'empty':''}">${icon('star',10)}</span>`).join('')}</span>`}
+function starRow(n:number){return `<span class="stars">${[1,2,3].map(i=>starIcon(18,i>n)).join('')}</span>`}
 function nextFishCard(){const c=characters.find(c=>!save.unlocked.includes(c.id));if(!c)return `<div class="career-goal"><strong>Collection complete</strong><small>Upgrade your builds and explore all six worlds.</small></div>`;const stars=Math.max(0,fishStarGoals[c.id]-starsTotal()),gems=Math.max(0,c.cost-save.gems);return `<button class="career-goal" data-action="next-fish"><span>${portrait(c,66)}</span><span><strong>Next friend · ${c.name}</strong><small>${stars||gems?[stars?stars+' stars':'',gems?fmt(gems)+' gems':''].filter(Boolean).join(' + ')+' to unlock':'Ready to unlock'}</small></span>${icon('arrow',20)}</button>`}
 const journey=journeyLayout();let journeyDispose:()=>void=()=>{};
 function disposeJourney(){closeJourneyPopover();journeyDispose();journeyDispose=()=>{}}
@@ -108,20 +108,31 @@ addEventListener('resize',positionHomeFish);
 
 function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world;if(screen==='map'){openJourneyPopover(id);return}map();requestAnimationFrame(()=>{locateJourneyLevel(id);requestAnimationFrame(()=>openJourneyPopover(id))})}
 
+let chooserCanvas:HTMLCanvasElement|undefined,chooserPaintAt=-Infinity;
+const reducedChooserMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function drawChooserFish(time:number,force=false){
+ const surface=chooserCanvas;if(!surface?.isConnected)return;if(!force&&time-chooserPaintAt<1/30)return;chooserPaintAt=time;
+ const w=surface.clientWidth,h=surface.clientHeight;if(!w||!h)return;
+ const density=Math.min(1.75,devicePixelRatio||1),width=Math.round(w*density),height=Math.round(h*density);
+ if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
+ const c=surface.getContext('2d')!;c.setTransform(density,0,0,density,0,0);c.clearRect(0,0,w,h);
+ const t=reducedChooserMotion.matches?0:time,size=Math.min(116,w/1.82,h/1.5);
+ renderFish(c,w*.55,h*.5+Math.sin(t*1.6)*4,size,-.12+Math.sin(t*.8)*.035,t,characters[preview].id,1,{effort:.25,speed:.8,impact:0,focus:0,air:false});
+}
 function browseFish(direction:number){preview=(preview+direction+characters.length)%characters.length;notice='';characterScreen(true,direction);app.querySelector<HTMLButtonElement>(direction<0?'[data-action=prev-fish]':'[data-action=next-preview-fish]')?.focus({preventScroll:true})}
 function updateFishPicker(panel:HTMLElement,direction=0){
  const c=characters[preview],owned=save.unlocked.includes(c.id),equipped=save.selected===c.id,up=save.upgrades[c.id]||0,starNeed=Math.max(0,fishStarGoals[c.id]-starsTotal()),ready=!owned&&!starNeed&&save.gems>=c.cost,trait=fishPresentation[c.id];
  const stats=[{name:'Steering',index:1},{name:'Jump',index:2},{name:'Magnet',index:4}].map(stat=>{const rating=Math.min(5,c.stats[stat.index]+Math.floor(up/2));return `<div class="fish-stat"><span>${stat.name}</span><div role="img" aria-label="${stat.name}: ${rating} out of 5">${Array.from({length:5},(_,i)=>`<i class="${i<rating?'filled':''}"></i>`).join('')}</div></div>`}).join('');
  const upgrade=up>=5?'<span class="fish-maxed">Fully upgraded</span>':`<button class="button ${equipped?'gold':'fish-upgrade'}" data-action="upgrade" ${save.gems<upgradePrices[up]?'disabled':''}>Upgrade <span>${gemIcon(17)} ${fmt(upgradePrices[up])}</span></button>`;
- const actions=owned?`<div class="fish-action-row">${equipped?'':`<button class="button gold" data-action="select-char">Choose ${c.name} ${icon('check',18)}</button>`}${upgrade}</div>`:`<div class="fish-action-row"><button class="button gold" data-action="unlock" ${ready?'':'disabled'}>${icon('lock',17)} Unlock <span>${gemIcon(18)} ${fmt(c.cost)}</span></button></div><p class="fish-unlock-note">${starNeed?`${starIcon(15)} Earn ${starNeed} more ${starNeed===1?'star':'stars'} to unlock`:save.gems<c.cost?`${fmt(c.cost-save.gems)} more gems to unlock`:''}</p>`;
+ const actions=owned?`<div class="fish-action-row">${equipped?'':`<button class="button gold" data-action="select-char">Choose ${icon('check',18)}</button>`}${upgrade}</div>`:`<div class="fish-action-row"><button class="button gold" data-action="unlock" ${ready?'':'disabled'}>${icon('lock',17)} Unlock <span>${gemIcon(18)} ${fmt(c.cost)}</span></button></div><p class="fish-unlock-note">${starNeed?`${starIcon(15)} Earn ${starNeed} more ${starNeed===1?'star':'stars'} to unlock`:save.gems<c.cost?`${fmt(c.cost-save.gems)} more gems to unlock`:''}</p>`;
  const set=(selector:string,html:string)=>{panel.querySelector<HTMLElement>(selector)!.innerHTML=html};
  panel.querySelector<HTMLElement>('.fish-picker-body')!.style.setProperty('--fish-glow',c.color);
  panel.querySelector<HTMLElement>('.fish-name h3')!.textContent=c.name;
  const state=panel.querySelector<HTMLElement>('.fish-state')!;state.classList.toggle('selected',equipped);state.innerHTML=equipped?`${icon('check',12)} Equipped`:owned?'Unlocked':`${icon('lock',12)} Locked`;
  panel.querySelector<HTMLElement>('.fish-preview')!.setAttribute('aria-label',c.name);
  panel.querySelector<HTMLElement>('.fish-details')!.setAttribute('aria-label',c.name+' stats');
- set('.fish-balance',`${gemIcon(19)} ${compact(save.gems)}`);set('.fish-stage-portrait',portrait(c,320));set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
- panel.querySelector<HTMLElement>('.fish-feedback')!.textContent=notice;
+ set('.fish-balance',`${gemIcon(19)} ${compact(save.gems)}`);set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
+ panel.querySelector<HTMLElement>('.fish-feedback')!.textContent=notice;drawChooserFish(performance.now()/1000,true);
  for(const dot of Array.from(panel.querySelectorAll<HTMLElement>('[data-fish-index]'))){const current=Number(dot.dataset.fishIndex)===preview;dot.classList.toggle('current',current);if(current)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current')}
  // Only the changed character data animates; the modal, controls and scroll position persist.
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const selector of ['.fish-stage-portrait','.fish-name','.fish-details']){
@@ -132,8 +143,8 @@ function updateFishPicker(panel:HTMLElement,direction=0){
 function characterScreen(preservePage=false,direction=0){
  const existing=preservePage&&screen==='characters'?app.querySelector<HTMLElement>('.fish-picker-panel'):null;
  if(existing){updateFishPicker(existing,direction);return}screen='characters';
- modal(`<header class="fish-picker-header"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2>Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><div class="fish-stage-portrait"></div><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div><div class="fish-perk"></div></section><p class="fish-feedback" role="status"></p></div>`);
- const panel=app.querySelector<HTMLElement>('.panel')!;panel.classList.add('fish-picker-panel');updateFishPicker(panel);
+ modal(`<header class="fish-picker-header"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2>Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><div class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></div><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div><div class="fish-perk"></div></section><p class="fish-feedback" role="status"></p></div>`);
+ const panel=app.querySelector<HTMLElement>('.panel')!;panel.classList.add('fish-picker-panel');chooserCanvas=panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!;updateFishPicker(panel);
  const stage=panel.querySelector<HTMLElement>('.fish-stage')!;let swipe:{x:number;y:number}|undefined;
  stage.addEventListener('pointerdown',e=>{if((e.target as Element).closest('button'))return;swipe={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)});
  stage.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=undefined;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)browseFish(dx<0?1:-1)});stage.addEventListener('pointercancel',()=>swipe=undefined);
@@ -177,7 +188,8 @@ function frame(now:number){
  if(now+.4<nextPaint)return;nextPaint=Math.max(nextPaint+1000/60,now-2);
  const rawDt=Math.max(0,(now-last)/1000);last=now;
  if(pendingQuality){resize();document.documentElement.dataset.renderQuality=String(renderTier());pendingQuality=false}
- const active=screen==='menu'||game.running&&!game.paused,size=W+':'+H+':'+canvas.width+':'+canvas.height;
+ const active=screen==='menu'||screen==='characters'&&!reducedChooserMotion.matches||game.running&&!game.paused,size=W+':'+H+':'+canvas.width+':'+canvas.height;
+ if(screen==='characters'&&lastScene===screen&&lastSize===size){if(!reducedChooserMotion.matches)drawChooserFish(now/1000);resetRenderTiming();return}
  if(!active&&lastScene===screen&&lastSize===size){resetRenderTiming();return}
  lastScene=screen;lastSize=size;const began=performance.now(),t=now/1000;
  if(game.running||screen==='results'){
@@ -186,7 +198,8 @@ function frame(now:number){
   const dt=Math.min(rawDt,.1),steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.update(dt/steps);
   game.draw(t);
  }else if(screen!=='map'){const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();fish(x,y+Math.sin(t*1.6)*9,home.size,-.17+Math.sin(t)*.04,t,game.char);for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})}
- if(active&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
+ if(screen==='characters')drawChooserFish(t,true);
+ if(active&&screen!=='characters'&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
 }
 
 async function boot(){
