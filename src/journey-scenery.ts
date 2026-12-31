@@ -6,8 +6,9 @@ import {journeyLayout} from './journey-layout';
 const flora=[['sea-fan','anemone','tube-sponge','grass','pink-coral','eelgrass'],['grass','tube-sponge','anemone','sea-fan','eelgrass','pink-coral'],['eelgrass','grass','anemone','kelp','sea-fan','tube-sponge'],['anemone','sea-fan','tube-sponge','grass','pink-coral','eelgrass'],['pink-coral','tube-sponge','anemone','sea-fan','grass','eelgrass'],['sea-fan','grass','pink-coral','anemone','tube-sponge','eelgrass']];
 const lightColors=['#9cf6d51b','#75cbe61a','#a5f6ad19','#c5f4ff24','#ffac6b22','#a6e9ec22'];
 function paint(canvas:HTMLCanvasElement,world:number,width:number,height:number,sheet:JourneySheet){
- const w=Math.min(1080,width),h=height,density=Math.min(1,Math.sqrt(1500000/(w*h)));canvas.width=Math.ceil(w*density);canvas.height=Math.ceil(h*density);
- const c=canvas.getContext('2d')!;c.scale(density,density);const rand=(i:number)=>variation(i,world*471+59,4);
+ // Keep the art lane centered, but allow its lighting to fade across the full viewport.
+ const w=Math.min(1080,width),h=height,offset=(width-w)/2,density=Math.min(1,Math.sqrt(1500000/(width*h)));canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(h*density);
+ const c=canvas.getContext('2d')!;c.scale(density,density);c.translate(offset,0);const rand=(i:number)=>variation(i,world*471+59,4);
  const glow=(x:number,y:number,r:number,color:string)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  glow(w*(.25+rand(0)*.5),h*.48,w*.65,lightColors[world]);
  for(const p of journeyDecorations(world,w,h)){
@@ -20,12 +21,12 @@ function paint(canvas:HTMLCanvasElement,world:number,width:number,height:number,
  // Uneven small bubble groups are atmospheric, never substitutes for landmarks.
  for(let i=0;i<10;i++){const x=rand(i+120)*w,y=220+rand(i+220)*(h-330),r=1.2+rand(i+320)*3.1;c.strokeStyle=world===4?'#ffcc9b32':'#c6fff231';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
  // Crossfade all illustrated edges into the continuous world-to-world water.
- c.globalCompositeOperation='destination-in';const mask=c.createLinearGradient(0,0,0,h);mask.addColorStop(0,'#0000');mask.addColorStop(Math.min(.25,150/h),'#000');mask.addColorStop(Math.max(.75,1-150/h),'#000');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';
+ c.globalCompositeOperation='destination-in';const mask=c.createLinearGradient(0,0,0,h);mask.addColorStop(0,'#0000');mask.addColorStop(Math.min(.25,150/h),'#000');mask.addColorStop(Math.max(.75,1-150/h),'#000');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(-offset,0,width,h);c.globalCompositeOperation='source-over';
  canvas.dataset.artwork='ready';
 }
 /** Small, complete landmarks bridge adjacent worlds without covering the route. */
 function paintTransition(canvas:HTMLCanvasElement,world:number,width:number,sheet:JourneySheet){
- const w=Math.min(1080,width),h=220;canvas.width=Math.ceil(w);canvas.height=h;const c=canvas.getContext('2d')!;
+ const w=Math.min(1080,width),h=220;canvas.width=Math.ceil(width);canvas.height=h;const c=canvas.getContext('2d')!;c.translate((width-w)/2,0);
  const section=journeyLayout().worlds[world],previous=journeyLayout().worlds[world-1].nodes.at(-1)!,next=section.nodes[0];
  const routeWidth=Math.min(720,w),offset=(w-routeWidth)/2,pathX=offset+(previous.x*.75+next.x*.25)/100*routeWidth;
  const used=new Set(journeyDecorations(world,w,section.height).map(p=>p.art)),art=[0,1,2,3,4,5].find(i=>!used.has(i))??5;

@@ -32,12 +32,18 @@
 .journey-popover{position:fixed;z-index:40;width:min(282px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:visible;box-sizing:border-box;padding:16px 17px 17px;border:1px solid #fbf5d997;border-radius:21px;background:#f4f3df;color:#214f50;box-shadow:0 15px 45px #062e5061,0 3px 8px #062e5026;pointer-events:auto;animation:journey-popup-in .14s ease}
 .journey-popover-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}.journey-popover-heading>small{font-size:8px;font-weight:800;letter-spacing:1.4px;color:#76907c}.journey-popover-close{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;margin:-7px -7px -2px 0;background:#1c645b0b;color:#72917f;flex-shrink:0}.journey-popover h3{font-family:'Outfit';font-size:24px;line-height:1.15;font-weight:600;letter-spacing:-.6px;margin:0;color:#244f4c}.journey-popover>p{font-size:12px;line-height:1.55;color:#6b816c;margin:12px 0}.journey-popover-stars{margin:10px 0 0}.journey-popover-stars .stars{justify-content:flex-start;gap:4px;color:#d7aa5c}.journey-popover-stars .stars svg{width:17px;height:17px}.journey-popover-stars .stars .empty{color:#c6ceba}.journey-popover-meta{display:flex;align-items:center;gap:9px;margin:12px 0 16px;font-size:11px;color:#567d70}.journey-popover-meta>span{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:10px;background:#d9e6d573;white-space:nowrap}.journey-popover .button{min-height:46px;border-radius:13px;font-size:15px;gap:10px;padding:10px 14px}.journey-popover-tip{position:absolute;left:calc(var(--node-tip-x) - 6px);width:12px;height:12px;transform:rotate(45deg);background:#f4f3df;z-index:-1}.journey-popover[data-placement=below] .journey-popover-tip{top:-6px;border-left:1px solid #fbf5d997;border-top:1px solid #fbf5d997}.journey-popover[data-placement=above] .journey-popover-tip{bottom:-6px;border-bottom:1px solid #fbf5d997;border-right:1px solid #fbf5d997}.journey-popover-locked h3{font-size:23px}.journey-jumpup{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:8px 10px 8px 7px;border-radius:15px;background:#dce9d7;color:#365e55;font-size:12px;font-weight:700;text-align:left}.journey-jumpup>span{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#2b6b62;color:#f4efcd;box-shadow:0 3px 0 #24594f}.journey-jumpup svg{transform:rotate(-90deg)}
 @keyframes journey-popup-in{from{opacity:0}to{opacity:1}}
-@media(min-width:1200px){.journey-panel .journey-chapters{top:calc(12px + var(--safe-top));height:60px;gap:5px;padding:5px 10px;max-width:780px}.journey-panel .journey-chapters button{display:grid;grid-template-columns:23px 1fr;grid-template-rows:auto auto;column-gap:7px;row-gap:3px;min-width:100px;min-height:46px;flex:0 1 124px;padding:6px 10px}.journey-panel .journey-chapters button>svg{grid-column:1;grid-row:1 / 3}.journey-panel .journey-chapters button>span{display:block;grid-column:2;grid-row:1;font-size:9px;text-align:left;max-width:85px}.journey-panel .journey-chapters button>small{grid-column:2;grid-row:2;text-align:left;font-size:7px}.journey-panel .journey-world-heading{top:125px}}
+@media(min-width:1000px) and (min-height:541px){
+ .journey-panel .journey-chapters{top:calc(16px + var(--safe-top));height:94px;gap:5px;padding:6px;max-width:calc(100% - 240px);border-radius:25px;background:#0a4058a8}
+ .journey-panel .journey-chapters button{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:100px;min-height:78px;flex:0 1 114px;padding:8px 10px;border-radius:19px}
+ .journey-panel .journey-chapters button>svg{width:23px;height:23px;flex-shrink:0}
+ .journey-panel .journey-chapters button>span{display:block;max-width:110px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:500;font-size:12px;line-height:1.1;white-space:nowrap}
+ .journey-panel .journey-chapters button>small{text-align:center;font-size:9px;line-height:1.1;opacity:.85}
+}
 @media(max-height:540px) and (min-width:550px){.journey-panel .journey-top{top:calc(10px + var(--safe-top));left:14px;right:14px}.journey-panel .journey-chapters{top:calc(10px + var(--safe-top));max-width:calc(100% - 230px);height:55px;padding:4px 6px;gap:3px}.journey-panel .journey-chapters button{min-width:35px;min-height:44px;padding:4px 6px;flex:0 1 46px}.journey-panel .journey-chapters button>svg{width:18px;height:18px}.journey-panel .journey-world-heading{top:110px}.journey-popover{padding:12px 15px 14px}.journey-popover h3{font-size:22px}.journey-popover>p{margin:9px 0;font-size:11px}.journey-popover-stars{margin-top:8px}.journey-popover-meta{margin:9px 0 12px}.journey-popover .button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.journey-popover{animation:none}}
 
 /* Illustrated side landmarks stay beside the route, including on wide displays. */
-.journey-world .journey-scenery{left:50%;right:auto;width:min(1080px,100%);transform:translateX(-50%)}
+.journey-world .journey-scenery{left:0;right:0;width:100%;transform:none}
 
 /* A brief, once-only unlock celebration. Motion never blocks the map controls. */
 .journey-stop.awaiting-unlock .journey-node{background:linear-gradient(#4d8895,#296276);box-shadow:0 5px 0 #1a475c;border-color:#8bb8c16b;color:#cce4e4}
@@ -56,20 +62,21 @@
 @keyframes journey-route-reveal{0%{opacity:.3;stroke-dashoffset:30}60%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.journey-unlocking .journey-node,.journey-unlocked-pop .journey-node,.journey-path-unlocking,.journey-unlock-burst>b{animation:none}.journey-unlock-burst:before,.journey-unlock-burst>i{display:none}}
 
-/* Compact world signposts and the same warm gold used by primary buttons. */
-.journey-panel .journey-world-heading{padding:11px 16px;gap:10px;border-radius:19px;top:158px}
-.journey-panel .journey-world:not(.journey-world-0) .journey-world-heading{top:64px}
-.journey-panel .journey-world-heading h3{font-size:22px;margin:2px 0 3px}
-.journey-panel .journey-world-heading small{font-size:7px;letter-spacing:1.5px}
-.journey-panel .journey-world-heading p{font-size:10px}
-.journey-panel .journey-world-emblem{width:37px;height:37px;border-radius:12px}
+/* Centered world crests leave a clear lead-in to the next section of the route. */
+.journey-panel .journey-world-heading{flex-direction:column;text-align:center;align-items:center;top:158px;width:260px;max-width:calc(100% - 48px);padding:12px 20px 14px;gap:6px;border-radius:23px;border-color:#cbece34d;background:linear-gradient(160deg,#12536bba,#07384fb8);box-shadow:0 8px 25px #062b4d26,inset 0 1px 0 #edfff22b}
+.journey-panel .journey-world:not(.journey-world-0) .journey-world-heading{top:24px}
+.journey-panel .journey-world-heading h3{font-family:'Fredoka',sans-serif;font-size:23px;font-weight:500;line-height:1.15;letter-spacing:0;margin:3px 0 5px;white-space:normal;text-wrap:balance}
+.journey-panel .journey-world-heading small{display:block;font-size:8px;line-height:1.1;letter-spacing:2px;color:#b3ded9}
+.journey-panel .journey-world-heading p{font-size:11px;line-height:1.3;color:#dbede0}
+.journey-panel .journey-world-emblem{width:38px;height:38px;border-radius:50%;box-shadow:inset 0 1px 0 #e8fff23d,0 3px 10px #032b3d26}
+.journey-panel .journey-world-lock{position:absolute;right:13px;top:14px;margin:0;opacity:.85}
 .journey-stop.available .journey-node{background:linear-gradient(#f5c266,#dda03c);border-color:#ffe3a0;color:#173e50;box-shadow:0 7px 0 #935c23,0 12px 18px #052d4c35,inset 0 1px 0 #fff1b94d}
 .journey-stop.available.current .journey-node{box-shadow:0 7px 0 #935c23,0 0 0 7px #ffe5a02b,0 0 28px #ffdc8850,inset 0 1px 0 #fff1b94d}
 .journey-stop.available .journey-node-rating .stars .empty{color:#97601d66}
 .journey-stop.available .journey-node:active{box-shadow:0 3px 0 #935c23,0 5px 12px #052d4c30}
 .journey-stop.awaiting-unlock .journey-node{background:linear-gradient(#4d8895,#296276);box-shadow:0 5px 0 #1a475c;border-color:#8bb8c16b;color:#cce4e4}
-.journey-transition{inset:auto;left:50%;width:min(1080px,100%);transform:translateX(-50%);z-index:1}
-@media(min-width:1200px){.journey-panel .journey-world-0 .journey-world-heading{top:115px}}
+.journey-transition{inset:auto;left:0;width:100%;transform:none;z-index:1}
+@media(min-width:1000px) and (min-height:541px){.journey-panel .journey-world-0 .journey-world-heading{top:136px}}
 @media(max-height:540px) and (min-width:550px){.journey-panel .journey-world-0 .journey-world-heading{top:105px}}
 
 /* Stars straddle the lower rim, with a larger center star sitting slightly lower. */
