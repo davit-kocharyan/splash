@@ -72,13 +72,15 @@
 @media(min-width:1200px){.journey-panel .journey-world-0 .journey-world-heading{top:115px}}
 @media(max-height:540px) and (min-width:550px){.journey-panel .journey-world-0 .journey-world-heading{top:105px}}
 
-/* Star-shaped recesses are part of the node face, with no surrounding badge. */
-.journey-node .journey-node-face{font-family:'Fredoka',sans-serif;font-size:29px;font-weight:600;transform:translateY(-11px);letter-spacing:0}
+/* Stars straddle the lower rim, with a larger center star sitting slightly lower. */
+.journey-node .journey-node-face{font-family:'Fredoka',sans-serif;font-size:29px;font-weight:600;transform:translateY(-3px);letter-spacing:0}
 .journey-stop.available .journey-node-face{color:#123650;text-shadow:0 1px 0 #fff0bd}
-.journey-node .journey-node-rating{bottom:6px;height:26px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.journey-node-rating .stars{display:flex;align-items:flex-end;gap:1px;filter:none}
+.journey-node .journey-node-rating{bottom:-8px;height:28px;z-index:2;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.journey-node-rating .stars{display:flex;align-items:center;gap:1px;filter:none}
 .journey-node-rating svg.node-star{display:block;width:18px;height:18px;flex-shrink:0;overflow:visible;filter:none;opacity:1}
-.journey-node-rating svg.node-star-middle{width:23px;height:23px}
+.journey-node-rating svg.node-star-middle{width:23px;height:23px;transform:translateY(5px)}
+.journey-node-rating .node-star.unearned{--node-star-fill-top:#c7ced1;--node-star-fill-bottom:#8b979f;--node-star-rim:#5b6b77;--node-star-shadow:#66747e;--node-star-lip:#e0e6e5}
+.journey-node{overflow:visible}
 .journey-stop.locked .journey-node-face,.journey-stop.awaiting-unlock .journey-node-face{color:#d4e9f2;opacity:1;text-shadow:0 1px 0 #173b53}
 .journey-stop.locked .journey-node-rating,.journey-stop.awaiting-unlock .journey-node-rating{--node-star-rim:#244f63;--node-star-shadow:#133b50;--node-star-lip:#99cbd2;--node-star-fill-top:#d8f4e7;--node-star-fill-bottom:#87c9c4}
 .journey-stop .journey-finale-number{font-family:'Fredoka',sans-serif;background:#123e58;border-color:#ffe3a0;color:#fff0c8;font-weight:600}
