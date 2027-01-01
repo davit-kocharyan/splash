@@ -6,3 +6,4 @@ pages-dist/
 .env.*
 !.env.example
 *.log
+mobile-dist/

@@ -1,3 +1,4 @@
+import {onAndroid,requestDeviceAudio} from './device';
 import {playCalmEffect} from './calm-effects';
 import {save} from './data';
 // One gesture-unlocked Web Audio context for music and effects, including iOS.
@@ -45,6 +46,26 @@ function startMusic(world:number){
  if(previous){remember(previous);retiring.add(previous);previous.gain.gain.cancelScheduledValues(now);previous.gain.gain.setValueAtTime(previous.gain.gain.value,now);previous.gain.gain.linearRampToValueAtTime(0,now+2.4);previous.source.stop(now+2.45)}
  trimBuffers();
 }
+let deviceAudible = !onAndroid;
+function wantsAudio() {
+ return (save.settings.music && save.volume.music > 0) || (save.settings.sfx && save.volume.sfx > 0);
+}
+function canPlayAudio() {
+ return deviceAudible && !document.hidden && wantsAudio();
+}
+function updatePlayback() {
+ if (!ctx || ctx.state === 'closed') return;
+ // Queue the latest desired state even if the preceding async transition is still pending.
+ if (canPlayAudio()) void ctx.resume().catch(() => {});
+ else void ctx.suspend().catch(() => {});
+}
+if (onAndroid) addEventListener('splash-audio', event => {
+ const state = event as Event & {audible: boolean; interrupt: boolean};
+ deviceAudible = state.audible;
+ updatePlayback();
+ if (state.interrupt) window.dispatchEvent(new Event('splash-interrupt'));
+});
+document.addEventListener('visibilitychange', updatePlayback);
 export function initAudio(){
  failed.clear();
  if(!ctx)try{
@@ -52,15 +73,15 @@ export function initAudio(){
   const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),samples=noise.getChannelData(0);let previous=0;for(let i=0;i<samples.length;i++){previous=(previous+(Math.random()*2-1)*.025)/1.025;samples[i]=previous}ambient=ctx.createBufferSource();ambient.buffer=noise;ambient.loop=true;ambientFilter=ctx.createBiquadFilter();ambientFilter.type='lowpass';ambientFilter.frequency.value=450;ambientGain=ctx.createGain();ambientGain.gain.value=0;ambient.connect(ambientFilter);ambientFilter.connect(ambientGain);ambientGain.connect(effectsGain);ambient.start();
   ctx.addEventListener('statechange',()=>{if(ctx?.state==='running')syncAudio()});
  }catch{return}
- if(ctx.state!=='running'&&ctx.state!=='closed')void ctx.resume().then(syncAudio).catch(()=>{});
+ requestDeviceAudio(wantsAudio(), onAndroid && !deviceAudible);
  loadReward();syncAudio();
 }
 export function syncAudio(){
- if(!ctx)return;effectsGain?.gain.setTargetAtTime(save.volume.sfx/100,ctx.currentTime,.025);musicGain?.gain.setTargetAtTime(musicVolume*save.volume.music/100,ctx.currentTime,.1);if(ambientGain&&!save.settings.sfx)ambientGain.gain.value=0;
+ if(!ctx)return;requestDeviceAudio(wantsAudio());updatePlayback();effectsGain?.gain.setTargetAtTime(save.settings.sfx?save.volume.sfx/100:0,ctx.currentTime,.025);musicGain?.gain.setTargetAtTime(musicVolume*save.volume.music/100,ctx.currentTime,.1);if(ambientGain&&!save.settings.sfx)ambientGain.gain.value=0;
  if(!save.settings.music){stopMusic();return}
  // Keep the old tune playing until the new world's audio has decoded.
  loadMusic(desiredWorld);
- if(ctx.state==='running'&&buffers.has(desiredWorld)&&voice?.world!==desiredWorld)startMusic(desiredWorld);
+ if(canPlayAudio()&&ctx.state==='running'&&buffers.has(desiredWorld)&&voice?.world!==desiredWorld)startMusic(desiredWorld);
 }
 export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,progress=0){
  desiredWorld=clamp(Math.floor(world),0,tracks.length-1);const advance=clamp(progress,0,1);
@@ -74,13 +95,13 @@ export function soundscape(depth:number,frenzy:boolean,paused=false,world=0,prog
   voice.filter.frequency.setTargetAtTime(musicCutoff,ctx.currentTime,.7);
  }
  musicRate=rate;
- if(save.settings.music&&ctx){if(!loading.has(desiredWorld)&&!buffers.has(desiredWorld))loadMusic(desiredWorld);if(buffers.has(desiredWorld)&&voice?.world!==desiredWorld)syncAudio();
+ if(save.settings.music&&save.volume.music>0&&ctx&&canPlayAudio()){if(!loading.has(desiredWorld)&&!buffers.has(desiredWorld))loadMusic(desiredWorld);if(buffers.has(desiredWorld)&&voice?.world!==desiredWorld)syncAudio();
   // Warm the next tune near the boundary without decoding every world at boot.
   if(advance>.7)loadMusic((desiredWorld+1)%tracks.length);
  }
 }
 export function audioStatus(){return {rewardReady:!!rewardBuffer,contextState:ctx?.state||'uninitialized',musicEnabled:save.settings.music,musicReady:buffers.has(desiredWorld),musicPlaying:!!voice&&ctx?.state==='running',world:desiredWorld,playingWorld:voice?.world,duration:voice?.source.buffer?.duration||0,volume:musicVolume,rate:musicRate,decodedTracks:buffers.size,error:musicError}}
-export function effect(kind:string,strength=1){if(!save.settings.sfx||!ctx||!effectsGain)return;const t=ctx.currentTime;
+export function effect(kind:string,strength=1){if(!save.settings.sfx||!ctx||!effectsGain||!canPlayAudio()||ctx.state!=='running')return;const t=ctx.currentTime;
  if(kind==='splash'||kind==='entry'||kind.startsWith('warning:'))lastImpact=t;
  if(kind==='combo'&&t-lastImpact<.3)return;
  if(kind==='gem'||kind==='splash'||kind==='entry'){playCalmEffect(ctx,kind==='entry'?'splash':kind,strength,t,effectsGain,kind==='entry');return}

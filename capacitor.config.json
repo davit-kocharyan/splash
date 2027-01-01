@@ -1,0 +1,6 @@
+{
+  "appId": "com.nakogames.splash",
+  "appName": "Splash!",
+  "webDir": "mobile-dist",
+  "backgroundColor": "#072f40"
+}

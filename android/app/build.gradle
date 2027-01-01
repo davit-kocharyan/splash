@@ -1,0 +1,70 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.nakogames.splash"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.nakogames.splash"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// The IDE packages the current shared game on Run, including edits since the last Capacitor sync.
+def gameRoot = rootProject.projectDir.parentFile
+def localSettings = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localSettings.load(it) }
+def nodeBinary = localSettings.getProperty('splash.node') ?:
+    ['/opt/homebrew/bin/node', '/usr/local/bin/node'].find { file(it).canExecute() } ?: 'node'
+def webBundle = tasks.register('bundleSharedGame', Exec) {
+    workingDir gameRoot
+    commandLine nodeBinary, 'scripts/build-mobile.mjs'
+    inputs.files(fileTree(gameRoot) {
+        include 'src/**', 'public/**', 'index.html', 'scripts/build-mobile.mjs',
+                'package.json', 'package-lock.json', 'tsconfig.json', '*-OFL.txt'
+        exclude 'public/*.png', 'public/*.wav'
+    })
+    outputs.dir new File(gameRoot, 'mobile-dist')
+}
+def stageWeb = tasks.register('stageSharedGame', Sync) {
+    dependsOn webBundle
+    from new File(gameRoot, 'mobile-dist')
+    into file('src/main/assets/public')
+    preserve { include 'cordova*.js', 'plugins/**' }
+}
+preBuild.dependsOn(stageWeb)

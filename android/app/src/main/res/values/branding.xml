@@ -1,0 +1,4 @@
+<resources>
+    <color name="deep_water">#072f40</color>
+    <item type="mipmap" name="ic_launcher">@drawable/reef_crew</item>
+</resources>

@@ -1,3 +1,4 @@
+import {haptic} from './device';
 import {caveTrailY} from './endless';
 import {signatureDepth,signatureType} from './adventure-goals';
 import {courseSection} from './course-director';
@@ -102,7 +103,7 @@ export class Game{
  crash(reason:string,opponent?:Entity){
   if(this.dying||this.settled)return;this.dying=true;this.hold=false;this.deathTime=0;this.deathReason=reason;this.deathCause=opponent?(opponent.boss?'guardian':opponent.type):'cave';this.shake=6;this.banner='';this.bannerTime=0;this.deathPuffs=[{x:this.x,y:this.y}];
   if(opponent){opponent.active=false;this.deathPuffs.push({x:opponent.x,y:opponent.y})}
-  this.burst(this.x,this.y,'#ffe1af',30);if(this.deathPuffs[1])this.burst(this.deathPuffs[1].x,this.deathPuffs[1].y,'#c6f3f1',23);effect('hit');if(save.settings.vibration)navigator.vibrate?.(70);this.onHUD();
+  this.burst(this.x,this.y,'#ffe1af',30);if(this.deathPuffs[1])this.burst(this.deathPuffs[1].x,this.deathPuffs[1].y,'#c6f3f1',23);effect('hit');if(save.settings.vibration)haptic(70);this.onHUD();
  }
  generate(){
   if(this.tutorialActive)return;
@@ -264,7 +265,7 @@ export class Game{
   e.y=lane(glide.y);e.swimVY=e.y===glide.y?glide.velocity:0;e.swimAngle=sharkPitch(e.swimAngle,e.swimVX,e.swimVY,dt);
  }
  recordFrame(seconds:number){if(this.running&&!this.paused&&!this.dying&&seconds>0&&seconds<.25){this.frameCount++;this.frameSeconds+=seconds;if(seconds>1/40)this.slowFrames++}}
- abilityVisual(kind:string,x=this.x,y=this.y){this.abilityBursts.push({kind,x,y,age:0});effect('ability:'+kind);if(save.settings.vibration&&['cutter','pulse','grace'].includes(kind))navigator.vibrate?.(kind==='pulse'?[12,18,12]:12)}
+ abilityVisual(kind:string,x=this.x,y=this.y){this.abilityBursts.push({kind,x,y,age:0});effect('ability:'+kind);if(save.settings.vibration&&['cutter','pulse','grace'].includes(kind))haptic(kind==='pulse'?[12,18,12]:12)}
  generateAdventure(){
   const levelLength=this.finishX,finaleSpan=levels[this.level-1].finale?175*adventureDifficulty(this.level,.5).speed*10:0;
   while(this.nextChunk<this.x+worldViewport(W,H).generateAhead){

@@ -8,6 +8,29 @@ Hold the screen, mouse button, or Space to dive. Release to swim upward and leap
 
 For development, run `npm install` and `npm run dev`. `npm run build` checks TypeScript and creates `dist/`; `npm test` runs the gameplay checks.
 
+## Android Studio
+
+Open the `android/` directory in Android Studio and select **app** in the run configuration. The app bundles the game locally, so Adventure, Endless, music, and progress work offline. The Android application ID is `com.nakogames.splash`. Its saves belong to the app installation.
+
+On a fresh checkout, use Node 22 and run these from the repository root before opening Android Studio.
+
+```sh
+npm ci
+npm run android:sync
+```
+
+Use Android SDK 36 and a Java 21 Gradle daemon. Android Studio can download a JDK 21 through its Gradle settings. After setup, **Run** picks up edits to `src/`, `public/`, and `index.html` automatically. If Studio cannot find Node, set `splash.node` to the absolute Node executable path in `android/local.properties`. Run `npm run android:sync` again after changing Capacitor configuration or native plugins.
+
+The web build and Android use the same game engine, UI, art, and sound. The platform-specific Android code handles system Back, fullscreen, audio focus, and haptic feedback. A future iOS host can consume the same `npm run build:mobile` output.
+
+### Checks on a phone
+
+- Start a dive, adjust the hardware **media** volume, then toggle music and effects separately. Check a gem sound, a splash, and a world soundtrack with headphones as well as the speaker.
+- Lock the phone or switch apps during a dive. Audio should stop. Returning should show the paused dive until you tap **Resume**. Disconnect wired or Bluetooth headphones during playback and check that sound waits for another interaction.
+- Turn off system touch feedback and trigger a collision. Repeat with touch feedback enabled and the game's **Vibration** switch off. Both switches must permit feedback for the game to vibrate.
+- Try system Back during a dive, on the map, and in a dialog. Rotate the phone in a dive, then relaunch in airplane mode to check saved progress and settings.
+- For performance, compare a shallow stretch with a long cave on the same device. Android Studio's System Trace can capture frame timing during both stretches.
+
 ## Campaign and progression
 
 Adventure has 35 levels across six playable chapters: Coral Paradise (10), Sunken Ships, Kelp Forest, Frozen Ocean, Volcanic Depths, and Lost Atlantis (five each). Chapter star gates are 0, 18, 28, 40, 52, and 64. Earlier level IDs and saved progress are preserved. Speed, encounter density, cave precision, and combinations increase through the campaign. Each chapter ends with a denser escape or guardian encounter and a first-clear bounty.
