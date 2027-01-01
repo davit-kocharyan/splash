@@ -133,8 +133,8 @@ function currencyInfo(kind:'gems'|'stars'){
 function endlessStart(){
  screen='endless-start';game.running=false;game.hold=false;void loadJourneyArtwork(0).catch(()=>{});const rows=leaderboardEntries(save.playerName,save.bestScore,'week').slice(0,3);
  const distance=save.bestDistance>0?`<small class="lobby-distance">Best distance · <span>${distanceText(save.bestDistance)}</span></small>`:'';
- modal(`<header class="lobby-hero">
-  <h2>Endless</h2><button class="icon-btn lobby-close" data-action="${endlessOrigin}" aria-label="Close Endless">${icon('close',19)}</button>
+ modal(`<button class="icon-btn lobby-close" data-action="${endlessOrigin}" aria-label="Close Endless">${icon('close',19)}</button><header class="lobby-hero">
+  <h2>Endless</h2>
   <div class="lobby-record"><span>Personal best</span><strong>${fmt(save.bestScore)} <small>pts</small></strong>${distance}</div>
   <canvas class="lobby-fish" width="360" height="235" aria-hidden="true"></canvas>
  </header>
