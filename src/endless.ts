@@ -1,4 +1,4 @@
-import {seabedDepth,variation,smoothstep,clamp} from './terrain';
+import {seabedDepth,variation,noise,smoothstep,clamp} from './terrain';
 /** Quick escalation lets a short Endless run reach genuinely demanding water. */
 export const endlessStages = [
   {name:'Calm',at:0,speed:1,spacing:780,hazards:1,gap:274,bend:24,color:'#98e3d5'},
@@ -20,7 +20,7 @@ export function endlessDifficulty(distance:number){
   pairedChance:Math.min(1,.25+tier*.16+blend*.1),columns:tier>=3?2:1,caveInterval:Math.max(760,1460-tier*100)};
 }
 export type CaveFeature={u:number;side:number;depth:number;width:number};
-export type Passage={id:number;start:number;length:number;entry:number;middle:number;exit:number;gap:number;tier:number;warned:boolean;cleared:boolean;hit:boolean;entered:boolean;terrainSeed:number;seed:number;raised:boolean;underpass:number;roofThickness:number;floorThickness:number;mouth:number;profile:number;bend:number;curve:number;squeeze:number;chamber:number;features:CaveFeature[]};
+export type Passage={id:number;start:number;length:number;entry:number;middle:number;exit:number;gap:number;tier:number;warned:boolean;cleared:boolean;hit:boolean;entered:boolean;terrainSeed:number;seed:number;raised:boolean;underpass:number;roofThickness:number;floorThickness:number;mouth:number;profile:number;bend:number;curve:number;shafts:{u:number;half:number}[];squeeze:number;chamber:number;features:CaveFeature[]};
 function baseGap(p:Passage,u:number){
  return p.gap+2*(1-smoothstep(u/.2))*p.mouth+2*(1-smoothstep((1-u)/.18))*p.mouth*.8
   -p.squeeze*Math.sin(Math.PI*u)**2+(p.chamber||0)*Math.sin(Math.PI*u)**2*Math.sin(Math.PI*(p.curve+1)*u)**2;
@@ -36,8 +36,12 @@ export function passageWalls(p:Passage,x:number){
  const edge=.72+.28*smoothstep(u/.22)*smoothstep((1-u)/.22),arch=Math.sin(Math.PI*u)**2;
  let rockBottom=ground-(p.raised?p.underpass:0)+(p.raised?0:14);
  const thickness=edge*(p.floorThickness+arch*16)+p.bend+12;
- let floor=rockBottom-thickness+passageBend(p,x),ceiling=floor-baseGap(p,u);
- const bulges=12+22*Math.sin(u*Math.PI*3+p.profile)**2+arch*(18*Math.sin(x/93+p.profile)+12*Math.sin(x/47+p.profile*2));
+ const shelf=(noise(x/110,p.seed,74)-.5)*12;
+ let floor=rockBottom-thickness+passageBend(p,x)+shelf,ceiling=floor-baseGap(p,u);
+
+ // Broad domes and chipped crowns break the silhouette independently of the swim lane.
+ const relief=(noise(x/142,p.seed,71)-.5)*82+(noise(x/44,p.seed,72)-.5)*22;
+ const bulges=12+relief*arch+22*Math.sin(u*Math.PI*3+p.profile)**2+arch*(18*Math.sin(x/93+p.profile)+12*Math.sin(x/47+p.profile*2));
  let roofTop=Math.max(96,ceiling-edge*(p.roofThickness+arch*(95+variation(p.seed,0,4)*70)+bulges));
  // Elliptical nose profiles meet with a vertical tangent, avoiding pointed slabs.
  const endDistance=Math.min(u,1-u)*p.length,q=clamp(endDistance/(58+variation(p.seed,0,8)*22),0,1),round=Math.sqrt(1-(1-q)**2);
@@ -49,13 +53,21 @@ export function passageWalls(p:Passage,x:number){
   const d=Math.abs((u-feature.u)*p.length)/feature.width;
   if(d<1){const intrusion=feature.depth*(.5+.5*Math.cos(Math.PI*d));if(feature.side<0)ceiling+=intrusion;else floor-=intrusion}
  }
- return {ceiling,floor,roofTop,rockBottom,ground,edge};
+ // Windows erode the roof from below. A full-width opening connects open water
+ // with the main gallery, with rounded shoulders on both sides.
+ let roofAmount=1;
+ for(const shaft of p.shafts??[]){
+  const distance=Math.abs(u-shaft.u)*p.length;
+  roofAmount=Math.min(roofAmount,smoothstep((distance-shaft.half)/110));
+ }
+ ceiling=roofTop+(ceiling-roofTop)*roofAmount;
+ return {roofAmount,ceiling,floor,roofTop,rockBottom,ground,edge};
 }
 export function passageCenter(p:Passage,x:number){const w=passageWalls(p,x);return(w.ceiling+w.floor)/2}
 export function passageHalfGap(p:Passage,x:number){const w=passageWalls(p,x);return(w.floor-w.ceiling)/2}
-export function createPassage(start:number,id:number,random:()=>number,options:{terrainSeed?:number;tier?:number;lengthScale?:number;curves?:number;travelSpeed?:number;chamber?:number}={}):Passage{
+export function createPassage(start:number,id:number,random:()=>number,options:{terrainSeed?:number;tier?:number;exactLength?:number;lengthScale?:number;curves?:number;travelSpeed?:number;chamber?:number}={}):Passage{
  const terrainSeed=options.terrainSeed??0,tier=clamp(options.tier??endlessDifficulty(start*.08).tier,0,7),d=endlessStages[tier];
- const length=(850+tier*255)*(.98+random()*.18)*(options.lengthScale??1),gap=d.gap-6+random()*12;
+ const length=options.exactLength??(850+tier*255)*(.98+random()*.18)*(options.lengthScale??1),gap=d.gap-6+random()*12;
  const seed=Math.floor(random()*2147483647),roofThickness=52+random()*28,floorThickness=44+random()*24,mouth=32+tier*1.5+random()*18;
  let shallow=Infinity;for(let i=0;i<=48;i++)shallow=Math.min(shallow,seabedDepth(start+length*i/48,terrainSeed));
  const room=shallow-145-(gap+mouth*2)-floorThickness-34-24;
@@ -66,7 +78,11 @@ export function createPassage(start:number,id:number,random:()=>number,options:{
  const squeeze=Math.min(16,tier*2),features:CaveFeature[]=[];
  const count=tier<2?0:Math.min(8,tier-1+Math.max(0,curve-2)),depth=Math.min(30,Math.max(12,(gap-squeeze-110)*.55));
  for(let i=0;i<count;i++)features.push({u:.23+i*.54/Math.max(1,count-1),side:(i+id)%2?-1:1,depth:depth*(.8+random()*.2),width:Math.min(200,length/(count+2)*.44)});
- const p:Passage={id,start,length,entry:0,middle:0,exit:0,gap,tier,warned:false,cleared:false,hit:false,entered:false,terrainSeed,seed,raised,underpass,roofThickness,floorThickness,mouth,profile:random()*Math.PI*2,bend,curve,squeeze,chamber:options.chamber??0,features};
+ const shafts = Array.from({length:curve>=4?2:curve===3?1:0},(_,i)=>({
+  u:(curve>=4?(i===0?.31:.72):.5)+(random()-.5)*.065,
+  half:Math.min(length*.095,(options.travelSpeed??350)*.78)
+ }));
+ const p:Passage={shafts,id,start,length,entry:0,middle:0,exit:0,gap,tier,warned:false,cleared:false,hit:false,entered:false,terrainSeed,seed,raised,underpass,roofThickness,floorThickness,mouth,profile:random()*Math.PI*2,bend,curve,squeeze,chamber:options.chamber??0,features};
  p.entry=passageCenter(p,start);p.middle=passageCenter(p,start+length*.5);p.exit=passageCenter(p,start+length);return p;
 }
 /** Finite, tapered walls; the area above and genuine underpasses remain collision-free. */
@@ -83,4 +99,10 @@ export function passageCollision(p:Passage,x0:number,y0:number,x1:number,y1:numb
   }
  }
  return false;
+}
+
+/** Follow the main gallery beneath skylights instead of sending the gem trail up its shaft. */
+export function caveTrailY(p:Passage,x:number){
+ const w=passageWalls(p,x);
+ return w.floor-Math.min((w.floor-w.ceiling)/2,p.gap*.54);
 }

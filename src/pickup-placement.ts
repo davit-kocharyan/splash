@@ -35,10 +35,10 @@ function openBands(x:number,r:number,passages:Passage[],floorAt:(x:number)=>numb
  let bands:Band[]=[{lo:-125,hi:ground-margin,regions:new Map()}];
  for(const p of passages){
   if(x+side<p.start||x-side>p.start+p.length)continue;
-  let roof=Infinity,ceiling=-Infinity,floor=Infinity,bottom=-Infinity;
+  let roofPresent=false,roof=Infinity,ceiling=-Infinity,floor=Infinity,bottom=-Infinity;
   const a=Math.max(p.start,x-side),b=Math.min(p.start+p.length,x+side);
-  for(let i=0;i<=10;i++){const w=passageWalls(p,a+(b-a)*i/10);roof=Math.min(roof,w.roofTop);ceiling=Math.max(ceiling,w.ceiling);floor=Math.min(floor,w.floor);bottom=Math.max(bottom,w.rockBottom)}
-  const openings=[{lo:-125,hi:roof-margin,region:'above'},{lo:ceiling+margin,hi:floor-margin,region:'tunnel'},...(p.raised?[{lo:bottom+margin,hi:ground-margin,region:'below'}]:[])];
+  for(let i=0;i<=10;i++){const w=passageWalls(p,a+(b-a)*i/10);roofPresent ||= w.ceiling-w.roofTop>3;roof=Math.min(roof,w.roofTop);ceiling=Math.max(ceiling,w.ceiling);floor=Math.min(floor,w.floor);bottom=Math.max(bottom,w.rockBottom)}
+  const openings=[{lo:-125,hi:(roofPresent?roof:floor)-margin,region:'above'},{lo:roofPresent?ceiling+margin:-125,hi:floor-margin,region:'tunnel'},...(p.raised?[{lo:bottom+margin,hi:ground-margin,region:'below'}]:[])];
   bands=bands.flatMap(band=>openings.map(open=>({lo:Math.max(band.lo,open.lo),hi:Math.min(band.hi,open.hi),regions:new Map([...band.regions,[p.id,open.region] as [number,string]])}))).filter(b=>b.lo<=b.hi);
  }
  cache?.set(key,bands);return bands;
@@ -48,7 +48,7 @@ export function pickupGeometryClear(x:number,y:number,r:number,passages:Passage[
 export function pickupLineClear(a:{x:number;y:number},b:{x:number;y:number},passages:Passage[],floorAt:(x:number)=>number){
  const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/16));
  for(let i=0;i<=steps;i++){const u=i/steps,x=a.x+(b.x-a.x)*u,y=a.y+(b.y-a.y)*u;if(y>floorAt(x)+5)return false;
-  for(const p of passages){if(x<p.start||x>p.start+p.length)continue;const w=passageWalls(p,x);if(y+10>=w.roofTop&&y-10<=w.ceiling||y+10>=w.floor&&y-10<=w.rockBottom)return false}
+  for(const p of passages){if(x<p.start||x>p.start+p.length)continue;const w=passageWalls(p,x);if(w.ceiling-w.roofTop>3&&y+10>=w.roofTop&&y-10<=w.ceiling||y+10>=w.floor&&y-10<=w.rockBottom)return false}
  }return true;
 }
 export type PickupAnchor={x:number;y:number;regions:Map<number,string>};

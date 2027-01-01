@@ -149,3 +149,12 @@
 .pause-header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.pause-header-actions .icon-btn{width:40px;height:40px;min-width:40px}
 
 .result-score .result-leaderboard{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 12px;margin-top:7px;border:1px solid #b1dcda35;border-radius:12px;background:#062d4540;color:#f5d995;font-size:13px;line-height:1.2;letter-spacing:0}
+
+.adventure-tally,.week-best,.rank-gap,.volume-row,.result-goals,.hud-score,.currency,.progress-wrap,.leader-columns,.leader-row {font-variant-numeric:tabular-nums}
+.mode-card .adventure-tally{display:block;color:#503711;font:700 clamp(10px,2.8vw,13px) 'DM Sans',sans-serif;text-align:left;white-space:nowrap}
+.result-task-list{margin:8px 0;text-align:left}.result-task-list p,.week-best,.rank-gap{font:600 13px 'DM Sans',sans-serif;text-align:center;color:#c4e5e8}
+.volume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 14px 'DM Sans',sans-serif;color:#ebf6f6;padding:7px 3px}.volume-row input{width:49%;accent-color:#ffc557}
+.pause-goal.closest{box-shadow:inset 3px 0 #ffcd64}.fish-action-row small{font-size:.75em}
+.journey-stop.current .journey-node:before{content:'';position:absolute;left:-13px;top:40%;border:6px solid transparent;border-left-color:#ffda77}
+@media(prefers-reduced-motion:no-preference){.result-goals .new-goal svg{animation:star-earned .44s ease-out both}@keyframes star-earned{0%{transform:scale(.4) rotate(-15deg)}65%{transform:scale(1.18)}100%{transform:scale(1)}}}
+.home-screen .change-fish{z-index:9}

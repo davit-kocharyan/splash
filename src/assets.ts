@@ -6,7 +6,6 @@ export type {Frame} from './atlas-frames';
 import type {Frame} from './atlas-frames';
 /** Shared original-art atlases. Transparent margins are trimmed once when each image loads. */
 const definitions=[
- {url:'/cave-faces-v8.webp',cols:2,rows:2,connected:true,names:['cave-overhang','cave-shoulder','cave-ledge','cave-crag']},
  {url:'/biome-hazards-v7.webp',cols:2,rows:2,connected:true,names:['thorn-kelp','iceberg','basalt-vent','rune-stone']},
  {url:'/airplanes-v2.webp',cols:2,rows:1,connected:true,names:['plane-coral','plane-teal']},
  {url:'/ocean-diversity-v5.webp',cols:3,rows:4,connected:true,names:['boat-sail','boat-fishing','boat-speed','shark-reef','shark-hammer','shark-greatwhite','sub-yellow','sub-patrol','sea-fan','eelgrass','tube-sponge','anemone']},

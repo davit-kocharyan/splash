@@ -5,7 +5,7 @@ const labels=['Gentle','Easy','Steady','Brisk','Choppy','Rough','Hard','Expert',
 const boundedLevel=(level:number)=>Math.max(1,Math.min(campaignSize,Math.floor(level)||1));
 /** Fixed track budgets grow through world boundaries; practice time is additional. */
 export function adventureDuration(level:number){const id=boundedLevel(level);return id<=10?openingDurations[id-1]:54+Math.round((id-10)*1.8)}
-export function adventureGemGoal(level:number){const id=boundedLevel(level);return id<=10?12+(id-1)*4:48+Math.ceil((id-10)*1.6)}
+export function adventureGemGoal(level:number){const id=boundedLevel(level);return id<=10?12+(id-1)*4:48+Math.ceil((id-10)*3.6)}
 /** Global progression avoids a pace reset at each world and a shared late-game cap. */
 export function adventureDifficulty(level:number,progress=0){
  const id=boundedLevel(level),world=chapterForLevel(id),p=Math.max(0,Math.min(1,progress)),base=id<=10?openingPace[id-1]:1.42+(id-10)*.032+(id-10)**2*.00058;

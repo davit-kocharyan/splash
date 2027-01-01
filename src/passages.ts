@@ -1,4 +1,4 @@
-import {drawAsset} from './assets';
+import {cliffFace} from './materials';
 import {ctx,W,H} from './art';
 import {renderDetail} from './render-quality';
 import {caveMaterialReady} from './materials';
@@ -29,22 +29,43 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  c.save();
  for(let i=0;i<6;i++){const wx=p.start+(i+.5)*p.length/6,w=passageWalls(p,wx);contactShadow(c,toX(wx),toY(w.ground)+3*s,p.length*s*.17,(p.raised?22:11)*s,p.raised?.12:.22)}
  // Open-water blue fades into a deep interior, then back out at the far mouth.
- const darkness=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);darkness.addColorStop(0,'#052e4200');darkness.addColorStop(.1,'#06283c45');darkness.addColorStop(.3,'#021728b8');darkness.addColorStop(.7,'#021728c9');darkness.addColorStop(.92,'#06283c45');darkness.addColorStop(1,'#052e4200');fillPath(c,inside,darkness as unknown as string);
+ const darkness=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
+ const stops=[{at:0,alpha:0},{at:.1,alpha:.3},{at:.28,alpha:.69},{at:.72,alpha:.72},{at:.9,alpha:.32},{at:1,alpha:0}];
+ for(const shaft of p.shafts){
+  for(const offset of [-1.65,-1,0,1,1.65])stops.push({at:shaft.u+offset*shaft.half/p.length,alpha:Math.abs(offset)>1?.55:0});
+ }
+ for(const stop of stops.sort((a,b)=>a.at-b.at)){
+  const w=passageWalls(p,p.start+p.length*stop.at);
+  darkness.addColorStop(stop.at,`rgba(4,27,47,${stop.alpha*w.roofAmount})`);
+ }
+ fillPath(c,inside,darkness as unknown as string);
  c.save();c.beginPath();traceRock(c,inside);c.clip();
  // Dim distant folds suggest a cavern behind the route, without fake collidable rocks.
  for(let i=0;i<3;i++){const x=p.start+p.length*(.24+i*.25),w=passageWalls(p,x),xx=toX(x),cy=toY((w.ceiling+w.floor)/2),rx=p.length*s*(.13+variation(i,p.seed,91)*.05),ry=(w.floor-w.ceiling)*s*.75;const g=c.createRadialGradient(xx,cy,0,xx,cy,Math.max(rx,ry));g.addColorStop(0,'#0012202d');g.addColorStop(1,'#00122000');c.fillStyle=g;c.beginPath();c.ellipse(xx,cy,rx,ry,-.12+i*.1,0,Math.PI*2);c.fill()}
+ for(const u of [.08,.40,.88]){
+  const wx=p.start+(u+.05*variation(Math.round(100*u),p.seed,121))*p.length,w=passageWalls(p,wx);
+  if(w.roofAmount<.8)continue;
+  const x=toX(wx),top=toY(w.ceiling)-24*s,bottom=toY(w.floor)+32*s,mid=(top+bottom)/2,width=(55+35*variation(Math.round(u*100),p.seed,122))*s;
+  const shade=c.createLinearGradient(x-width,0,x+width*1.8,0);
+  shade.addColorStop(0,'#163c5090');shade.addColorStop(.35,'#4165768c');shade.addColorStop(1,'#16384a80');
+  c.beginPath();c.moveTo(x-width,top);c.bezierCurveTo(x+width*.15,mid,x-width*.35,mid,x-width*1.3,bottom);
+  c.lineTo(x+width*1.7,bottom);c.bezierCurveTo(x+width*.45,mid,x+width*.65,mid,x+width*1.9,top);c.closePath();c.fillStyle=shade;c.fill();
+ }
  c.restore();
  // Large painted cliff faces break up the shell; clipping keeps every visible rock
  // inside the exact collidable boundary. These are cached once, never tiled per frame.
  for(const isRoof of [true,false]){
   const shape=isRoof?roofShape:floorShape;c.save();c.beginPath();traceRock(c,shape);c.clip();
   const stone=c.createLinearGradient(0,toY(120),0,toY(950));stone.addColorStop(0,'#667780');stone.addColorStop(.5,'#425260');stone.addColorStop(1,'#303d4b');fillPath(c,shape,stone as unknown as string);
-  const step=145;
-  for(let i=-1;i<=Math.ceil(p.length/step);i++){
-   const wx=p.start+i*step+variation(i,p.seed,isRoof?111:112)*65,w=passageWalls(p,Math.max(p.start,Math.min(p.start+p.length,wx))),thickness=isRoof?w.ceiling-w.roofTop:w.rockBottom-w.floor;
-   if(thickness<6)continue;
-   const name=['cave-overhang','cave-shoulder','cave-ledge','cave-crag'][Math.floor(variation(i,p.seed,isRoof?113:114)*4)],width=(280+variation(i,p.seed,115)*150)*s,height=Math.max(100,thickness*1.8)*s;
-   drawAsset(c,name,toX(wx),toY(isRoof?(w.roofTop+w.ceiling)/2:(w.floor+w.rockBottom)/2),{width,height,stretch:true,rotation:(variation(i,p.seed,116)-.5)*.25,flipX:variation(i,p.seed,117)>.5});
+  if(caveMaterialReady()){
+   // Each shell shares a continuous section of cliff. Mirror adjoining panels to
+   // preserve the rock grain across the seams of even the longest galleries.
+   const span=isRoof?1110:870,offset=variation(0,p.seed,isRoof?112:113)*span;
+   for(let i=0;i*span-offset<p.length;i++){
+    const x=toX(p.start+i*span-offset),top=toY(isRoof?65:300);
+    c.save();c.translate(x+(i%2?span*s:0),top);c.scale(i%2?-1:1,1);
+    c.drawImage(cliffFace,0,0,span*s,(isRoof?1050:970)*s);c.restore();
+   }
   }
   const recess=c.createLinearGradient(0,toY(isRoof?p.entry-200:p.entry),0,toY(isRoof?p.entry:p.entry+250));recess.addColorStop(0,'#07192a00');recess.addColorStop(1,'#07192a50');fillPath(c,shape,recess as unknown as string);
   c.restore();
@@ -52,11 +73,11 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  // Recessed rounded rims define real ceiling/floor edges and their carved ledges.
  for(const [points,isRoof]of [[ceiling,true],[floor,false]] as const){
   const rim=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);rim.addColorStop(0,'#a1acb500');rim.addColorStop(.12,isRoof?'#06263d88':'#b2aca565');rim.addColorStop(.8,isRoof?'#06263d99':'#b2aca550');rim.addColorStop(1,'#a1acb500');
-  c.beginPath();for(let i=0;i<points.length;i+=2)i?c.lineTo(points[i],points[i+1]):c.moveTo(points[i],points[i+1]);c.strokeStyle=rim;c.lineWidth=(isRoof?4:2.2)*s;c.lineJoin='round';c.lineCap='round';c.stroke();
+  c.beginPath();for(let i=0;i<points.length;i+=2)i&&(!isRoof||Math.abs(points[i+1]-roof[i+1])>3*s)?c.lineTo(points[i],points[i+1]):c.moveTo(points[i],points[i+1]);c.strokeStyle=rim;c.lineWidth=(isRoof?4:2.2)*s;c.lineJoin='round';c.lineCap='round';c.stroke();
  }
  // Sparse embedded growth forms small irregular clusters, rather than a repeating light strip.
  for(let i=0;i<Math.ceil(p.length/420);i++){
-  if(variation(i,p.seed,101)<.45)continue;const wx=p.start+130+i*420+variation(i,p.seed,102)*100;if(wx>p.start+p.length-80)continue;const w=passageWalls(p,wx),side=variation(i,p.seed,103)>.5,xx=toX(wx),yy=toY(side?w.ceiling-4:w.floor+4);
+  if(variation(i,p.seed,101)<.45)continue;const wx=p.start+130+i*420+variation(i,p.seed,102)*100;if(wx>p.start+p.length-80)continue;const w=passageWalls(p,wx),side=variation(i,p.seed,103)>.5;if(side&&w.roofAmount<.5)continue;const xx=toX(wx),yy=toY(side?w.ceiling-4:w.floor+4);
   for(let j=0;j<3;j++)dot(c,xx+(j-1)*4*s,yy+Math.sin(j*2+i)*3*s,(1+variation(j+i,p.seed,104))*s,1.5*s,'#8ad6bd50');
  }
  c.restore();

@@ -77,6 +77,12 @@ if(surface>0){
   const size=15+variation(i,skySeed,124)*17,y=surface-(58+variation(i,skySeed,125)*125)*scale+Math.sin(age*.7+i)*9;
   if(!drawBird(ctx,x,y,size,t,i*.37,right,.45+variation(i,skySeed,126)*.23))drawAsset(ctx,'gull',x,y,{width:size,height:size,alpha:.5,flipX:right});
  }
+ const mist=menu?0:worldAmount(blend,1);
+ if(mist>.01&&surface>0){
+  const fog=ctx.createLinearGradient(0,surface-68*scale,0,surface);
+  fog.addColorStop(0,'#c9d5ca00');fog.addColorStop(1,'#c9d5ca77');ctx.save();ctx.globalAlpha*=mist;
+  ctx.fillStyle=fog;ctx.fillRect(0,surface-68*scale,W,68*scale);ctx.restore();
+ }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
 if(surface<H){const water=ctx.createLinearGradient(0,surface,0,surface+1150*scale);const palette=waterColors(blend);water.addColorStop(0,palette[0]);water.addColorStop(.3,palette[1]);water.addColorStop(.7,palette[2]);water.addColorStop(1,'#03152d');ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.fillStyle=water;ctx.fill();ctx.save();ctx.clip();

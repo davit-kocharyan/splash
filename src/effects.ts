@@ -16,12 +16,14 @@ export function currentFlow(ctx:CanvasRenderingContext2D,x:number,y:number,s:num
  for(let i=0;i<10;i++){const u=((i*23+t*51*direction)%210+210)%210-105;const xx=x+Math.sin(i*1.7+t*.65)*23*s;const yy=y+u*s;bubble(ctx,xx,yy,(2.5+i%3)*s,.48);ctx.beginPath();ctx.moveTo(xx,yy-direction*8*s);ctx.quadraticCurveTo(xx-4*s,yy-direction*20*s,xx-2*s,yy-direction*31*s);ctx.strokeStyle='#b9ffeb22';ctx.lineWidth=2*s;ctx.stroke()}
  ctx.restore();
 }
-export function waterSplash(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,age:number,strength=1){
+export function waterSplash(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,age:number,strength=1,angle=.7,entry=false){
  const u=Math.max(0,Math.min(1,age/(.7+strength*.12)));ctx.save();ctx.globalAlpha*=1-u;const spread=(12+u*(45+strength*42))*s;
  ctx.beginPath();ctx.ellipse(x,y,spread,spread*.13,0,0,Math.PI*2);ctx.strokeStyle='#d4fff3c0';ctx.lineWidth=(2-u)*s;ctx.stroke();
  ctx.beginPath();ctx.ellipse(x,y+3*s,spread*.72,spread*.07,0,0,Math.PI*2);ctx.strokeStyle='#b5eff380';ctx.lineWidth=1.2*s;ctx.stroke();
  if(u<.55){ctx.beginPath();ctx.moveTo(x-20*s,y);ctx.quadraticCurveTo(x-25*s,y-(12+strength*18+u*12)*s,x-9*s,y-3*s);ctx.quadraticCurveTo(x,y-(16+strength*24-u*24)*s,x+10*s,y-2*s);ctx.quadraticCurveTo(x+28*s,y-(13+strength*18+u*10)*s,x+24*s,y);const g=ctx.createLinearGradient(0,y-25*s,0,y+4*s);g.addColorStop(0,'#e8fffb90');g.addColorStop(1,'#9ae3ed05');ctx.fillStyle=g;ctx.fill()}
- for(let i=0;i<Math.round(4+strength*5);i++){const direction=i%2?1:-1,dx=direction*(8+u*(18+strength*16+i*5))*s,dy=(-Math.sin(u*Math.PI)*(10+strength*14+i*3)+u*9)*s;bubble(ctx,x+dx,y+dy,(1.2+i%3*.7)*s,.8)}ctx.restore();
+ for(let i=0;i<Math.round(4+strength*5);i++){const direction=i%2?1:-1,dx=(direction*(8+u*(18+strength*16+i*5))-u*48*Math.cos(angle))*s,dy=(-Math.sin(u*Math.PI)*(8+Math.sin(angle)*(strength*22+i*5))+u*9)*s;bubble(ctx,x+dx,y+dy,(1.2+i%3*.7)*s,.8)}
+ if(entry)for(let i=0;i<5;i++){const depth=(15+i*10)*Math.sin(angle)*u; bubble(ctx,x+(i*4+depth*.65)*s,y+(depth+6)*s,(2+i%2)*s,(1-u)*.7)}
+ ctx.restore();
 }
 export function chain(ctx:CanvasRenderingContext2D,x:number,end:number,length:number,s:number){
  ctx.save();ctx.strokeStyle='#789ca9aa';ctx.lineWidth=1.3*s;

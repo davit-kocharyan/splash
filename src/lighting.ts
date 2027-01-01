@@ -18,6 +18,6 @@ export function oceanLighting(ctx:CanvasRenderingContext2D,W:number,H:number,t:n
   if(x+rx<0||x-rx>W||y+ry<0||y-ry>H)continue;ctx.save();ctx.globalAlpha*=pulse;ctx.drawImage(light,x-rx,y-ry,rx*2,ry*2);ctx.restore();
  }
  ctx.restore();
- const deep=ctx.createLinearGradient(0,surface+410*s,0,surface+1180*s);deep.addColorStop(0,'#031b3b00');deep.addColorStop(.5,'#031b3b20');deep.addColorStop(1,'#020f2a80');ctx.fillStyle=deep;ctx.fillRect(0,Math.max(0,surface),W,H);
+ const deep=ctx.createLinearGradient(0,surface+320*s,0,surface+1040*s);deep.addColorStop(0,'#031b3b00');deep.addColorStop(.5,'#031b3b20');deep.addColorStop(1,'#020f2a80');ctx.fillStyle=deep;ctx.fillRect(0,Math.max(0,surface),W,H);
 }
 export function sandColor(depth:number){const u=clamp((depth-620)/650,0,1);const a=[247,206,134],b=[104,137,145];return a.map((v,i)=>Math.round(v+(b[i]-v)*u))}

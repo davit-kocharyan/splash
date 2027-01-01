@@ -10,6 +10,9 @@ export function journeyDecorations(world:number,w:number,h:number){
  type Route={items:JourneyDecoration[];cost:number};let routes:Route[]=[{items:[],cost:0}];
  const order=[0,1,2,3,4,5];
  for(let i=order.length-1;i>0;i--){const j=Math.floor(random(i+100)*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ // Anchor each chapter with its signature illustration.
+ const landmark=[3,0,0,0,0,0][world],index=order.indexOf(landmark);
+ [order[0],order[index]]=[order[index],order[0]];
  const pathX=(y:number)=>{let i=nodes.findIndex(n=>n.y>=y);if(i<0)return nodes[nodes.length-1].x;if(i===0)return nodes[0].x;const a=nodes[i-1],b=nodes[i];let lo=0,hi=1;for(let j=0;j<9;j++){const u=(lo+hi)/2,v=1.5*u-1.5*u*u+u*u*u;if(v<(y-a.y)/(b.y-a.y))lo=u;else hi=u}const t=(lo+hi)/2;return a.x+(b.x-a.x)*(t*t*(3-2*t))};
  const count=world===0?4:3;
  for(let i=0;i<count;i++){
