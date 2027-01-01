@@ -43,9 +43,15 @@ export function sharkChargeHint(c:CanvasRenderingContext2D,width:number,height:n
  c.beginPath();c.ellipse(0,0,rx,ry,0,angle+.22,angle+Math.PI*2-.22);
  c.lineTo(edgeX+dx*reach,edgeY+dy*reach);c.closePath();
  const shell=c.createLinearGradient(0,-ry,0,ry);
- shell.addColorStop(0,'#fff6cf');shell.addColorStop(.56,'#ffdfad');shell.addColorStop(1,'#ffb19b');
- c.fillStyle=shell;c.strokeStyle='#183b51';c.lineWidth=2.6;c.fill();c.stroke();
- c.save();c.rotate(-.055);c.font="700 22px 'Fredoka',sans-serif";c.textAlign='center';c.textBaseline='middle';
- c.fillStyle='#963f38';c.fillText('Shark!',0,.6);c.restore();
+ shell.addColorStop(0,'#116a8b');shell.addColorStop(.58,'#174f60');shell.addColorStop(1,'#153f52');
+ c.fillStyle=shell;c.strokeStyle='#09394e';c.lineWidth=3.4;c.fill();c.stroke();
+ c.strokeStyle='#59d9d2';c.lineWidth=1.15;c.stroke();
+ c.beginPath();c.ellipse(0,0,rx-3,ry-3,0,Math.PI*1.19,Math.PI*1.52);
+ c.strokeStyle='#c5fff082';c.lineWidth=1.2;c.stroke();
+ c.save();c.rotate(-.055);c.font="600 22px 'Fredoka',sans-serif";c.textAlign='center';c.textBaseline='middle';
+ const gold=c.createLinearGradient(0,-8,0,9);
+ gold.addColorStop(0,'#ffe3a0');gold.addColorStop(.55,'#ffd46c');gold.addColorStop(1,'#f6b34e');
+ c.strokeStyle='#103c4c';c.lineWidth=1.6;c.strokeText('Shark!',0,.6);
+ c.fillStyle=gold;c.fillText('Shark!',0,.6);c.restore();
  c.restore();
 }
