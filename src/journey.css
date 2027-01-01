@@ -100,3 +100,11 @@
 .journey-panel .journey-upcoming-world h3{color:#ffda8d}
 .journey-path .journey-teaser-line{stroke:#8cc9c39c;stroke-width:4px;stroke-dasharray:3 12}
 .journey-panel .journey-end{background:#173d57}
+
+/* An optional leaderboard challenge sits between dives, clear of their hit targets. */
+.journey-endless-stop{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none}
+.journey-endless-invite{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:46px;max-width:calc(100% - 24px);padding:5px 12px 5px 7px;border:1px solid #7cddda;border-radius:17px;background:linear-gradient(140deg,#17596a,#103d59);color:#effff6;box-shadow:0 3px 0 #08334d,0 5px 10px #083e5030;text-align:left}
+.journey-endless-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#216c79;color:#acefe4;font:600 28px/1 'Fredoka',sans-serif}
+.journey-endless-invite strong,.journey-endless-invite small{display:block}
+.journey-endless-invite strong{font:600 16px/1.1 'Fredoka',sans-serif}
+.journey-endless-invite small{margin-top:3px;color:#c7e9e6;font-size:11px;line-height:1.1}

@@ -1,3 +1,4 @@
+import {sandMaterial} from './sand-material';
 import {trackImage} from './loading';
 import {subjectFrames} from './atlas-frames';
 import {variation,noise,smoothstep,terrainSeat,type OceanView} from './terrain';
@@ -47,13 +48,18 @@ function scenerySeat(seed:number,wx:number,width:number,view:OceanView){
 }
 function drawSand(scroll:number,s:number,floor:number,surface:number,view?:OceanView,theme=0,blend:ThemeBlend={from:theme,to:theme,mix:0}){
  const ground=groundSampler(scroll,s,floor,surface,view),depth=view?.floorAt(scroll)??635,baseColor=mixRGB(seabedColor(blend.from,sandColor(depth)),seabedColor(blend.to,sandColor(depth)),blend.mix);
- const shade=.12+.34*smoothstep((depth-620)/650),color=mixRGB(baseColor,[2,15,42],shade),top=Math.min(...[0,W*.25,W*.5,W*.75,W].map(ground));
- const gradient=ctx.createLinearGradient(0,top-15*s,0,top+250*s);gradient.addColorStop(0,`rgb(${color.map(v=>Math.min(255,v+18)).join(',')})`);gradient.addColorStop(.18,`rgb(${color.join(',')})`);gradient.addColorStop(1,`rgb(${color.map(v=>Math.round(v*.72)).join(',')})`);
- ctx.beginPath();ctx.moveTo(-20,H+25);for(let x=-20;x<=W+25;x+=18)ctx.lineTo(x,ground(x));ctx.lineTo(W+25,H+25);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
- for(let j=0;j<3;j++){
-  ctx.beginPath();for(let x=-20;x<=W+25;x+=18){const y=ground(x)+(28+j*47)*s+Math.sin((x/s+scroll*.26)*(.003+j*.001)+j*3)*10*s;x===-20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.lineTo(W+25,H+25);ctx.lineTo(-20,H+25);ctx.closePath();ctx.fillStyle=['#fff0bc17','#dcab7219','#6b7b7814'][j];ctx.fill();
+ const shade=.12+.34*smoothstep((depth-620)/650),color=mixRGB(baseColor,[2,15,42],shade);
+ const lightTop=view?surface+520*s:floor-20*s,lightRange=(view?830:300)*s;
+ const gradient=ctx.createLinearGradient(0,lightTop,0,lightTop+lightRange);
+ for(const u of [0,.25,.5,.75,1]){
+  const light=smoothstep(u);
+  gradient.addColorStop(u,`rgb(${color.map(c=>Math.round((c+9)*(1-light)+c*.80*light)).join(',')})`);
  }
- return ground;
+ ctx.beginPath();ctx.moveTo(-20,H+25);
+ for(let x=-20;x<=W+25;x+=18)ctx.lineTo(x,ground(x));
+ ctx.lineTo(W+25,H+25);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+ const originX=view?view.anchorX-scroll*s:-scroll*.22*s;
+ ctx.fillStyle=sandMaterial(ctx,s,originX,view?surface:floor);ctx.fill();
 }
 export function seabed(t:number,scroll:number,s:number,floor:number,menu=false,view?:OceanView,surface=0,theme=0,blend:ThemeBlend={from:theme,to:theme,mix:0}){
  const ground=groundSampler(scroll,s,floor,surface,view);

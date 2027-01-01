@@ -104,9 +104,14 @@ if(surface<H+reach){
  drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
-for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
- const wx=scroll+(p.x-(view?.anchorX??0))/scale;if(view&&(p.depth>view.floorAt(wx)-12||overlapsCave(wx,p.r*2,view.caves)))continue;
- bubble(ctx,p.x,p.y,p.r,.19);
+// Tiny distant bubbles catch daylight but disappear by volcanic dusk.
+const bubbleAlpha=.19*Math.max(0,1-night/.65)**2;
+if(bubbleAlpha>.001){
+ for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
+  const wx=scroll+(p.x-(view?.anchorX??0))/scale;
+  if(view&&(p.depth>view.floorAt(wx)-12||overlapsCave(wx,p.r*2,view.caves)))continue;
+  bubble(ctx,p.x,p.y,p.r,bubbleAlpha);
+ }
 }
 // Small, independently layered shoals add life without competing with foreground hazards.
 for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){

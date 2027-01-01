@@ -4,6 +4,7 @@ import {campaignSize,chapters,chapterForLevel,localLevel} from './campaign';
 export const levelStarGoals=[0,1,3,5,7,9,12,15,18,21,...chapters.slice(1).flatMap(c=>Array.from({length:5},(_,i)=>c.unlock+i*2))];
 export const fishStarGoals:Record<string,number>={clown:0,flying:5,puffer:12,sword:24,angler:38,eel:52,dolphin:66};
 export const fishPrices:Record<string,number>={clown:0,flying:220,puffer:480,sword:900,angler:1450,eel:2100,dolphin:2650};
+export const worldRevivePrices=[50,70,95,125,160,200];
 export const upgradePrices=[90,180,320,520,800];
 export function totalStars(stars:number[]){return stars.reduce((sum,n)=>sum+n,0)}
 export function canPlayLevel(stars:number[],level:number){return Number.isInteger(level)&&level>=1&&level<=campaignSize&&(playtestConfig.allLevelsOpen||level===1||(stars[level-1]||0)>0||((stars[level-2]||0)>0&&totalStars(stars)>=levelStarGoals[level-1]))}

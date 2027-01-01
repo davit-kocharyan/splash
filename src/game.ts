@@ -25,11 +25,11 @@ import {entranceDepth,entranceCue} from './run-entrance';
 import {drawPassage,preparePassage} from './passages';
 import {drawCaveMarker,caveNoticeDistance,newCaveCompass} from './cave-marker';
 import {fishBuild} from './fish-builds';
-import {campaignBounty,canPlayLevel} from './career';
+import {campaignBounty,canPlayLevel,worldRevivePrices} from './career';
 import {prepareWorldScenery} from './scenery';
 import {chapters,chapterForLevel,worldFamilies} from './campaign';
 import {designedEncounter,encounterLength,hazardCycle,routePlan,finaleName} from './encounters';
-import {drawWorldScenery,drawBiomeHazard} from './world-art';
+import {drawBiomeHazard} from './world-art';
 import {logRun,retryPressure} from './playtest';
 import {isPickup,isHazard,pickupGeometryClear,hazardSpace,spaceContains,planPickupTrail,pickupLineClear} from './pickup-placement';
 import {hazardCue,rewardCue,sharkChargeHint} from './object-cues';
@@ -444,7 +444,7 @@ if(this.mode==='endless'&&Math.floor(this.distance/500)>this.milestone){this.mil
 if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.level-1].finale?this.chapter.finale+' cleared':'A little farther, a little braver');return}this.hudTimer+=dt;if(this.hudTimer>.08){this.hudTimer=0;this.onHUD()}if(oldY===this.y)this.vy=0;
 }
  tryGrace(){if(this.build.ability!=='grace'||this.time<this.abilityReadyAt)return false;this.abilityReadyAt=this.time+this.build.cooldown;this.invincible=1.4;this.shake=3;this.abilityVisual('grace');this.banner='Ocean Grace';this.bannerTime=1.4;this.burst(this.x,this.y,'#c4f8ff',24);effect('power');return true}
- get revivePrice(){return 25+10*this.world}
+ get revivePrice(){return worldRevivePrices[this.world]}
  get reviveOffered(){return this.mode==='adventure'&&this.settled&&this.dying&&!this.revived}
  revive(){
   if(!this.reviveOffered||save.gems<this.revivePrice)return false;
@@ -490,7 +490,7 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
   this.onEnd({newGoals:(save.levelGoals[this.level-1]||0)&~previousMask,unlockedLevels,win,reason,score,distance:Math.floor(this.distance),gems:payout,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});
  }
 
- draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0,sceneryWorldAt:this.mode==='endless'?endlessSceneryWorld:undefined,cameraSpeed:this.running&&!this.paused&&!this.dying?this.forwardSpeed:0,caves:this.passages,occupied:this.sceneryReservations.near(this.x,worldViewport(W,H).left,worldViewport(W,H).right)};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);drawWorldScenery(ctx,blend.from,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,1-blend.mix);if(blend.mix>0)drawWorldScenery(ctx,blend.to,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,blend.mix);ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
+ draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0,sceneryWorldAt:this.mode==='endless'?endlessSceneryWorld:undefined,cameraSpeed:this.running&&!this.paused&&!this.dying?this.forwardSpeed:0,caves:this.passages,occupied:this.sceneryReservations.near(this.x,worldViewport(W,H).left,worldViewport(W,H).right)};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
 const waveY=(wx:number)=>sy+surfaceWave(wx,t,this.terrainSeed)*s;
 const nearSurfaceY=(wx:number,depth:number)=>toY(depth+surfaceLift(wx,depth,t,this.terrainSeed));
 // Seabed belongs to world space, so depth stays consistent across screen sizes.
