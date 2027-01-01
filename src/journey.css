@@ -102,9 +102,11 @@
 .journey-panel .journey-end{background:#173d57}
 
 /* An optional leaderboard challenge sits between dives, clear of their hit targets. */
-.journey-endless-stop{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none}
-.journey-endless-invite{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:46px;max-width:calc(100% - 24px);padding:5px 12px 5px 7px;border:1px solid #7cddda;border-radius:17px;background:linear-gradient(140deg,#17596a,#103d59);color:#effff6;box-shadow:0 3px 0 #08334d,0 5px 10px #083e5030;text-align:left}
-.journey-endless-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#216c79;color:#acefe4;font:600 28px/1 'Fredoka',sans-serif}
+.journey-endless-stop{--half:min(103px,calc(50% - 12px));position:absolute;left:clamp(calc(var(--half) + 12px),var(--path-x),calc(100% - var(--half) - 12px));width:min(206px,calc(100% - 24px));transform:translate(-50%,-50%);pointer-events:none}
+.journey-endless-invite{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:46px;width:100%;padding:3px 12px 3px 4px;border:1px solid #99ddd8;border-radius:25px;background:linear-gradient(155deg,#2a8490,#13546a);color:#fff4d7;box-shadow:0 3px 0 #124455,inset 0 1px 0 #cef6ed59;text-align:left}
+.journey-endless-invite:active{translate:0 2px;box-shadow:0 1px 0 #124455}
+.journey-endless-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:linear-gradient(#ffda85,#e4aa49);border:1px solid #ffe5ab;color:#194f62;box-shadow:inset 0 -2px 0 #b27b37}
 .journey-endless-invite strong,.journey-endless-invite small{display:block}
-.journey-endless-invite strong{font:600 16px/1.1 'Fredoka',sans-serif}
-.journey-endless-invite small{margin-top:3px;color:#c7e9e6;font-size:11px;line-height:1.1}
+.journey-endless-invite strong{font:600 17px/1.05 'Fredoka',sans-serif}
+.journey-endless-invite small{margin-top:2px;color:#d6f1eb;font-size:12px;line-height:1.15}
+.journey-endless-invite>svg{margin-left:auto;color:#ffe1a2;flex:none}
