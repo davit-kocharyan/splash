@@ -1,10 +1,9 @@
-import {cliffFace,grotto} from './materials';
+import {caveMaterialReady,caveSurfaces} from './materials';
 import {ctx,W,H} from './art';
 import {renderDetail} from './render-quality';
-import {caveMaterialReady} from './materials';
 import {contactShadow} from './lighting';
-import {variation} from './terrain';
-import {passageCenter,passageHalfGap,passageWalls,type Passage} from './endless';
+import {noise,smoothstep,variation} from './terrain';
+import {passageCenter,passageWalls,type Passage} from './endless';
 function traceRock(c:CanvasRenderingContext2D,raw:number[]){
  const points:number[]=[];for(let i=0;i<raw.length;i+=2)if(!points.length||Math.hypot(raw[i]-points[points.length-2],raw[i+1]-points[points.length-1])>.001)points.push(raw[i],raw[i+1]);
  if(points.length>4&&Math.hypot(points[0]-points[points.length-2],points[1]-points[points.length-1])<.001)points.splice(-2);
@@ -17,11 +16,11 @@ function traceRock(c:CanvasRenderingContext2D,raw:number[]){
  }
  c.closePath();
 }
-function fillPath(c:CanvasRenderingContext2D,points:number[],fill:string,stroke?:string,width=1){c.beginPath();traceRock(c,points);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
+function fillPath(c:CanvasRenderingContext2D,points:number[],fill:string|CanvasGradient,stroke?:string,width=1){c.beginPath();traceRock(c,points);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
 
 function dot(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
 /** Broad weathered rock faces and recessed water conform to the shared collision profiles. */
-function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>number,toY:(y:number)=>number,s:number,detailed=true){
+function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>number,toY:(y:number)=>number,s:number){
  const ceiling:number[]=[],floor:number[]=[],roof:number[]=[],base:number[]=[],samples=Math.max(84,Math.ceil(p.length/18));
  for(let i=0;i<=samples;i++){const wx=p.start+i*p.length/samples,x=toX(wx),w=passageWalls(p,wx);ceiling.push(x,toY(w.ceiling));floor.push(x,toY(w.floor));roof.push(x,toY(w.roofTop));base.push(x,toY(w.rockBottom))}
  const reverse=(points:number[])=>{const out:number[]=[];for(let i=points.length-2;i>=0;i-=2)out.push(points[i],points[i+1]);return out};
@@ -30,63 +29,57 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  for(let i=0;i<6;i++){const wx=p.start+(i+.5)*p.length/6,w=passageWalls(p,wx);contactShadow(c,toX(wx),toY(w.ground)+3*s,p.length*s*.17,(p.raised?22:11)*s,p.raised?.12:.22)}
  // Open-water blue fades into a deep interior, then back out at the far mouth.
  const darkness=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
- const stops=[{at:0,alpha:0},{at:.1,alpha:.3},{at:.28,alpha:.69},{at:.72,alpha:.72},{at:.9,alpha:.32},{at:1,alpha:0}];
- for(const shaft of p.shafts){
-  for(const offset of [-1.65,-1,0,1,1.65])stops.push({at:shaft.u+offset*shaft.half/p.length,alpha:Math.abs(offset)>1?.55:0});
- }
- for(const stop of stops.sort((a,b)=>a.at-b.at)){
-  const w=passageWalls(p,p.start+p.length*stop.at);
-  darkness.addColorStop(stop.at,`rgba(4,27,47,${stop.alpha*w.roofAmount})`);
- }
- fillPath(c,inside,darkness as unknown as string);
- c.save();c.beginPath();traceRock(c,inside);c.clip();
- // A continuous, subdued rear face joins the ledges in depth. Its contours
- // follow both collision edges; open shafts and both mouths fade into water.
- const rear=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
- for(const stop of stops){
-  const w=passageWalls(p,p.start+stop.at*p.length);
-  rear.addColorStop(stop.at,`rgba(44,71,77,${stop.alpha*w.roofAmount*.8})`);
- }
- fillPath(c,inside,rear as unknown as string);
- // The painted far wall follows the gallery and fades into open water at
- // each real entrance. Limit raster work to the current cache tile.
- if(caveMaterialReady()){
-  const strip=16,period=48,edge=c.canvas.width/c.getTransform().a;
-  for(let i=0;i*strip<p.length;i++){
-   const wx=p.start+i*strip,x=toX(wx),width=Math.min(strip,p.start+p.length-wx)*s;
-   if(x+width<0||x>edge)continue;
-   const w=passageWalls(p,wx+strip*.5),fade=Math.min(1,(wx-p.start)/135,(p.start+p.length-wx)/135);
-   if(w.roofAmount<.02)continue;
-   const col=i%period,reverse=Math.floor(i/period)%2===1;
-   const sw=grotto.naturalWidth/period,sx=(reverse?period-1-col:col)*sw;
-   c.save();c.globalAlpha*=fade*w.roofAmount*.76;c.translate(x+(reverse?width:0),toY(w.ceiling)-12*s);
-   c.scale(reverse?-1:1,1);c.drawImage(grotto,sx,0,sw,grotto.naturalHeight,0,0,width+.5*s,(w.floor-w.ceiling+24)*s);c.restore();
+ const distantLedge:number[]=[];
+ const ledgeShade=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
+ let deepest=0,bestScore=-1,bestRoom=0,previousCover=-1;
+ for(let i=0;i<=samples;i++){
+  const u=i/samples,along=p.length*u;
+  let room=Math.min(along,p.length-along);
+  for(const shaft of p.shafts)room=Math.min(room,Math.abs(u-shaft.u)*p.length-shaft.half);
+  const cover=smoothstep(room/Math.min(190,p.length*.21));
+  if(cover!==previousCover){
+   if(i>0){
+    const previousU=(i-1)/samples;
+    darkness.addColorStop(previousU,`rgba(7,36,59,${.76*previousCover})`);
+    ledgeShade.addColorStop(previousU,`rgba(13,53,69,${.32*previousCover})`);
+   }
+   darkness.addColorStop(u,`rgba(7,36,59,${.76*cover})`);
+   ledgeShade.addColorStop(u,`rgba(13,53,69,${.32*cover})`);
+   previousCover=cover;
   }
+  const gap=floor[2*i+1]-ceiling[2*i+1];
+  distantLedge.push(floor[2*i],floor[2*i+1]-gap*(.11+.2*noise(along/245,p.seed,146)));
+  const score=cover*Math.min(room,310)*gap;
+  if(score>bestScore){bestScore=score;deepest=i;bestRoom=room}
  }
+ fillPath(c,inside,darkness);
+ c.save();c.beginPath();traceRock(c,inside);c.clip();
+ const material=caveSurfaces();
+ // A single feathered alcove sits in a sheltered chamber. It stays in world
+ // coordinates through bends, and its painted edges disappear before a shaft.
+ if(material && bestRoom>60){
+  const k=deepest*2,gap=floor[k+1]-ceiling[k+1];
+  const width=Math.min(bestRoom*1.8*s,gap*2.6),height=width*material.alcove.height/material.alcove.width;
+  c.save();c.globalAlpha*=.43;
+  c.drawImage(material.alcove,floor[k]-width/2,(floor[k+1]+ceiling[k+1]-height)/2,width,height);
+  c.restore();
+ }
+ fillPath(c,[...distantLedge,...reverse(floor)],ledgeShade);
  c.restore();
- // Large painted cliff faces break up the shell; clipping keeps every visible rock
- // inside the exact collidable boundary. These are cached once, never tiled per frame.
  for(const isRoof of [true,false]){
   const shape=isRoof?roofShape:floorShape;c.save();c.beginPath();traceRock(c,shape);c.clip();
-  const stone=c.createLinearGradient(0,toY(120),0,toY(950));stone.addColorStop(0,'#667780');stone.addColorStop(.5,'#425260');stone.addColorStop(1,'#303d4b');fillPath(c,shape,stone as unknown as string);
-  if(caveMaterialReady()){
-   // Sample the square material at its natural aspect ratio. Alternating the
-   // orientation at tile boundaries keeps small erosion pits continuous.
-   c.globalAlpha*=isRoof?.72:.64;
-   const span=(isRoof?438:387)*(p.kind==='terrace'?.78:p.kind==='bell'?1.12:1),offset=variation(0,p.seed,isRoof?112:113)*span;
-    const first=Math.max(0,Math.floor(Math.min(...(isRoof?roof:floor).filter((_,i)=>i%2).map(y=>(y-toY(0))/s))/span));
-    const last=Math.floor(Math.max(...(isRoof?ceiling:base).filter((_,i)=>i%2).map(y=>(y-toY(0))/s))/span);
-   for(let col=0;col*span-offset<p.length;col++){
-    const wx=p.start+col*span-offset;
-    for(let row=first;row<=last;row++){
-     c.save();c.translate(toX(wx+(col%2?span:0)),toY((row+(row%2))*span));
-     c.scale(col%2?-1:1,row%2?-1:1);c.drawImage(cliffFace,-.5*s,-.5*s,(span+1)*s,(span+1)*s);c.restore();
-    }
-   }
+  const stone=c.createLinearGradient(0,toY(120),0,toY(950));stone.addColorStop(0,'#667780');stone.addColorStop(.5,'#425260');stone.addColorStop(1,'#303d4b');fillPath(c,shape,stone);
+  if(material){
+   const span=(isRoof?438:387)*(p.kind==='terrace'?.78:p.kind==='bell'?1.12:1);
+   const offset=variation(0,p.seed,isRoof?112:113)*span;
+   const pattern=c.createPattern(material.stone,'repeat')!;
+   pattern.setTransform(new DOMMatrix().translate(toX(p.start-offset),toY(0)).scale(span*s/material.stone.width));
+   c.save();c.globalAlpha*=isRoof?.66:.6;c.fillStyle=pattern;
+   c.fillRect(toX(p.start),toY(0),p.length*s,1300*s);c.restore();
   }
   c.fillStyle={shelf:'#b4a07925',bell:'#38698228',terrace:'#52567c30'}[p.kind];
   c.fillRect(toX(p.start),toY(0),p.length*s,1300*s);
-  const recess=c.createLinearGradient(0,toY(isRoof?p.entry-200:p.entry),0,toY(isRoof?p.entry:p.entry+250));recess.addColorStop(0,'#07192a00');recess.addColorStop(1,'#07192a50');fillPath(c,shape,recess as unknown as string);
+  const recess=c.createLinearGradient(0,toY(isRoof?p.entry-200:p.entry),0,toY(isRoof?p.entry:p.entry+250));recess.addColorStop(0,'#07192a00');recess.addColorStop(1,'#07192a50');fillPath(c,shape,recess);
   const lip=isRoof?ceiling:floor;
   c.beginPath();c.moveTo(lip[0],lip[1]);for(let i=2;i<lip.length;i+=2)c.lineTo(lip[i],lip[i+1]);
   c.lineJoin='round';c.lineCap='round';
@@ -115,10 +108,12 @@ function bakePassage(p:Passage){
  const padding=p.length*.1+32,left=p.start-padding,width=p.length+padding*2;
  let top=Infinity,bottom=-Infinity;
  for(let i=0;i<=84;i++){const w=passageWalls(p,p.start+i*p.length/84);top=Math.min(top,w.roofTop);bottom=Math.max(bottom,w.rockBottom,w.ground)}
- top-=40;bottom+=40;const height=bottom-top,density=Math.min(1.5,4094/height,Math.sqrt(2000000/(width*height)));
+ top-=40;bottom+=40;const height=bottom-top;
+ const targetDensity=Math.min(1.5,4094/height,Math.sqrt(2000000/(width*height)));
+ const density=Math.max(1,Math.floor(targetDensity*512))/512;
  // A small complete preview prevents an invisible shell while detailed tiles warm ahead.
  const canvas=document.createElement('canvas');canvas.width=Math.ceil(width*.22);canvas.height=Math.ceil(height*.22);
- const c=canvas.getContext('2d')!;c.scale(.22,.22);paintPassage(p,c,x=>x-left,y=>y-top,1,false);
+ const c=canvas.getContext('2d')!;c.scale(.22,.22);paintPassage(p,c,x=>x-left,y=>y-top,1);
  const art:CaveArt={canvas,left,top,width,height,textured:caveMaterialReady(),tiles:[],next:0,density};cached.set(p,art);return art;
 }
 /** One bounded tile per idle task avoids baking a whole long cave in a gameplay frame. */
@@ -144,11 +139,15 @@ export function drawPassage(p:Passage,toX:(x:number)=>number,toY:(y:number)=>num
  if(x+width<0||x>W||y+height<0||y>H)return;
  // Upload and resample only the visible part of a long cave texture.
  const left=Math.max(0,x),top=Math.max(0,y),right=Math.min(W,x+width),bottom=Math.min(H,y+height);
- const previewLeft=Math.max(left,toX(art.left+art.next));
- if(right>previewLeft&&bottom>top)ctx.drawImage(art.canvas,(previewLeft-x)/width*art.canvas.width,(top-y)/height*art.canvas.height,(right-previewLeft)/width*art.canvas.width,(bottom-top)/height*art.canvas.height,previewLeft,top,right-previewLeft,bottom-top);
+ // Adjacent translucent tiles must share a backing-pixel edge. Use the
+ // padded source beyond that edge to preserve the world-space texture phase.
+ const {a,e}=ctx.getTransform();
+ const snap=(v:number)=>(Math.round(v*a+e)-e)/a;
+ const previewLeft=art.next===0?left:Math.max(left,snap(toX(art.left+art.next)));
+ if(art.next<art.width&&right>previewLeft&&bottom>top)ctx.drawImage(art.canvas,(previewLeft-x)/width*art.canvas.width,(top-y)/height*art.canvas.height,(right-previewLeft)/width*art.canvas.width,(bottom-top)/height*art.canvas.height,previewLeft,top,right-previewLeft,bottom-top);
  // Detailed tiles replace the preview without changing any silhouettes or positions.
  for(const tile of art.tiles){
-  const tx=toX(tile.left),tw=tile.width*s,l=Math.max(0,tx),r=Math.min(W,tx+tw);if(r<=l)continue;
+  const tx=toX(tile.left),tw=tile.width*s,l=Math.max(left,snap(tx)),r=Math.min(right,snap(tx+tw));if(r<=l)continue;
   const d=art.density;
   ctx.drawImage(tile.canvas,(16+(l-tx)/s)*d,(top-y)/s*d,(r-l)/s*d,(bottom-top)/s*d,l,top,r-l,bottom-top);
  }
