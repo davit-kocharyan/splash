@@ -74,11 +74,6 @@
  .result-panel.result-loss .result-level{display:none}.result-panel.result-loss .result-score{grid-row:3/5;align-self:center}
  .overlay[data-page=settings] .panel.ocean-dialog{width:min(640px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px}
  .overlay[data-page=settings] .panel-head,.overlay[data-page=settings] .settings-more{grid-column:1/-1}.ocean-dialog .settings-row{padding-block:13px}
- .overlay[data-page=currency-info] .panel.ocean-dialog{width:min(620px,100%)}
- .ocean-dialog .currency-explainer{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px 22px;align-items:center}
- .ocean-dialog .currency-explainer-icon{grid-column:1;grid-row:1;margin:0 auto}.ocean-dialog .currency-explainer>strong{grid-column:1;grid-row:2;font-size:32px}
- .ocean-dialog .currency-explainer>p{grid-column:2;grid-row:1;margin:0;font-size:15px}.ocean-dialog .currency-explainer>.popup-details{grid-column:2;grid-row:2;margin:0}
- .ocean-dialog .currency-explainer>.button{grid-column:2;grid-row:3;margin:0}
 }
 .ocean-dialog .settings-row{min-height:0}
 .node-goals summary{min-height:40px;padding-block:10px}
@@ -93,7 +88,6 @@
  .ocean-dialog .leader-list-preview{gap:5px}.ocean-dialog .leader-list-preview .leader-row{min-height:43px;padding:3px 8px;gap:8px;grid-template-columns:29px minmax(0,1fr) max-content}.ocean-dialog .leader-list-preview .rank-medal{width:27px;height:32px}.ocean-dialog .leader-list-preview .leader-person{font-size:15px}.ocean-dialog .leader-list-preview .leader-score{font-size:17px}
  .result-panel .result-stars svg{width:29px;height:29px}.result-panel .result-score>strong{font-size:33px}.result-panel .result-score>span{font-size:11px}.result-panel .result-level,.result-panel .result-reason{font-size:11px;margin:0}.result-panel .result-rewards>span{min-height:36px;padding:6px 10px}.result-rewards strong{font-size:17px}.result-panel .popup-details summary{min-height:36px;font-size:11px}
  .ocean-dialog .settings-row{padding-block:8px}.ocean-dialog .settings-row strong{font-size:16px}.ocean-dialog .settings-more{margin-top:6px}
- .ocean-dialog .currency-explainer-icon{width:64px;height:64px}.ocean-dialog .currency-explainer-icon svg{width:43px;height:43px}.ocean-dialog .currency-explainer>strong{font-size:28px}.ocean-dialog .currency-explainer>p{font-size:14px}
 }
 
 /* A single track; legacy mobile pseudo-tracks must not cover the thumb. */

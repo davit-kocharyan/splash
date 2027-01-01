@@ -7,6 +7,9 @@ export function gameView(width:number,height:number){
 
 export function homeView(width:number,height:number){
  const {compact}=gameView(width,height),landscape=width>height;
+ if(landscape&&width<=1100&&height<=820){
+  return {compact,x:width*.28,y:height*.55,size:Math.min(200,width*.23,height*.31)};
+ }
  return {
   compact,
   x:width*(compact&&landscape?.66:.5),

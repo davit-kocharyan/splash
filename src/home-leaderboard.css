@@ -64,7 +64,7 @@
 .podium-score{color:#bedcde;font:500 14px/1.25 'Fredoka',sans-serif;font-variant-numeric:tabular-nums}
 .podium-place-you .podium-name{color:#ffdf90}
 .endless-lobby .lobby-start{margin:0 var(--lobby-pad);width:auto;min-height:48px;font-family:'Fredoka',sans-serif}
-@media (min-width:550px) and (max-height:540px){
+@media (min-width:480px) and (max-height:540px), (orientation:landscape) and (min-width:550px) and (max-width:1100px) and (max-height:820px){
  .overlay .panel.ocean-dialog.endless-lobby{--lobby-pad:16px;width:min(700px,100%);padding:var(--lobby-pad);grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"hero week" "start week";gap:12px 20px;align-items:center}
  .lobby-hero{grid-area:hero;border-radius:16px;padding:14px}.lobby-hero h2{font-size:30px;margin-bottom:10px}
  .lobby-record{width:70%}.lobby-record strong{font-size:27px}.lobby-fish{width:39%}
