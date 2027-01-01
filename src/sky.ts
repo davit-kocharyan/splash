@@ -27,7 +27,9 @@ function moonArtwork(radius:number,seed:number){
 }
 /** Cheap, stable celestial details; no image or blur filters are required. */
 export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,scroll:number,seed:number,night:number,scale=1,occludeMoon?:(target:CanvasRenderingContext2D,left:number,top:number,size:number)=>void){
- if(night<.005||surface<15)return;c.save();c.beginPath();c.rect(0,0,w,Math.min(h,surface));c.clip();
+ if(night<.005)return;
+ // The opaque ocean pass clips the moon and stars to the actual wave contour.
+ c.save();
  const moon=moonPose(w,h,surface,scale,seed,scroll),{radius,x:mx,y:my}=moon;
  for(let i=0;i<42;i++){
   const x=((variation(i,seed,301)*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+variation(i,seed,302)*(h*.56+70),r=.65+variation(i,seed,303)*1.05;

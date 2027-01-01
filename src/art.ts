@@ -56,7 +56,8 @@ export function background(t:number,scroll:number,surface:number,scale:number,th
 function paintBackground(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
 const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 // Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
-if(surface>0){
+const reach=surfaceWaveLimit*scale+2;
+if(surface+reach>0){
  const skySeed=view?.seed??47,clouds:{x:number;y:number;width:number;height:number;alpha:number;flipX:boolean}[]=[];
  for(let layer=0;layer<3;layer++){
   const span=650+layer*210,wind=[.8,2.2,5.1][layer],offset=scroll*(.012+layer*.025)-t*wind,first=Math.floor(offset/span);
@@ -90,7 +91,6 @@ if(surface>0){
  }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
-const reach=surfaceWaveLimit*scale+2;
 if(surface<H+reach){
  const visible=surface>=-reach;
  ctx.save();
