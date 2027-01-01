@@ -13,5 +13,5 @@ export function leaderboardRows(rows:LeaderRow[],unit:DistanceUnit){return `<ol 
 
 /** Rank order stays semantic while CSS places silver/gold/bronze on a three-step podium. */
 export function leaderboardPodium(rows:LeaderRow[]){
- return `<ol class="leader-podium" aria-label="This week’s top three">${rows.slice(0,3).map(row=>`<li class="podium-place podium-place-${row.rank} ${row.isPlayer?'podium-place-you':''}" aria-label="Rank ${row.rank}, ${escape(row.name)}, ${row.score} points"><span class="podium-medal">${rankMedal(row.rank)}</span><span class="podium-name" title="${escape(row.name)}">${escape(row.name)}</span><strong class="podium-score">${row.score.toLocaleString()}<small>points</small></strong><span class="podium-step" aria-hidden="true"><b class="podium-number">${row.rank}</b></span></li>`).join('')}</ol>`;
+ return `<ol class="leader-podium" aria-label="This week’s top three">${rows.slice(0,3).map(row=>`<li class="podium-place podium-place-${row.rank} ${row.isPlayer?'podium-place-you':''}" aria-label="Rank ${row.rank}, ${escape(row.name)}, ${row.score} points"><span class="podium-medal">${rankMedal(row.rank)}</span><span class="podium-name" title="${escape(row.name)}">${escape(row.name)}</span><strong class="podium-score">${row.score.toLocaleString()}</strong></li>`).join('')}</ol>`;
 }

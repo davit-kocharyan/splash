@@ -15,7 +15,7 @@ import {gameWordmark} from './brand';
 import {levelGoalMask,goalStarCount} from './level-goals';
 import {gemIcon,starIcon,nodeStarIcon} from './resource-icons';
 import {fishPresentation} from './fish-presentation';
-import {leaderboardScore,leaderboardEntries,cleanPlayerName,leaderboardScopes,leaderboardMetrics,type LeaderboardMetric,playerLeaderboardRank,clearLeaderboardRecords,type LeaderboardScope} from './leaderboard';
+import {leaderboardEntries,cleanPlayerName,leaderboardScopes,leaderboardMetrics,type LeaderboardMetric,playerLeaderboardRank,clearLeaderboardRecords,type LeaderboardScope} from './leaderboard';
 import {journeyLayout,journeyCurve} from './journey-layout';
 import {paintJourneyScenery} from './journey-scenery';
 import {trackTask,waitForAssets,loadingStatus} from './loading';
@@ -112,8 +112,18 @@ function currencyInfo(kind:'gems'|'stars'){
 }
 function endlessStart(){
  screen='endless-start';game.running=false;game.hold=false;void loadJourneyArtwork(0).catch(()=>{});const rows=leaderboardEntries(save.playerName,save.bestScore,'week').slice(0,3);
- modal(`${panelHead('Endless','',endlessOrigin)}<div class="endless-best"><span>Personal best</span><strong>${fmt(save.bestScore)}</strong><small>${distanceText(save.bestDistance)}</small></div><div class="popup-section-head"><h3>This week’s top</h3><button class="section-leader-link" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button></div>${leaderboardPodium(rows)}<div class="popup-actions"><small class="week-best">Your week · ${fmt(leaderboardScore('week',save.bestScore))} points</small><button class="button gold full" data-action="start-endless">Start swimming ${icon('play',19)}</button></div>`,true);
- app.querySelector('.panel')!.classList.add('endless-start-panel');
+ const distance=save.bestDistance>0?`<small class="lobby-distance">Best distance · <span>${distanceText(save.bestDistance)}</span></small>`:'';
+ modal(`<header class="lobby-hero">
+  <h2>Endless</h2><button class="icon-btn lobby-close" data-action="${endlessOrigin}" aria-label="Close Endless">${icon('close',19)}</button>
+  <div class="lobby-record"><span>Personal best</span><strong>${fmt(save.bestScore)} <small>pts</small></strong>${distance}</div>
+  <canvas class="lobby-fish" width="360" height="235" aria-hidden="true"></canvas>
+ </header>
+ <section class="lobby-week" aria-labelledby="weekly-top"><header><h3 id="weekly-top">This week’s top</h3><button class="section-leader-link" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button></header>${leaderboardPodium(rows)}</section>
+ <button class="button gold full lobby-start" data-action="start-endless">${icon('play',17)} Start swimming</button>`,true);
+ const panel=app.querySelector<HTMLElement>('.panel')!;
+ panel.classList.add('endless-lobby');
+ const fishCanvas=panel.querySelector<HTMLCanvasElement>('.lobby-fish')!;
+ renderFish(fishCanvas.getContext('2d')!,198,114,189,-.12,1,game.char.id,1);
 }
 function openLeaderboard(){leaderboardScope='week';leaderboardMetric='points';leaderboardBack=screen==='results'?'results':'endless-start';leaderboard()}
 function askLeaderboardName(){
