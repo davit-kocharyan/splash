@@ -154,7 +154,7 @@
 .mode-card .adventure-tally{display:block;color:#503711;font:700 clamp(10px,2.8vw,13px) 'DM Sans',sans-serif;text-align:left;white-space:nowrap}
 .result-task-list{margin:8px 0;text-align:left}.result-task-list p,.week-best,.rank-gap{font:600 13px 'DM Sans',sans-serif;text-align:center;color:#c4e5e8}
 .volume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 14px 'DM Sans',sans-serif;color:#ebf6f6;padding:7px 3px}.volume-row input{width:49%;accent-color:#ffc557}
-.pause-goal.closest{box-shadow:inset 3px 0 #ffcd64}.fish-action-row small{font-size:.75em}
+.fish-action-row small{font-size:.75em}
 @media(prefers-reduced-motion:no-preference){.result-goals .new-goal svg{animation:star-earned .44s ease-out both}@keyframes star-earned{0%{transform:scale(.4) rotate(-15deg)}65%{transform:scale(1.18)}100%{transform:scale(1)}}}
 .home-screen .change-fish{z-index:9}
 
@@ -165,3 +165,9 @@
 .units-options span{display:grid;place-items:center;min-height:36px;min-width:55px;border-radius:10px;color:#c1dfe5;font:600 14px 'DM Sans',sans-serif}
 .units-options input:checked+span{background:#f2bf69;color:#3d301d}
 .units-options input:focus-visible+span{outline:2px solid #fff5d5;outline-offset:2px}
+
+.dive-fish{width:100%;min-height:42px;margin:0 0 9px;padding:3px 9px;display:flex;align-items:center;gap:8px;background:#07374b80;border:1px solid #90cccf55;border-radius:13px;color:#e4f2e9;text-align:left}
+.dive-fish>span:first-child{display:grid;place-items:center;width:40px}
+.dive-fish strong{font:600 14px 'Fredoka',sans-serif}
+.dive-fish>span:last-child{margin-left:auto;display:flex;align-items:center;gap:3px;color:#ffe0a1;font-size:12px;font-weight:700}
+@media(max-height:440px){.journey-popover:has(.dive-fish){overflow-y:auto}.journey-popover .dive-fish{min-height:36px}}
