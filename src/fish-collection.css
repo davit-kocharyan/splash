@@ -1,11 +1,13 @@
 /* A stable character picker: carousel, action, stats, then ability note. */
 .overlay[data-page=characters]{background:#042b43b8;backdrop-filter:blur(8px)}
-.overlay[data-page=characters] .fish-picker-panel{width:min(420px,100%);height:auto;padding:17px 20px 18px;border:1px solid #8bd7db70;border-radius:28px;background:radial-gradient(ellipse at 50% 30%,#16798b65,transparent 58%),linear-gradient(145deg,#105971,#082e49);color:#e7f8ee;box-shadow:0 24px 65px #001b3d75;max-height:calc(100dvh - 32px);overflow:auto;overflow-anchor:none}
-.fish-picker-header{display:flex;align-items:center;gap:12px;padding-bottom:11px;border-bottom:1px solid #a3e3df24}
+.overlay[data-page=characters] .fish-picker-panel{display:flex;flex-direction:column;width:min(420px,100%);height:auto;padding:17px 20px 18px;border:1px solid #8bd7db70;border-radius:28px;background:radial-gradient(ellipse at 50% 30%,#16798b65,transparent 58%),linear-gradient(145deg,#105971,#082e49);color:#e7f8ee;box-shadow:0 24px 65px #001b3d75;max-height:calc(100dvh - 32px);overflow:hidden;overflow-anchor:none}
+.fish-picker-header{flex-shrink:0;display:flex;align-items:center;gap:12px;padding-bottom:11px;border-bottom:1px solid #a3e3df24}
 .fish-picker-header h2{flex:1;text-align:left;font-family:'Fredoka',sans-serif;font-size:23px;line-height:1.2;color:#fff0ce}
 .fish-picker-header .icon-btn{width:44px;height:44px;min-width:44px;color:#e4faf1;border:1px solid #c4eee640;background:#a3e7e313}
 .fish-balance{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;white-space:nowrap;color:#d9f7ee}
-.fish-picker-body{display:flex;flex-direction:column;align-items:stretch;gap:11px;padding-top:12px;max-width:380px;margin:0 auto}
+.fish-picker-body{width:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:stretch;gap:11px;padding-top:12px;max-width:380px;margin:0 auto}
+.fish-picker-panel .fish-done{flex:none;min-height:44px;margin:12px auto 0;padding:9px 16px;max-width:380px;background:#226d80;color:#eef9ee;border:1px solid #92dbda73;border-radius:14px;font-family:'Fredoka',sans-serif;font-size:17px}
+.fish-picker-body>*{flex-shrink:0}
 .fish-preview{min-width:0}.fish-name{text-align:center;height:50px}.fish-name h3{font-family:'Fredoka',sans-serif;font-size:29px;font-weight:600;line-height:1.15;color:#fff0cd;margin:0 0 6px}.fish-state{display:inline-flex;align-items:center;gap:4px;color:#a6d5da;font-size:11px}.fish-state.selected{color:#ffe0a0}
 .fish-stage{position:relative;display:grid;place-items:center;height:154px;touch-action:pan-y;isolation:isolate}
 .fish-stage:before{content:'';position:absolute;inset:8% 16%;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--fish-glow),transparent 77%),transparent 70%);z-index:-1;transition:background .16s}
