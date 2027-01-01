@@ -9,3 +9,28 @@ test('spray gains strength with launch speed, landing speed and measured airtime
  assert.ok(splashStrength(280,190)<splashStrength(470,190));
  assert.equal(splashStrength(1400,1200),1.9);
 });
+
+const {surfaceWave,surfaceWaveLimit,surfaceLift}=await loadTS('../src/surface-waves.ts');
+test('swell groups have quiet gaps, smooth boundaries and crests covered by the water fill',()=>{
+ for(const seed of [0,37,9183]){
+  let largestCrest=0;
+  for(let x=-2400;x<18000;x+=25){
+   const height=surfaceWave(x,11,seed);
+   assert.ok(Math.abs(height)<surfaceWaveLimit);
+   largestCrest=Math.max(largestCrest,-height);
+   assert.ok(Math.abs(surfaceWave(x,11+1/60,seed)-height)<1.6);
+  }
+  assert.ok(largestCrest>10);
+  for(let group=-1;group<8;group++){
+   const edge=group*2300+11*56;
+   assert.ok(Math.abs(surfaceWave(edge,11,seed))<=2.9);
+   assert.ok(Math.abs(surfaceWave(edge-.001,11,seed)-surfaceWave(edge+.001,11,seed))<.001);
+  }
+ }
+});
+test('surface crossings follow the crest while deep and airborne objects stay steady',()=>{
+ const wave=surfaceWave(1000,2,43);
+ assert.equal(surfaceLift(1000,0,2,43),wave);
+ for(const depth of [-300,-95,95,500])assert.equal(surfaceLift(1000,depth,2,43),0);
+ assert.ok(Math.abs(surfaceLift(1000,50,2,43))<Math.abs(wave));
+});

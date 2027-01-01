@@ -2,7 +2,6 @@ import {variation,noise,clamp} from './terrain';
 import {renderDetail} from './render-quality';
 const shadow=document.createElement('canvas');shadow.width=shadow.height=128;const sc=shadow.getContext('2d')!;const sg=sc.createRadialGradient(64,64,0,64,64,64);sg.addColorStop(0,'#041c30');sg.addColorStop(.45,'#04233499');sg.addColorStop(1,'#04233400');sc.fillStyle=sg;sc.fillRect(0,0,128,128);
 const light=document.createElement('canvas');light.width=light.height=384;const lc=light.getContext('2d')!,lg=lc.createRadialGradient(167,154,0,192,192,192);lg.addColorStop(0,'#a6f4dd17');lg.addColorStop(.4,'#84e0d80b');lg.addColorStop(1,'#84e0d800');lc.fillStyle=lg;lc.fillRect(0,0,384,384);
-export function surfaceWave(x:number,t:number,seed=0){return Math.sin(x*.012+t*.91)*3.3+Math.sin(x*.027-t*.58+seed%7)*1.8+Math.sin(x*.004+t*.31)*2.2}
 export function contactShadow(ctx:CanvasRenderingContext2D,x:number,y:number,width:number,height:number,alpha=.2,angle=0){
  ctx.save();ctx.translate(x,y);if(angle)ctx.rotate(angle);ctx.globalAlpha*=alpha;ctx.drawImage(shadow,-width,-height,width*2,height*2);ctx.restore();
 }

@@ -9,7 +9,8 @@ import {ambientBubbles} from './ambient-bubbles';
 import {shoalHeading} from './ambient-swim';
 import {overlapsCave} from './scenery-clearance';
 import {variation,type OceanView} from './terrain';
-import {oceanLighting,surfaceWave} from './lighting';
+import {oceanLighting} from './lighting';
+import {surfaceWave,surfaceWaveLimit} from './surface-waves';
 import {drawAsset} from './assets';
 import {drawWaterGradient} from './water-gradient';
 import {skyColors,nightAmount,worldAmount,type ThemeBlend} from './themes';
@@ -86,7 +87,21 @@ if(surface>0){
  }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
-if(surface<H){ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.save();ctx.clip();drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
+const reach=surfaceWaveLimit*scale+2;
+if(surface<H+reach){
+ const visible=surface>=-reach;
+ ctx.save();
+ let shore:Path2D|undefined;
+ if(visible){
+  shore=new Path2D();
+  const step=Math.max(6,12*scale),left=scroll-(view?.anchorX??0)/scale;
+  for(let x=-step;x<=W+step;x+=step){
+   const y=surface+scale*surfaceWave(left+x/scale,t,view?.seed??7);
+   if(x===-step)shore.moveTo(x,y);else shore.lineTo(x,y);
+  }
+  const water=new Path2D(shore);water.lineTo(W+step,H+reach);water.lineTo(-step,H+reach);water.closePath();ctx.clip(water);
+ }
+ drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
 for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
@@ -112,7 +127,15 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
   }
  }
 }
-ctx.restore();ctx.beginPath();for(let x=0;x<=W;x+=8){const y=surface+surfaceWave(x,t,view?.seed??7);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle='#a1dcd54d';ctx.lineWidth=1.15;ctx.stroke();}
+ctx.restore();
+ if(shore){
+  // The reflected light stays on the moving edge and is strongest at the crests.
+  const glint=ctx.createLinearGradient(0,surface-reach,0,surface+reach);
+  glint.addColorStop(0,'#d4f4e8a8');glint.addColorStop(.52,'#a1dcd54a');glint.addColorStop(1,'#76bdc324');
+  ctx.strokeStyle=glint;ctx.lineWidth=Math.max(1,1.45*scale);ctx.stroke(shore);
+ }
+}
+
 if(menu){const grad=ctx.createLinearGradient(0,0,W*.75,0);grad.addColorStop(0,'#e5eedb36');grad.addColorStop(.7,'#e5eedb00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}}
 export function obstacle(type:string,x:number,y:number,r:number,t:number,waterline?:number,phase=0,variant=0,groundAngle=0,swimAngle=0,swimPhase?:number,sharkRight=false){
  t+=phase;ctx.save();ctx.translate(x,y);const unit=r/25;

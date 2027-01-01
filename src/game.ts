@@ -14,7 +14,7 @@ import {adventureDifficulty} from './progression';
 import {jumpReward,jumpRewardConfig,jumpObstacles,jumpCrossing,type JumpCrossing} from './jump-rewards';
 import {floatingMotion,boatPose,birdFlightY} from './motion';
 import {airplaneFlightY} from './motion';
-import {surfaceWave} from './lighting';
+import {surfaceWave,surfaceLift} from './surface-waves';
 import {SceneryReservations} from './scenery-reservations';
 import {caveClearY,entityFootprint} from './clearance';
 import {finishZone} from './finish';
@@ -486,6 +486,8 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
  }
 
  draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0,sceneryWorldAt:this.mode==='endless'?endlessSceneryWorld:undefined,cameraSpeed:this.running&&!this.paused&&!this.dying?this.forwardSpeed:0,caves:this.passages,occupied:this.sceneryReservations.near(this.x,worldViewport(W,H).left,worldViewport(W,H).right)};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);drawWorldScenery(ctx,blend.from,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,1-blend.mix);if(blend.mix>0)drawWorldScenery(ctx,blend.to,this.terrainSeed,this.x,s,sy,W,H,px,x=>this.floorAt(x),t,blend.mix);ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
+const waveY=(wx:number)=>sy+surfaceWave(wx,t,this.terrainSeed)*s;
+const nearSurfaceY=(wx:number,depth:number)=>toY(depth+surfaceLift(wx,depth,t,this.terrainSeed));
 // Seabed belongs to world space, so depth stays consistent across screen sizes.
 for(const p of this.passages){if(toX(p.start+p.length)<-50||toX(p.start)>W+50)continue;drawPassage(p,toX,toY,s,t)}
 const upcoming=this.upcomingPassage;if(upcoming){const entryX=upcoming.start+28;drawCaveMarker(ctx,toX(entryX),toY(passageCenter(upcoming,entryX)),W,H,upcoming.start-this.x,this.forwardSpeed,this.caveCompass,px,toY(this.y),t,upcoming.id)}else this.caveCompass.id=-1;
@@ -503,11 +505,11 @@ if(this.tutorialActive&&this.tutorial!.misses>=2&&this.practiceMine?.active){
  ctx.moveTo(left,toY(50));ctx.bezierCurveTo(left+70*s,toY(50),center-120*s,toY(185),center,toY(185));ctx.lineTo(center+100*s,toY(185));ctx.stroke();ctx.restore();
 }
 for(const ripple of this.ripples)if(ripple.active){
- const x=toX(ripple.x),waterline=sy+surfaceWave(x,t,this.terrainSeed);
+ const x=toX(ripple.x),waterline=waveY(ripple.x);
  waterSplash(ctx,x,waterline,s,ripple.age,ripple.strength,ripple.angle,ripple.entry,ripple.x);
 }
 for(const e of this.entities){
- if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x),y=toY(e.y);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;
+ if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;const y=nearSurfaceY(e.x,e.y);
  if(e.type==='gem'||e.type==='hidden'){
   if(e.type==='hidden'&&this.char.id!=='angler')continue;
   gem(x,y,e.r*s,e.value>=10?2:e.value>=5?1:0,t,e.phase);
@@ -519,7 +521,7 @@ for(const e of this.entities){
  }else{
   if(e.type==='anchor'&&e.x-this.x<500&&e.x>this.x){const ay=Math.max(104,y-82*s);ctx.save();const pulse=.7+Math.sin(t*5)*.15;ctx.globalAlpha=pulse;ctx.beginPath();ctx.arc(x,ay,14*s,0,Math.PI*2);ctx.fillStyle='#f78670ee';ctx.fill();drawAsset(ctx,'anchor',x,ay,{width:17*s,height:20*s});ctx.restore()}
   if(e.type==='hook'&&e.source?.active){
-   const boat=e.source,pose=boatPose(boat.baseX,boat.baseY,this.time,boat.phase),bx=toX(pose.x),by=toY(0)+surfaceWave(bx,t,this.terrainSeed)-boat.r*.25*s;
+   const boat=e.source,pose=boatPose(boat.baseX,boat.baseY,this.time,boat.phase),bx=toX(pose.x),by=waveY(pose.x)-boat.r*.25*s;
    // A fishing rod is seated in the hull; its line follows the suspended hook.
    ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx+boat.r*.4*s,by-boat.r*.32*s);ctx.quadraticCurveTo(bx+boat.r*1.1*s,by-boat.r*1.7*s,bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.strokeStyle='#183f48';ctx.lineWidth=4*s;ctx.stroke();ctx.strokeStyle='#d9b773';ctx.lineWidth=1.7*s;ctx.stroke();
    ctx.beginPath();ctx.moveTo(bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.quadraticCurveTo(x+8*s,(by-boat.r*1.8*s+y-e.r*s)/2,x,y-e.r*s);ctx.strokeStyle='#e2f1ddaa';ctx.lineWidth=1.1*s;ctx.stroke();ctx.restore();
@@ -527,17 +529,17 @@ for(const e of this.entities){
   if(e.type==='vent'&&e.warning)for(let i=0;i<3;i++){const u=(t*.9+i/3)%1;bubble(ctx,x+(i-1)*(1-u)*26*s,y-(40-u*25)*s,2*s,.65)}
   if(e.warning&&e.type!=='shark'){ctx.save();ctx.strokeStyle=e.boss?'#ffb1a4cc':'#ff9985bb';ctx.lineWidth=2*s;ctx.setLineDash([4*s,5*s]);ctx.beginPath();ctx.arc(x,y,(e.r+12)*s,0,Math.PI*2);ctx.stroke();ctx.restore()}
   if(e.type==='rock'){ctx.save();const left=x-e.r*1.3*s,right=x+e.r*1.3*s;ctx.beginPath();ctx.moveTo(left,y-e.r*3*s);ctx.lineTo(right,y-e.r*3*s);for(let gx=right;gx>=left-6*s;gx-=6*s){const wx=this.x+(gx-px)/s;ctx.lineTo(gx,toY(this.floorAt(wx))+12*s)}ctx.closePath();ctx.clip()}
-  if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,toY(0)+(e.type==='boat'?surfaceWave(x,t,this.terrainSeed):0),e.phase,e.variant,e.groundAngle,e.swimAngle,e.swimPhase+e.phase,e.boss);
+  if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,(e.type==='boat'||e.type==='anchor'?waveY(e.x):sy),e.phase,e.variant,e.groundAngle,e.swimAngle,e.swimPhase+e.phase,e.boss);
   if(e.type==='rock')ctx.restore();
   if(e.type!=='shark'||!e.warning)hazardCue(ctx,e.type,x,y,e.r*s,s,e.warning||e.firing);
  }
 }
-for(const p of this.particles){if(!p.active)continue;ctx.globalAlpha=Math.min(1,p.life*1.5);const x=toX(p.x),y=toY(p.y);if(['#a7e9dc','#d8fff3','#6fccc5'].includes(p.color))bubble(ctx,x,y,p.r*s,.65);else{ellipse(x,y,p.r*s,p.r*s,p.color);if(p.life>.55)strokeLine(x-p.r*s,y,x+p.r*s,y,'#fff8e090',.8*s)}}ctx.globalAlpha=1;
+for(const p of this.particles){if(!p.active)continue;ctx.globalAlpha=Math.min(1,p.life*1.5);const x=toX(p.x),y=nearSurfaceY(p.x,p.y);if(['#a7e9dc','#d8fff3','#6fccc5'].includes(p.color))bubble(ctx,x,y,p.r*s,.65);else{ellipse(x,y,p.r*s,p.r*s,p.color);if(p.life>.55)strokeLine(x-p.r*s,y,x+p.r*s,y,'#fff8e090',.8*s)}}ctx.globalAlpha=1;
 if(this.mode==='adventure'&&this.finishX-this.x<W/s+200){
  finishZone(ctx,toX(this.finishX),toY(-155),toY(this.floorAt(this.finishX)),toY(this.floorAt(this.finishX+112)),s);
 }
 
-const fx=px+(this.entering?-80*Math.exp(-this.entranceAge*4)*s:0),fy=toY(this.y);if(this.char.id==='angler'){const glow=ctx.createRadialGradient(fx,fy,10*s,fx,fy,165*s);glow.addColorStop(0,'#e9ffe928');glow.addColorStop(1,'#e9ffe900');ctx.fillStyle=glow;ctx.fillRect(fx-165*s,fy-165*s,330*s,330*s)}if(this.time<this.reviveProtectedUntil||this.active.shield||this.shield||this.active.ghost||this.active.turbo){bubble(ctx,fx,fy,42*s,.55);ctx.beginPath();ctx.arc(fx,fy,42*s,0,Math.PI*2);ctx.strokeStyle=this.active.ghost?'#e1bdff':'#b6edff';ctx.lineWidth=2;ctx.fillStyle='#b6edff12';ctx.fill();ctx.stroke()}if(this.frenzy>0){ctx.shadowBlur=25;ctx.shadowColor='#ffd488'}if(!this.dying||this.deathTime<.16){const fade=this.dying?Math.max(0,1-this.deathTime/.16):1;fish(fx,fy,56*s*(this.dying?1+this.deathTime*1.5:1),this.rotation,t,this.char,fade,{effort:this.hold||this.entering?1:.4,speed:this.forwardSpeed/175,impact:this.faceImpact,focus:this.faceFocus,air:this.y<0,tailPhase:this.finPhase})}ctx.shadowBlur=0;ctx.restore();
+const fx=px+(this.entering?-80*Math.exp(-this.entranceAge*4)*s:0),fy=nearSurfaceY(this.x+(fx-px)/s,this.y);if(this.char.id==='angler'){const glow=ctx.createRadialGradient(fx,fy,10*s,fx,fy,165*s);glow.addColorStop(0,'#e9ffe928');glow.addColorStop(1,'#e9ffe900');ctx.fillStyle=glow;ctx.fillRect(fx-165*s,fy-165*s,330*s,330*s)}if(this.time<this.reviveProtectedUntil||this.active.shield||this.shield||this.active.ghost||this.active.turbo){bubble(ctx,fx,fy,42*s,.55);ctx.beginPath();ctx.arc(fx,fy,42*s,0,Math.PI*2);ctx.strokeStyle=this.active.ghost?'#e1bdff':'#b6edff';ctx.lineWidth=2;ctx.fillStyle='#b6edff12';ctx.fill();ctx.stroke()}if(this.frenzy>0){ctx.shadowBlur=25;ctx.shadowColor='#ffd488'}if(!this.dying||this.deathTime<.16){const fade=this.dying?Math.max(0,1-this.deathTime/.16):1;fish(fx,fy,56*s*(this.dying?1+this.deathTime*1.5:1),this.rotation,t,this.char,fade,{effort:this.hold||this.entering?1:.4,speed:this.forwardSpeed/175,impact:this.faceImpact,focus:this.faceFocus,air:this.y<0,tailPhase:this.finPhase})}ctx.shadowBlur=0;ctx.restore();
 if(this.running&&!this.dying){
  const shark=this.entities.find(e=>e.active&&e.type==='shark'&&(e.warning||e.firing)&&(e.boss?this.x>=e.baseX-60:e.x>=this.x-e.r));
  if(shark){
@@ -550,7 +552,7 @@ if(this.running&&!this.dying){
 }
 for(const fx of this.abilityBursts)abilityBurst(ctx,toX(fx.x),toY(fx.y),s,fx.kind,fx.age);
 for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)+(popup.caption?48:-44)));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age,save.distanceUnit,popup.caption)}
-if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),toY(p.y),s,this.deathTime,i*.7)}
+if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),nearSurfaceY(p.x,p.y),s,this.deathTime,i*.7)}
 if(this.bannerTime>0&&!this.scorePopups.some(p=>p.active)&&!this.entities.some(e=>e.active&&e.warning&&e.x>this.x&&e.x-this.x<this.forwardSpeed)){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Outfit',sans-serif`;ctx.strokeStyle='#10364e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.fillStyle=this.frenzy>0?'#eca83a':'#e9b452';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.strokeText(this.banner,W*.5,H*.25);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
 
 const cue=this.running&&!this.dying?entranceCue(this.entranceAge,this.entranceGoTime<0?-1:this.time-this.entranceGoTime):undefined;

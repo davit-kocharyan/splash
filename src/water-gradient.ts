@@ -1,9 +1,10 @@
+import {surfaceWaveLimit} from './surface-waves';
 import {waterPalette,type ThemeBlend} from './themes';
 
 // Each row has an equal share of light and dark samples. Neighboring pairs
 // balance locally, so the gradient stays smooth even at a small render scale.
 export const waterStripWidth=384;
-const gradientDepth=1150,crestPadding=10;
+const gradientDepth=1150,crestPadding=surfaceWaveLimit+2;
 export const waterStripHeight=crestPadding+gradientDepth+1;
 export function writeWaterStrip(pixels:Uint8ClampedArray,world:number){
  const colors=waterPalette(world);
@@ -61,8 +62,8 @@ function waterPattern(ctx:CanvasRenderingContext2D,world:number){
 // keep it still relative to the surface as the camera changes depth.
 export function drawWaterGradient(ctx:CanvasRenderingContext2D,width:number,height:number,surface:number,scale:number,blend:ThemeBlend,scroll=0){
  // Cover the tallest wave even on a short landscape viewport.
- const origin=surface-9;
- const pixelHeight=(9+gradientDepth*scale)/(crestPadding+gradientDepth);
+ const origin=surface-crestPadding*scale;
+ const pixelHeight=scale;
  const bottom=origin+waterStripHeight*pixelHeight;
  ctx.save();
  if(bottom<height){
