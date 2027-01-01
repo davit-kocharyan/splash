@@ -23,3 +23,14 @@ test('Adventure increases forward speed, density, combinations, and introduced m
  let speed=0,spacing=Infinity;for(let level=1;level<=10;level++){const d=adventureDifficulty(level,.5);assert.ok(d.speed>=speed);assert.ok(d.spacing<spacing);speed=d.speed;spacing=d.spacing;assert.ok(adventureDifficulty(level,.9).spacing<=adventureDifficulty(level,.1).spacing)}
  assert.equal(adventureDifficulty(1).caves,false);assert.equal(adventureDifficulty(5).caves,true);assert.equal(adventureDifficulty(1).hazards,1);assert.equal(adventureDifficulty(10).hazards,3);
 });
+
+test('prop bases meet the sand across their entire width on either bank',async()=>{
+ const {terrainSeat}=await loadTS('../src/terrain.ts');
+ for(const direction of [-1,1])for(const width of [30,49,100,235]){
+  const floor=x=>600+direction*.62*x+4*Math.sin(x/40);
+  const seat=terrainSeat(120,width,floor);
+  for(let dx=-width/2;dx<=width/2;dx+=1){
+   assert.ok(seat.y+Math.tan(seat.angle)*dx>=floor(seat.x+dx));
+  }
+ }
+});
