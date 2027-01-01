@@ -120,8 +120,7 @@
 
  .overlay[data-page=reset-confirm] .popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
  .overlay[data-page=leaderboard-name]{top:var(--visible-top,0px);bottom:auto;height:var(--visible-height,100dvh);--dialog-height:calc(var(--visible-height,100dvh) - max(10px,var(--safe-top)) - max(10px,var(--safe-bottom)))}
- .leader-name-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
- .leader-name-form :is(label,input,small){grid-column:1/-1}
+ .leader-name-form{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
  .ocean-dialog .leader-name-form label{margin:0}
  .ocean-dialog .leader-name-form input{min-height:44px;padding:8px 12px}
  .ocean-dialog .leader-name-form>small{margin:0 0 6px}
