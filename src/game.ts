@@ -99,9 +99,9 @@ export class Game{
   Object.assign(popup,{active:true,x:this.x,y,age:0,points,height,caption});
   this.burst(this.x,this.y,'#ffe5a4',13);this.onHUD();
  }
- crash(reason:string,opponent?:Entity,impact?:{x:number;y:number}){
+ crash(reason:string,opponent?:Entity){
   if(this.dying||this.settled)return;this.dying=true;this.hold=false;this.deathTime=0;this.deathReason=reason;this.deathCause=opponent?(opponent.boss?'guardian':opponent.type):'cave';this.shake=6;this.banner='';this.bannerTime=0;this.deathPuffs=[{x:this.x,y:this.y}];
-  if(opponent){opponent.active=false;this.deathPuffs.push({x:opponent.x,y:opponent.y})}else if(impact)this.deathPuffs.push(impact);
+  if(opponent){opponent.active=false;this.deathPuffs.push({x:opponent.x,y:opponent.y})}
   this.burst(this.x,this.y,'#ffe1af',30);if(this.deathPuffs[1])this.burst(this.deathPuffs[1].x,this.deathPuffs[1].y,'#c6f3f1',23);effect('hit');if(save.settings.vibration)navigator.vibrate?.(70);this.onHUD();
  }
  generate(){
@@ -380,7 +380,7 @@ this.generate();
       p.hit=true;
       if(this.shield||this.active.shield){this.shield=false;delete this.active.shield;if(this.build.ability==='guard')this.abilityReadyAt=this.time+this.build.cooldown;this.invincible=1.3;this.shake=5;const sample=Math.max(p.start,Math.min(p.start+p.length,this.x));const center=passageCenter(p,sample),safe=passageHalfGap(p,sample)-30,walls=passageWalls(p,sample);const inside=Math.max(center-safe,Math.min(center+safe,this.y)),choices=[inside,walls.roofTop-30];if(p.raised)choices.push(Math.min(walls.ground-27,walls.rockBottom+30));this.y=choices.sort((a,b)=>Math.abs(a-this.y)-Math.abs(b-this.y))[0];this.vy*=.2;this.burst(this.x,this.y,'#bbf6ff',24);effect('hit')}
       else if(this.tryGrace()){this.y=passageCenter(p,Math.max(p.start,Math.min(p.start+p.length,this.x)));this.vy*=.2}
-      else{const w=passageWalls(p,this.x);this.crash('A close encounter with a cave wall',undefined,{x:this.x+16,y:this.y<passageCenter(p,this.x)?w.ceiling:w.floor});return}
+      else{this.crash('A close encounter with a cave wall');return}
     }
     if(!p.cleared&&this.x>p.start+p.length+24){p.cleared=true;if(p.entered){this.passagesCleared++;if(!p.hit){const bonus=5+p.tier;this.gems+=bonus;this.award('Cave explored · +'+bonus+' gems',250+p.tier*80)}else this.award('Cave explored',100)}}
   }
