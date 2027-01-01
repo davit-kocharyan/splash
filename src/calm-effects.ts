@@ -1,17 +1,49 @@
-type EffectState={lastGem:number;lastSplash:number;lastGemCollected:number;gemStep:number;water?:AudioBuffer};
+type EffectState={lastGem:number;lastSplash:number;lastGemCollected:number;phrase:number;note:number;remaining:number[];voices:PeriodicWave[];water?:AudioBuffer};
 const states=new WeakMap<BaseAudioContext,EffectState>();
+// Small pitch contours share a scale, so successive phrases can answer one another.
+const gemPhrases=[
+ {notes:[2,4,2,0],voice:0}, {notes:[-3,0,4,2,-3],voice:1},
+ {notes:[4,2,-3,0],voice:2}, {notes:[-5,-3,2],voice:0},
+ {notes:[2,0,-5,-3],voice:2}, {notes:[-3,2,4,0,2],voice:1}
+];
+function nextGemPhrase(state:EffectState){
+ if(!state.remaining.length)state.remaining=gemPhrases.map((_,i)=>i);
+ const available=state.remaining.filter(i=>i!==state.phrase);
+ const choice=available[Math.floor(Math.random()*available.length)];
+ state.remaining.splice(state.remaining.indexOf(choice),1);
+ state.phrase=choice;state.note=0;
+}
 /** Soft attacks, restrained pitch and bounded overlap keep dense pickups comfortable. */
 export function playCalmEffect(ctx:BaseAudioContext,kind:'gem'|'splash',strength=1,at=ctx.currentTime,destination:AudioNode=ctx.destination,entry=false){
- let state=states.get(ctx);if(!state){state={lastGem:-Infinity,lastSplash:-Infinity,lastGemCollected:-Infinity,gemStep:0};states.set(ctx,state)}
+ let state=states.get(ctx);if(!state){state={lastGem:-Infinity,lastSplash:-Infinity,lastGemCollected:-Infinity,phrase:-1,note:0,remaining:[],voices:[]};states.set(ctx,state)}
  if(kind==='gem'){
   const consecutive=at-state.lastGemCollected<=.75;state.lastGemCollected=at;
-  if(at-state.lastGem<.085)return false;state.lastGem=at;state.gemStep=consecutive?state.gemStep+1:0;
-  const steps=[0,2,4,7,9,7,4,2],pitch=680*Math.pow(2,steps[state.gemStep%steps.length]/12);
+  const interval=at-state.lastGem;
+  if(interval<.085)return false;
+  state.lastGem=at;
+  let pitch=680,peak=.015,attack=.014,release=.16,cutoff=1500;
   const tone=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-  tone.type='sine';tone.frequency.setValueAtTime(pitch,at);tone.frequency.exponentialRampToValueAtTime(pitch*.99,at+.13);
-  filter.type='lowpass';filter.frequency.value=1500;filter.Q.value=.35;
-  gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.015,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+.16);
-  tone.connect(filter);filter.connect(gain);gain.connect(destination);tone.onended=()=>{tone.disconnect();filter.disconnect();gain.disconnect()};tone.start(at);tone.stop(at+.18);return true;
+  if(consecutive){
+   if(state.phrase<0||state.note>=gemPhrases[state.phrase].notes.length)nextGemPhrase(state);
+   const {notes,voice}=gemPhrases[state.phrase];
+   const step=notes[state.note++],ending=state.note===notes.length;
+   pitch*=2**(step/12);attack=.012+voice*.003;
+   release=Math.min(.19,.085+interval*.22+(ending?.024:0));
+   peak=ending?.011:.013;cutoff=[1450,1250,1700][voice];
+   // Gentle changes of overtone give each phrase its own rounded pluck.
+   if(!state.voices[voice])state.voices[voice]=ctx.createPeriodicWave(
+    new Float32Array(4),new Float32Array([0,1,[.12,.045,.19][voice],[.025,.055,.012][voice]]));
+   tone.setPeriodicWave(state.voices[voice]);
+  }else if(state.phrase>=0){
+   state.note=gemPhrases[state.phrase].notes.length;
+  }
+  tone.frequency.setValueAtTime(pitch,at);tone.frequency.exponentialRampToValueAtTime(pitch*.99,at+release*.8);
+  filter.type='lowpass';filter.frequency.setValueAtTime(cutoff,at);filter.Q.value=.35;
+  if(consecutive)filter.frequency.exponentialRampToValueAtTime(cutoff*.7,at+release);
+  gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(peak,at+attack);gain.gain.exponentialRampToValueAtTime(.0001,at+release);
+  tone.connect(filter);filter.connect(gain);gain.connect(destination);
+  tone.onended=()=>{tone.disconnect();filter.disconnect();gain.disconnect()};
+  tone.start(at);tone.stop(at+release+.02);return true;
  }
  if(at-state.lastSplash<.22)return false;state.lastSplash=at;
  if(!state.water){

@@ -2,10 +2,10 @@ import {trackImage} from './loading';
 import {renderDetail} from './render-quality';
 const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
-export type FishMotion={effort:number;speed:number;impact:number;focus:number;air:boolean;tailPhase?:number;ambient?:boolean;delight?:number};
+import {fishExpression,type FishMotion} from './fish-expression';
+export {fishExpression,type FishMotion} from './fish-expression';
 // Keep only the current character's decoded cycle. Background shoals use the atlas.
 const swimSheets=['/swim-clown.webp','/swim-flying.webp','/swim-puffer.webp','/swim-sword.webp','/swim-angler.webp','/swim-eel.webp','/swim-dolphin.webp'];
-const idleCadence=[5.8,5.1,6.4,5.5,4.4,5.2,4.8];
 let sheetIndex=-1,decodedSheet:HTMLImageElement|undefined;
 function swimSheet(index:number){
  if(index!==sheetIndex){
@@ -26,11 +26,6 @@ const faces=[
  {eye:[.788,.368,.062,.083],mouth:[.86,.51,.06,.05],skin:'#84b1ce'}
 ];
 export function fishFrame(id:string){const i=Math.max(0,ids.indexOf(id));return {x:(i%4)*384+6,y:Math.floor(i/4)*512+112,w:372,h:302}}
-export function fishExpression(time:number,phase:number,motion?:FishMotion){
- const cycle=((time+phase*1.13)%5.4)/5.4,blink=cycle>.964?Math.sin((cycle-.964)/.036*Math.PI)**2:0;
- const focus=motion?Math.min(.38,Math.max(0,motion.speed-1)*.12+motion.effort*.08+motion.focus*.16):0;
- return {lid:Math.min(1,Math.max(blink,focus+(motion?.impact||0)*.72)),tailRate:idleCadence[phase]??5.8,breath:Math.sin(time*2.1+phase)*.038};
-}
 export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,angle:number,time:number,id:string,alpha:number,motion?:FishMotion){
  if(!fishAtlas.complete||!fishAtlas.naturalWidth)return false;
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
@@ -48,8 +43,19 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
   ctx.scale(1+stretch*.72,1-stretch+breath*puff);
  }
  if(sheet){
-  const frame=(Math.round(tailPhase*32/(Math.PI*2))%32+32)%32;
-  ctx.drawImage(sheet,frame%8*f.w,Math.floor(frame/8)*f.h,f.w,f.h,left,top,w,h);
+  const position=(tailPhase*32/(Math.PI*2)%32+32)%32;
+  if(motion?.blendPortraitFrames){
+   // The portrait canvas is transparent. Add weighted premultiplied frames
+   // so both the painted details and the translucent fin edges blend correctly.
+   const frame=Math.floor(position),next=(frame+1)%32,fraction=position-frame;
+   ctx.save();ctx.globalAlpha*=1-fraction;
+   ctx.drawImage(sheet,frame%8*f.w,Math.floor(frame/8)*f.h,f.w,f.h,left,top,w,h);
+   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*fraction;
+   ctx.drawImage(sheet,next%8*f.w,Math.floor(next/8)*f.h,f.w,f.h,left,top,w,h);ctx.restore();
+  }else{
+   const frame=Math.round(position)%32;
+   ctx.drawImage(sheet,frame%8*f.w,Math.floor(frame/8)*f.h,f.w,f.h,left,top,w,h);
+  }
  }else{
   const slices=motion?.ambient?5:Math.round(8+6*renderDetail());
   // The original artwork can already swim while the selected cycle decodes.
@@ -60,12 +66,31 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
   }
  }
  if(motion?.ambient){ctx.restore();return true}
- const face=faces[index],[ex,ey,erx,ery]=face.eye,cx=left+ex*w,cy=top+ey*h,rx=erx*w,ry=ery*h;
- if(expression.lid>.025){ctx.save();ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.clip();const lid=expression.lid,g=ctx.createLinearGradient(cx,cy-ry,cx,cy+ry);g.addColorStop(0,face.skin);g.addColorStop(1,face.skin);ctx.fillStyle=g;
-  const edge=cy-ry+ry*1.55*lid;ctx.beginPath();ctx.moveTo(cx-rx-2,cy-ry-2);ctx.lineTo(cx+rx+2,cy-ry-2);ctx.lineTo(cx+rx+2,edge);ctx.quadraticCurveTo(cx,edge+ry*.15,cx-rx-2,edge-ry*.05);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(cx-rx-2,cy+ry+2);ctx.lineTo(cx+rx+2,cy+ry+2);ctx.lineTo(cx+rx+2,cy+ry-ry*.5*lid);ctx.quadraticCurveTo(cx,cy+ry-ry*.65*lid,cx-rx-2,cy+ry-ry*.5*lid);ctx.closePath();ctx.fill();ctx.restore();
+ const face=faces[index],[ex,ey,erx,ery]=face.eye,joy=expression.joy;
+ const cx=left+ex*w,cy=top+ey*h-joy*ery*h*.06,rx=erx*w*(1+.065*joy),ry=ery*h*(1+.12*joy);
+ if(joy>.001){
+  // Widen the painted eye around its center, preserving its iris and highlights.
+  ctx.save();ctx.beginPath();ctx.ellipse(cx,cy,rx*1.08,ry*1.08,0,0,Math.PI*2);ctx.clip();
+  ctx.translate(cx,cy);ctx.scale(1+.065*joy,1+.12*joy);
+  ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,-ex*w,-ey*h,w,h);ctx.restore();
  }
- // Mouth/jaw breathing is restricted to its own patch, keeping the head stable.
- const [mx,my,mrx,mry]=face.mouth,px=left+mx*w,py=top+my*h,jaw=1+expression.breath+delight*.16-impact*.07;
- ctx.save();ctx.beginPath();ctx.ellipse(px,py,mrx*w,mry*h,0,0,Math.PI*2);ctx.clip();ctx.translate(px,py);ctx.scale(1,jaw);ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left-px,top-py,w,h);ctx.restore();ctx.restore();return true;
+ const lid=expression.lid;
+ if(lid>.0001){
+  ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.rotate(-.08);
+  ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();
+  ctx.globalAlpha*=Math.min(1,lid*8);
+  const upper=-1+1.16*lid,lower=1-.84*lid,curve=.27*lid;
+  ctx.fillStyle=face.skin;ctx.beginPath();ctx.moveTo(-1,-1);ctx.lineTo(1,-1);
+  ctx.lineTo(1,upper);ctx.quadraticCurveTo(0,upper+curve,-1,upper);ctx.closePath();
+  ctx.moveTo(-1,1);ctx.lineTo(1,1);ctx.lineTo(1,lower);
+  ctx.quadraticCurveTo(0,lower+curve,-1,lower);ctx.closePath();ctx.fill();
+  ctx.globalAlpha*=lid*lid*.6;ctx.strokeStyle='#59383c';ctx.lineWidth=.09;
+  ctx.beginPath();ctx.moveTo(-1,upper);ctx.quadraticCurveTo(0,upper+curve,1,upper);ctx.stroke();ctx.restore();
+ }
+ // Lift the painted smile and open the jaw during a breach, then settle on entry.
+ const [mx,my,mrx,mry]=face.mouth,px=left+mx*w,py=top+my*h;
+ const jaw=1+expression.breath+delight*.16+joy*.48-impact*.07;
+ ctx.save();ctx.beginPath();ctx.ellipse(px,py,mrx*w*(1+joy*.12),mry*h*(1+joy*.35),0,0,Math.PI*2);ctx.clip();
+ ctx.translate(px,py-joy*mry*h*.12);ctx.rotate(-joy*.11);ctx.scale(1+joy*.055,jaw);
+ ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left-px,top-py,w,h);ctx.restore();ctx.restore();return true;
 }
