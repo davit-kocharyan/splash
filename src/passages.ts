@@ -1,4 +1,4 @@
-import {cliffFace} from './materials';
+import {cliffFace,grotto} from './materials';
 import {ctx,W,H} from './art';
 import {renderDetail} from './render-quality';
 import {caveMaterialReady} from './materials';
@@ -40,16 +40,28 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
  }
  fillPath(c,inside,darkness as unknown as string);
  c.save();c.beginPath();traceRock(c,inside);c.clip();
- // Dim distant folds suggest a cavern behind the route, without fake collidable rocks.
- for(let i=0;i<3;i++){const x=p.start+p.length*(.24+i*.25),w=passageWalls(p,x),xx=toX(x),cy=toY((w.ceiling+w.floor)/2),rx=p.length*s*(.13+variation(i,p.seed,91)*.05),ry=(w.floor-w.ceiling)*s*.75;const g=c.createRadialGradient(xx,cy,0,xx,cy,Math.max(rx,ry));g.addColorStop(0,'#0012202d');g.addColorStop(1,'#00122000');c.fillStyle=g;c.beginPath();c.ellipse(xx,cy,rx,ry,-.12+i*.1,0,Math.PI*2);c.fill()}
- for(const u of [.08,.40,.88]){
-  const wx=p.start+(u+.05*variation(Math.round(100*u),p.seed,121))*p.length,w=passageWalls(p,wx);
-  if(w.roofAmount<.8)continue;
-  const x=toX(wx),top=toY(w.ceiling)-24*s,bottom=toY(w.floor)+32*s,mid=(top+bottom)/2,width=(55+35*variation(Math.round(u*100),p.seed,122))*s;
-  const shade=c.createLinearGradient(x-width,0,x+width*1.8,0);
-  shade.addColorStop(0,'#163c5090');shade.addColorStop(.35,'#4165768c');shade.addColorStop(1,'#16384a80');
-  c.beginPath();c.moveTo(x-width,top);c.bezierCurveTo(x+width*.15,mid,x-width*.35,mid,x-width*1.3,bottom);
-  c.lineTo(x+width*1.7,bottom);c.bezierCurveTo(x+width*.45,mid,x+width*.65,mid,x+width*1.9,top);c.closePath();c.fillStyle=shade;c.fill();
+ // A continuous, subdued rear face joins the ledges in depth. Its contours
+ // follow both collision edges; open shafts and both mouths fade into water.
+ const rear=c.createLinearGradient(toX(p.start),0,toX(p.start+p.length),0);
+ for(const stop of stops){
+  const w=passageWalls(p,p.start+stop.at*p.length);
+  rear.addColorStop(stop.at,`rgba(44,71,77,${stop.alpha*w.roofAmount*.8})`);
+ }
+ fillPath(c,inside,rear as unknown as string);
+ // The painted far wall follows the gallery and fades into open water at
+ // each real entrance. Limit raster work to the current cache tile.
+ if(caveMaterialReady()){
+  const strip=16,period=48,edge=c.canvas.width/c.getTransform().a;
+  for(let i=0;i*strip<p.length;i++){
+   const wx=p.start+i*strip,x=toX(wx),width=Math.min(strip,p.start+p.length-wx)*s;
+   if(x+width<0||x>edge)continue;
+   const w=passageWalls(p,wx+strip*.5),fade=Math.min(1,(wx-p.start)/135,(p.start+p.length-wx)/135);
+   if(w.roofAmount<.02)continue;
+   const col=i%period,reverse=Math.floor(i/period)%2===1;
+   const sw=grotto.naturalWidth/period,sx=(reverse?period-1-col:col)*sw;
+   c.save();c.globalAlpha*=fade*w.roofAmount*.76;c.translate(x+(reverse?width:0),toY(w.ceiling)-12*s);
+   c.scale(reverse?-1:1,1);c.drawImage(grotto,sx,0,sw,grotto.naturalHeight,0,0,width+.5*s,(w.floor-w.ceiling+24)*s);c.restore();
+  }
  }
  c.restore();
  // Large painted cliff faces break up the shell; clipping keeps every visible rock
@@ -58,16 +70,29 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
   const shape=isRoof?roofShape:floorShape;c.save();c.beginPath();traceRock(c,shape);c.clip();
   const stone=c.createLinearGradient(0,toY(120),0,toY(950));stone.addColorStop(0,'#667780');stone.addColorStop(.5,'#425260');stone.addColorStop(1,'#303d4b');fillPath(c,shape,stone as unknown as string);
   if(caveMaterialReady()){
-   // Each shell shares a continuous section of cliff. Mirror adjoining panels to
-   // preserve the rock grain across the seams of even the longest galleries.
-   const span=isRoof?1110:870,offset=variation(0,p.seed,isRoof?112:113)*span;
-   for(let i=0;i*span-offset<p.length;i++){
-    const x=toX(p.start+i*span-offset),top=toY(isRoof?65:300);
-    c.save();c.translate(x+(i%2?span*s:0),top);c.scale(i%2?-1:1,1);
-    c.drawImage(cliffFace,0,0,span*s,(isRoof?1050:970)*s);c.restore();
+   // Sample the square material at its natural aspect ratio. Alternating the
+   // orientation at tile boundaries keeps small erosion pits continuous.
+   c.globalAlpha*=isRoof?.72:.64;
+   const span=(isRoof?438:387)*(p.kind==='terrace'?.78:p.kind==='bell'?1.12:1),offset=variation(0,p.seed,isRoof?112:113)*span;
+    const first=Math.max(0,Math.floor(Math.min(...(isRoof?roof:floor).filter((_,i)=>i%2).map(y=>(y-toY(0))/s))/span));
+    const last=Math.floor(Math.max(...(isRoof?ceiling:base).filter((_,i)=>i%2).map(y=>(y-toY(0))/s))/span);
+   for(let col=0;col*span-offset<p.length;col++){
+    const wx=p.start+col*span-offset;
+    for(let row=first;row<=last;row++){
+     c.save();c.translate(toX(wx+(col%2?span:0)),toY((row+(row%2))*span));
+     c.scale(col%2?-1:1,row%2?-1:1);c.drawImage(cliffFace,-.5*s,-.5*s,(span+1)*s,(span+1)*s);c.restore();
+    }
    }
   }
+  c.fillStyle={shelf:'#b4a07925',bell:'#38698228',terrace:'#52567c30'}[p.kind];
+  c.fillRect(toX(p.start),toY(0),p.length*s,1300*s);
   const recess=c.createLinearGradient(0,toY(isRoof?p.entry-200:p.entry),0,toY(isRoof?p.entry:p.entry+250));recess.addColorStop(0,'#07192a00');recess.addColorStop(1,'#07192a50');fillPath(c,shape,recess as unknown as string);
+  const lip=isRoof?ceiling:floor;
+  c.beginPath();c.moveTo(lip[0],lip[1]);for(let i=2;i<lip.length;i+=2)c.lineTo(lip[i],lip[i+1]);
+  c.lineJoin='round';c.lineCap='round';
+  for(const [width,color] of (isRoof?[[24,'#102e4119'],[12,'#102e412a'],[5,'#102e4140']]:[[13,'#e3d9ae13'],[5,'#e3d9ae24']]) as [number,string][]){
+   c.lineWidth=width*s;c.strokeStyle=color;c.stroke();
+  }
   c.restore();
  }
  // Recessed rounded rims define real ceiling/floor edges and their carved ledges.

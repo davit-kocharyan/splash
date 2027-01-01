@@ -81,7 +81,7 @@ if(surface>0){
  if(mist>.01&&surface>0){
   const fog=ctx.createLinearGradient(0,surface-68*scale,0,surface);
   fog.addColorStop(0,'#c9d5ca00');fog.addColorStop(1,'#c9d5ca77');ctx.save();ctx.globalAlpha*=mist;
-  ctx.fillStyle=fog;ctx.fillRect(0,surface-68*scale,W,68*scale);ctx.restore();
+  ctx.fillStyle=fog;ctx.fillRect(0,surface-68*scale,W,68*scale+10);ctx.restore();
  }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }

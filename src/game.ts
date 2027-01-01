@@ -422,6 +422,11 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
   }else{recordLeaderboardScore(score,new Date(),this.distance);save.bestScore=Math.max(save.bestScore,score);save.bestDistance=Math.max(save.bestDistance,Math.floor(this.distance))}
   logRun({startedAt:this.runStartedAt,endedAt:Date.now(),pressure:this.pressure,upgrade:this.build.rank,collectedGems,surfaceGems:this.surfaceGems,caveGems:this.caveGems,level:this.mode==='adventure'?this.level:0,world:this.world,fish:this.char.id,win,cause:win?'finish':this.deathCause||reason,progress:this.mode==='adventure'?this.progress:this.distance,seconds:this.time,frames:this.frameCount,slowFrames:this.slowFrames,meanFrameMs:this.frameCount?this.frameSeconds/this.frameCount*1000:0});this.gems+=bonusGems;save.gems+=this.gems;save.tutorial=true;persist();if(win)effect('win');else if(!this.dying)effect('hit');
   const unlockedLevels=this.mode==='adventure'?levels.filter((l,i)=>!playableBefore[i]&&canPlayLevel(save.stars,l.id)).map(l=>l.id):[];
+  // In the open beta every node is playable. Celebrate the first clear once,
+  // even when it does not change the next node's access permission.
+  const nextLevel=this.level+1;
+  if(this.mode==='adventure'&&win&&previousMask===0&&nextLevel<=levels.length&&
+     !save.stars[nextLevel-1]&&canPlayLevel(save.stars,nextLevel)&&!unlockedLevels.includes(nextLevel))unlockedLevels.push(nextLevel);
   this.onEnd({newGoals:(save.levelGoals[this.level-1]||0)&~previousMask,unlockedLevels,win,reason,score,distance:Math.floor(this.distance),gems:this.gems,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});
  }
 
