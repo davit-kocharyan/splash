@@ -302,7 +302,7 @@ export class Game{
   }
  }
  skipTutorial(){
-  if(!this.tutorialActive)return;this.tutorial!.skip();this.finishTutorial(false);
+  if(!this.tutorialActive||this.dying)return;this.tutorial!.skip();this.finishTutorial(false);
  }
  finishTutorial(celebrate=true){
   for(const e of this.entities)if(e.practice)e.practice=false;this.practiceMine=undefined;this.nextChunk=this.x+Math.max(750,worldViewport(W,H).right+240);this.nextPassage=Math.max(this.nextPassage,this.x+1800);
@@ -395,7 +395,12 @@ const collect=e.type==='gem'||e.type==='hidden'||e.type==='treasure';if(collect)
 if(e.type.startsWith('power:')){if(d<e.r+22&&pickupLineClear({x:this.x,y:this.y},e,this.passages,x=>this.floorAt(x))){const id=e.type.split(':')[1];this.active[id]=powerups.find(p=>p.id===id)!.duration;e.active=false;this.banner=powerups.find(p=>p.id===id)!.name;this.bannerTime=2;this.burst(e.x,e.y,'#f7e7a9',18);effect('power')}continue}
 if(e.practice&&e.type==='mine'){
  const collision=d<e.r+build.radius;
- if(collision){e.active=false;this.practiceMine=undefined;this.tutorial?.miss();this.tutorialSpawnAt=this.time+1;this.faceImpact=.5;this.burst(e.x,e.y,'#b6f6ff',15);effect('hit')}
+ if(collision){
+  if(this.time<this.reviveProtectedUntil)continue;
+  this.practiceMine=undefined;this.tutorialSpawnAt=this.time+1;
+  if(this.tutorial?.miss()){this.crash('Hit the practice mine',e);return}
+  e.active=false;this.faceImpact=.5;this.burst(e.x,e.y,'#b6f6ff',15);effect('hit');this.onHUD();
+ }
  else if(dx< -e.r-35&&!e.near){e.near=true;this.tutorial?.dodge()}
  continue;
 }

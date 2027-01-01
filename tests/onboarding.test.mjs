@@ -12,4 +12,11 @@ test('lessons require actual actions, collected gems and a successful dodge',()=
 });
 test('skipping is per run and a new lesson starts fresh',()=>{const first=new Onboarding();first.skip();assert.equal(first.active,false);const again=new Onboarding();assert.equal(again.stage,0);assert.equal(again.active,true)});
 
-test('repeated practice collisions never count as a successful dodge',()=>{const lesson=new Onboarding();lesson.stage=4;for(let i=0;i<8;i++){lesson.miss();lesson.update(frame({y:8,vy:0}));assert.equal(lesson.active,true);assert.equal(lesson.stage,4)}assert.equal(lesson.misses,8);lesson.skip();assert.equal(lesson.active,false)});
+test('two practice hits are forgiven, the third is fatal, and retry restores all chances',()=>{
+ const lesson=new Onboarding();lesson.stage=4;
+ assert.equal(lesson.miss(),false);assert.equal(lesson.mineHitsLeft,2);
+ assert.equal(lesson.miss(),false);assert.equal(lesson.mineHitsLeft,1);
+ assert.equal(lesson.miss(),true);assert.equal(lesson.mineHitsLeft,0);
+ assert.equal(lesson.avoided,false);assert.equal(lesson.retry,0);
+ assert.equal(new Onboarding().mineHitsLeft,3);
+});
