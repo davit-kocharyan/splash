@@ -1,6 +1,7 @@
 import {worldFamilies} from './campaign';
 export type EncounterSlot={at:number;depth:number;type:string;phase:number};
-export function designedEncounter(world:number,index:number){
+export function encounterLength(speed:number,slots:number){return Math.max(1100,speed*6.5*(slots/4))}
+export function designedEncounter(world:number,index:number,count=4){
  const patterns=[
   {name:'Reef slalom',types:['mine','jelly','mine','puffer'],lanes:[.25,.72,.28,.68]},
   {name:'Anchor alley',types:['anchor','net','anchor','hook'],lanes:[.4,.72,.35,.6]},
@@ -11,7 +12,10 @@ export function designedEncounter(world:number,index:number){
  ];const p=patterns[world],variant=(index+world)%3;
  const extras=[['boat','mine','jelly','submarine'],['boat','net','mine','anchor'],['boat','jelly','kelp','submarine'],['ice','mine','shark','ice'],['boat','mine','vent','shark'],['boat','gate','submarine','mine']];
  const types=variant===0?p.types:variant===1?[p.types[0],extras[world][0],p.types[2],extras[world][3]]:extras[world];
- return {name:p.name,slots:types.map((type,i)=>({at:.12+i*.22,depth:p.lanes[(i+index%4)%4],type:world===1&&type==='net'&&index%2===1?'submarine':type,phase:i*1.45+index*.63}))};
+ return {name:p.name,slots:Array.from({length:count},(_,i)=>{
+  const type=i<types.length?types[i]:extras[world][(i+index)%4];
+  return {at:.12+i*.66/(count-1),depth:p.lanes[(i+index)%4],type:world===1&&type==='net'&&index%2===1?'submarine':type,phase:i*1.45+index*.63};
+ })};
 }
 export function hazardCycle(type:string,time:number,phase:number){
  const period=type==='gate'?5.2:type==='vent'?5.8:type==='shark'?5.6:4.8,u=((time+phase)%period+period)%period;

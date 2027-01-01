@@ -5,13 +5,13 @@ import {campaignBounty,fishPrices} from './career';
 import {levelGoalMask,goalStarCount} from './level-goals';
 export type Character = { id:string; name:string; subtitle:string; color:string; accent:string; cost:number; stats:number[]; ability:string };
 export const characters:Character[] = [
-{id:'clown',name:'Cleo',subtitle:'The Clownfish',color:'#ff9849',accent:'#fff4d5',cost:0,stats:[3,3,3,3,3],ability:'A little courage goes a long way. Balanced, buoyant, and ready for anything.'},
-{id:'flying',name:'Skye',subtitle:'The Flying Fish',color:'#8edce8',accent:'#d7ffff',cost:180,stats:[3,4,5,5,2],ability:'Spread your fins. Higher leaps and longer, gentler glides.'},
-{id:'puffer',name:'Pip',subtitle:'The Pufferfish',color:'#e5c469',accent:'#fff4b1',cost:360,stats:[2,2,3,4,3],ability:'Starts with a bubble shield that regenerates after a hit. A calmer pace helps with precise cave routes.'},
-{id:'sword',name:'Finn',subtitle:'The Swordfish',color:'#6bafd7',accent:'#c1e9fa',cost:650,stats:[5,4,4,2,2],ability:'Quick steering for winding caves. Reef Cutter automatically breaks a nearby mine, net, hook, or anchor when charged.'},
-{id:'angler',name:'Lumi',subtitle:'The Anglerfish',color:'#ae88d7',accent:'#e3c6ff',cost:1000,stats:[2,3,3,4,5],ability:'A bright lantern reveals rare cave gems. A much wider magnet makes deep bonus routes easier to collect.'},
-{id:'eel',name:'Ziggy',subtitle:'The Electric Eel',color:'#a2dc7d',accent:'#eeffc2',cost:1500,stats:[4,4,3,3,5],ability:'Shockwave automatically clears nearby underwater hazards when charged. Strong steering and a wide magnet help in crowded water.'},
-{id:'dolphin',name:'Luna',subtitle:'The Dolphin',color:'#85b7cb',accent:'#d2e8ec',cost:2300,stats:[4,5,5,4,3],ability:'Exceptional steering and double aerial trick points. Ocean Grace rescues a collision, then recharges during the run.'}
+{id:'clown',name:'Cleo',subtitle:'The Clownfish',color:'#ff9849',accent:'#fff4d5',cost:fishPrices.clown,stats:[3,3,3,3,3],ability:'A little courage goes a long way. Balanced, buoyant, and ready for anything.'},
+{id:'flying',name:'Skye',subtitle:'The Flying Fish',color:'#8edce8',accent:'#d7ffff',cost:fishPrices.flying,stats:[3,4,5,5,2],ability:'Spread your fins. Higher leaps and longer, gentler glides.'},
+{id:'puffer',name:'Pip',subtitle:'The Pufferfish',color:'#e5c469',accent:'#fff4b1',cost:fishPrices.puffer,stats:[2,2,3,4,3],ability:'Starts with a bubble shield that regenerates after a hit. A calmer pace helps with precise cave routes.'},
+{id:'sword',name:'Finn',subtitle:'The Swordfish',color:'#6bafd7',accent:'#c1e9fa',cost:fishPrices.sword,stats:[5,4,4,2,2],ability:'Quick steering for winding caves. Reef Cutter automatically breaks a nearby mine, net, hook, or anchor when charged.'},
+{id:'angler',name:'Lumi',subtitle:'The Anglerfish',color:'#ae88d7',accent:'#e3c6ff',cost:fishPrices.angler,stats:[2,3,3,4,5],ability:'A bright lantern reveals rare cave gems. A much wider magnet makes deep bonus routes easier to collect.'},
+{id:'eel',name:'Ziggy',subtitle:'The Electric Eel',color:'#a2dc7d',accent:'#eeffc2',cost:fishPrices.eel,stats:[4,4,3,3,5],ability:'Shockwave automatically clears nearby underwater hazards when charged. Strong steering and a wide magnet help in crowded water.'},
+{id:'dolphin',name:'Luna',subtitle:'The Dolphin',color:'#85b7cb',accent:'#d2e8ec',cost:fishPrices.dolphin,stats:[4,5,5,4,3],ability:'Exceptional steering and double aerial trick points. Ocean Grace rescues a collision, then recharges during the run.'}
 ];
 export const worlds=chapters;
 const coralNames=['First light','Find your flow','A leap of faith','Jelly dance','Under the arch','The deep blue','Current affairs','Above & beyond','Reef runner','Paradise found'];

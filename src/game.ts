@@ -28,7 +28,7 @@ import {fishBuild} from './fish-builds';
 import {campaignBounty,canPlayLevel} from './career';
 import {prepareWorldScenery} from './scenery';
 import {chapters,chapterForLevel,worldFamilies} from './campaign';
-import {designedEncounter,hazardCycle,routePlan,finaleName} from './encounters';
+import {designedEncounter,encounterLength,hazardCycle,routePlan,finaleName} from './encounters';
 import {drawWorldScenery,drawBiomeHazard} from './world-art';
 import {logRun,retryPressure} from './playtest';
 import {isPickup,isHazard,pickupGeometryClear,hazardSpace,spaceContains,planPickupTrail,pickupLineClear} from './pickup-placement';
@@ -191,7 +191,10 @@ export class Game{
   if(!hasBoat&&(d.airChance===undefined?(d.hazards>=3||(d.tier>=2&&sequence%3===0)):variation(sequence,this.terrainSeed,234)<d.airChance))this.spawn(sequence%2?'bird':'boat',x,sequence%2?-85:-3,25);
  }
  addSetpiece(x:number,index:number,finale=false){
-  const d=this.mode==='adventure'?adventureDifficulty(this.level,this.progress):this.difficulty,plan=designedEncounter(this.world,index),length=Math.max(1100,175*d.speed*(finale?9:6.5));
+  const course=this.mode==='adventure'?adventureDifficulty(this.level,this.progress):undefined;
+  const slotsPerEncounter=course?.encounterSlots??4,plan=designedEncounter(this.world,index,slotsPerEncounter);
+  const d=course??this.difficulty,speed=175*d.speed;
+  const length=finale?Math.min(this.finishX-x,speed*9):encounterLength(speed,slotsPerEncounter);
   const slots=plan.slots.map((slot,i)=>this.mode==='adventure'&&this.world>0&&i%2===0?{...slot,type:signatureType[this.world]}:slot);
   for(const slot of slots){const wx=x+slot.at*length,floor=this.floorAt(wx),y=slot.type==='boat'?-3:slot.type==='ice'?12:slot.type==='vent'?floor-28:slot.type==='kelp'?floor-155:slot.type==='gate'?Math.min(370,floor-150):100+slot.depth*Math.min(550,floor-180);const hazard=this.spawn(slot.type,wx,y,slot.type==='ice'?42:slot.type==='vent'?28:25);hazard.phase=slot.phase;hazard.motionSpeed=1+d.tier*.06}
   const group=++this.groupId,count=14;for(let i=0;i<count;i++){const wx=x+80+i*(length-160)/(count-1),floor=this.floorAt(wx),y=this.world===3?Math.min(380,floor-140):this.world===4?140:200+Math.sin(i/(count-1)*Math.PI*2)*95;this.spawn('gem',wx,y,9,i%4===0?5:1,group)}this.groups.set(group,count);
@@ -253,12 +256,12 @@ export class Game{
   while(this.nextChunk<this.x+worldViewport(W,H).generateAhead){
    const x=this.nextChunk,progress=Math.min(1,x/levelLength),d=adventureDifficulty(this.level,progress);if(x>=levelLength-230){this.nextChunk=Infinity;break}
    if(finaleSpan&&x>=levelLength-finaleSpan){this.addFinale(x);this.nextChunk=Infinity;break}
-   if(x>=this.scriptAt&&x+2600<levelLength-finaleSpan){const length=this.addSetpiece(x,this.openSections++);this.nextChunk=x+length;this.nextPassage=Math.max(this.nextPassage,this.nextChunk+350);this.scriptAt=this.nextChunk+3400;continue}
+   if(x>=this.scriptAt&&x+Math.max(2600,encounterLength(175*d.speed,d.encounterSlots)+230)<levelLength-finaleSpan){const length=this.addSetpiece(x,this.openSections++);this.nextChunk=x+length;this.nextPassage=Math.max(this.nextPassage,this.nextChunk+350);this.scriptAt=this.nextChunk+3400;continue}
    if(x>=this.routeAt&&x+1100<levelLength-finaleSpan){this.addSpecialistRoute(x,Math.floor(x/3000)+this.world);this.routeAt=x+4300}
    if(d.caves&&x>=this.nextPassage&&x+(850+d.tier*255)*1.16*d.caveLength+400<levelLength-finaleSpan){const p=this.addPassage(x,d.tier);this.nextChunk=p.start+p.length+380;this.nextPassage=this.nextChunk+d.caveInterval;continue}
    const length=Math.min(d.spacing*d.columns,levelLength-x-90,d.caves&&this.nextPassage>x?this.nextPassage-x:d.spacing*d.columns,Math.max(240,levelLength-finaleSpan-x));this.nextChunk+=length;if(length<230)continue;
    const section=++this.openSections,group=++this.groupId,count=Math.max(7,Math.ceil(length/95)),base=100+this.rand()*Math.min(370,this.floorAt(x+length*.5)-240),profile=courseSection(this.level,section),air=(section+([3,8].includes(this.level)?2:0))%4===0,deep=section%5===0;
-   for(let i=0;i<count;i++){const gx=x+90+i*(length-180)/(count-1);let gy=base+Math.sin(i/(count-1)*Math.PI*profile.curve)*(65+this.level*2);if(air)gy=22-Math.sin(i/(count-1)*Math.PI)*150;if(deep&&!air)gy=220+i/(count-1)*Math.min(520,this.floorAt(gx)-280);this.spawn('gem',gx,gy,10,deep&&i>4?10:group%3===0&&i%3===0?5:1,group)}this.groups.set(group,count);
+   for(let i=0;i<count;i++){const gx=x+90+i*(length-180)/(count-1);let gy=base+Math.sin(i/(count-1)*Math.PI*profile.curve)*(65+this.level*2);if(air)gy=22-Math.sin(i/(count-1)*Math.PI)*150;if(deep&&!air)gy=220+i/(count-1)*Math.min(520,this.floorAt(gx)-280);this.spawn('gem',gx,gy,10,deep&&i===count-1?10:(deep&&i>4||group%3===0)&&i%3===0?5:1,group)}this.groups.set(group,count);
    if(x>d.reaction&&!(air&&this.level===8)){
     const columns=Math.max(1,Math.round(length/d.spacing));
     for(let col=0;col<columns;col++){
