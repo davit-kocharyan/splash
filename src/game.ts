@@ -32,7 +32,7 @@ import {designedEncounter,hazardCycle,routePlan,finaleName} from './encounters';
 import {drawWorldScenery,drawBiomeHazard} from './world-art';
 import {logRun,retryPressure} from './playtest';
 import {isPickup,isHazard,hazardSpace,spaceContains,planPickupTrail,pickupLineClear} from './pickup-placement';
-import {hazardCue,rewardCue,incomingSharkCue} from './object-cues';
+import {hazardCue,rewardCue,sharkChargeHint} from './object-cues';
 import {sharkBehavior,sharkSteering,sharkLaneOffset,sharkPitch} from './shark-behavior';
 import {recordLeaderboardScore} from './leaderboard';
 import {recordLevelGoals} from './level-goals';
@@ -449,8 +449,6 @@ if(this.tutorialActive&&this.tutorial!.misses>=2&&this.practiceMine?.active){
 }
 for(const ripple of this.ripples)if(ripple.active)waterSplash(ctx,toX(ripple.x),toY(0),s,ripple.age,ripple.strength,ripple.angle,ripple.entry);
 for(const e of this.entities){
- if(e.active&&e.boss&&e.warning&&this.x>=e.baseX-60){const y=toY(e.targetY);ctx.save();ctx.globalAlpha=.35+Math.sin(t*10)*.12;ctx.strokeStyle='#ffb89e';ctx.fillStyle='#ffe4c8';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(px+58*s,y);ctx.stroke();ctx.setLineDash([]);ctx.font='800 11px sans-serif';ctx.fillText('DODGE',Math.max(12,px-38),y-16);ctx.restore()}
- if(e.active&&!e.boss&&e.type==='shark'&&e.warning&&toX(e.x)>W-45)incomingSharkCue(ctx,W-28,Math.max(145,Math.min(H-78,toY(e.targetY))),s);
  if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x),y=toY(e.y);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;
  if(e.type==='gem'||e.type==='hidden'){
   if(e.type==='hidden'&&this.char.id!=='angler')continue;
@@ -468,13 +466,12 @@ for(const e of this.entities){
    ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx+boat.r*.4*s,by-boat.r*.32*s);ctx.quadraticCurveTo(bx+boat.r*1.1*s,by-boat.r*1.7*s,bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.strokeStyle='#183f48';ctx.lineWidth=4*s;ctx.stroke();ctx.strokeStyle='#d9b773';ctx.lineWidth=1.7*s;ctx.stroke();
    ctx.beginPath();ctx.moveTo(bx+boat.r*1.7*s,by-boat.r*1.8*s);ctx.quadraticCurveTo(x+8*s,(by-boat.r*1.8*s+y-e.r*s)/2,x,y-e.r*s);ctx.strokeStyle='#e2f1ddaa';ctx.lineWidth=1.1*s;ctx.stroke();ctx.restore();
   }
-  if(e.type==='shark'&&!e.boss&&e.warning){ctx.save();ctx.strokeStyle='#ffb59a66';ctx.lineWidth=1.3*s;ctx.setLineDash([4*s,7*s]);const laneY=toY(e.targetY),left=Math.max(px+35*s,x-170*s);ctx.beginPath();ctx.moveTo(left,laneY);ctx.lineTo(x-e.r*s,laneY);ctx.stroke();ctx.restore()}
   if(e.type==='vent'&&e.warning)for(let i=0;i<3;i++){const u=(t*.9+i/3)%1;bubble(ctx,x+(i-1)*(1-u)*26*s,y-(40-u*25)*s,2*s,.65)}
-  if(e.warning){ctx.save();ctx.strokeStyle=e.boss?'#ffb1a4cc':'#ff9985bb';ctx.lineWidth=2*s;ctx.setLineDash([4*s,5*s]);ctx.beginPath();ctx.arc(x,y,(e.r+12)*s,0,Math.PI*2);ctx.stroke();ctx.restore()}
+  if(e.warning&&e.type!=='shark'){ctx.save();ctx.strokeStyle=e.boss?'#ffb1a4cc':'#ff9985bb';ctx.lineWidth=2*s;ctx.setLineDash([4*s,5*s]);ctx.beginPath();ctx.arc(x,y,(e.r+12)*s,0,Math.PI*2);ctx.stroke();ctx.restore()}
   if(e.type==='rock'){ctx.save();const left=x-e.r*1.3*s,right=x+e.r*1.3*s;ctx.beginPath();ctx.moveTo(left,y-e.r*3*s);ctx.lineTo(right,y-e.r*3*s);for(let gx=right;gx>=left-6*s;gx-=6*s){const wx=this.x+(gx-px)/s;ctx.lineTo(gx,toY(this.floorAt(wx))+12*s)}ctx.closePath();ctx.clip()}
   if(!drawBiomeHazard(ctx,e.type,x,y,e.r*s,this.time,e.phase,e.firing,e.pulse))obstacle(e.type,x,y,e.r*s*(e.type==='puffer'?1+Math.sin(t*2+e.phase)*.025:1),t,toY(0)+(e.type==='boat'?surfaceWave(x,t,this.terrainSeed):0),e.phase,e.variant,e.groundAngle,e.swimAngle,e.swimPhase+e.phase,e.boss);
   if(e.type==='rock')ctx.restore();
-  hazardCue(ctx,e.type,x,y,e.r*s,s,e.warning||e.firing);
+  if(e.type!=='shark'||!e.warning)hazardCue(ctx,e.type,x,y,e.r*s,s,e.warning||e.firing);
  }
 }
 for(const p of this.particles){if(!p.active)continue;ctx.globalAlpha=Math.min(1,p.life*1.5);const x=toX(p.x),y=toY(p.y);if(['#a7e9dc','#d8fff3','#6fccc5'].includes(p.color))bubble(ctx,x,y,p.r*s,.65);else{ellipse(x,y,p.r*s,p.r*s,p.color);if(p.life>.55)strokeLine(x-p.r*s,y,x+p.r*s,y,'#fff8e090',.8*s)}}ctx.globalAlpha=1;
@@ -483,6 +480,16 @@ if(this.mode==='adventure'&&this.finishX-this.x<W/s+200){
 }
 
 const fx=px+(this.entering?-80*Math.exp(-this.entranceAge*4)*s:0),fy=toY(this.y);if(this.char.id==='angler'){const glow=ctx.createRadialGradient(fx,fy,10*s,fx,fy,165*s);glow.addColorStop(0,'#e9ffe928');glow.addColorStop(1,'#e9ffe900');ctx.fillStyle=glow;ctx.fillRect(fx-165*s,fy-165*s,330*s,330*s)}if(this.active.shield||this.shield||this.active.ghost||this.active.turbo){bubble(ctx,fx,fy,42*s,.55);ctx.beginPath();ctx.arc(fx,fy,42*s,0,Math.PI*2);ctx.strokeStyle=this.active.ghost?'#e1bdff':'#b6edff';ctx.lineWidth=2;ctx.fillStyle='#b6edff12';ctx.fill();ctx.stroke()}if(this.frenzy>0){ctx.shadowBlur=25;ctx.shadowColor='#ffd488'}if(!this.dying||this.deathTime<.16){const fade=this.dying?Math.max(0,1-this.deathTime/.16):1;fish(fx,fy,56*s*(this.dying?1+this.deathTime*1.5:1),this.rotation,t,this.char,fade,{effort:this.hold||this.entering?1:.4,speed:this.forwardSpeed/175,impact:this.faceImpact,focus:this.faceFocus,air:this.y<0,tailPhase:this.finPhase})}ctx.shadowBlur=0;ctx.restore();
+if(this.running&&!this.dying){
+ const shark=this.entities.find(e=>e.active&&e.type==='shark'&&(e.warning||e.firing)&&(e.boss?this.x>=e.baseX-60:e.x>=this.x-e.r));
+ if(shark){
+  const duration=shark.boss?sharkBehavior.bossWarning:sharkBehavior.warning[shark.variant];
+  const age=shark.boss?shark.motionAge%sharkBehavior.bossPeriod:shark.motionAge;
+  const windup=shark.warning?Math.min(1,age/duration):1;
+  const release=shark.warning?0:shark.boss?age-duration:age;
+  sharkChargeHint(ctx,W,H,px,toX(shark.x),toY(shark.y),toY(shark.targetY),shark.r*s,s,shark.boss,windup,release);
+ }
+}
 for(const fx of this.abilityBursts)abilityBurst(ctx,toX(fx.x),toY(fx.y),s,fx.kind,fx.age);
 for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)-44));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age)}
 if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),toY(p.y),s,this.deathTime,i*.7)}
