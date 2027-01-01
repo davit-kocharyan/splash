@@ -21,49 +21,31 @@ export function rewardCue(c:CanvasRenderingContext2D,x:number,y:number,r:number,
  c.restore();
 }
 
-/** Keep the warning on the locked attack depth as the shark swims into view. */
-export function sharkChargeHint(c:CanvasRenderingContext2D,viewWidth:number,viewHeight:number,playerX:number,
- sharkX:number,sharkY:number,laneY:number,radius:number,zoom:number,fromLeft:boolean,windup:number,release:number){
- const opacity=(.55+.45*smoothstep(windup/.12))*(1-smoothstep(release/.24));
- if(opacity<=0||laneY<0||laneY>viewHeight)return;
- const ui=clamp(zoom,.85,1.08),direction=fromLeft?1:-1;
- const nose=sharkX+direction*radius*1.3;
- const start=clamp(nose,8,viewWidth-8);
- const end=clamp(playerX+direction*26*ui,8,viewWidth-8);
- c.save();c.globalAlpha*=opacity;c.lineJoin='round';c.lineCap='round';
- if(direction*(end-start)>12){
-  const band=c.createLinearGradient(start,0,end,0);
-  band.addColorStop(0,'#ff946f50');band.addColorStop(.55,'#ffae782e');band.addColorStop(1,'#ffb28400');
-  const half=clamp(radius*.38,6,16);
-  c.fillStyle=band;c.beginPath();c.moveTo(start,laneY-half);c.lineTo(end,laneY-2);
-  c.lineTo(end,laneY+2);c.lineTo(start,laneY+half);c.closePath();c.fill();
-  // The arrowheads move toward the player during the windup.
-  const travel=windup*10*ui;
-  for(let i=0;i<2;i++){
-   const x=start+direction*((10+i*16)*ui+travel);
-   if(direction*(end-x)<8*ui)break;
-   c.beginPath();c.moveTo(x-direction*4*ui,laneY-4*ui);c.lineTo(x,laneY);c.lineTo(x-direction*4*ui,laneY+4*ui);
-   c.strokeStyle=i?'#ffe3b578':'#ffe3b5c9';c.lineWidth=1.8*ui;c.stroke();
-  }
- }
- // A compact enamel danger badge stays clear of the shark and the swim lane.
- c.font="700 13px 'DM Sans',sans-serif";
- const label='Change depth',width=Math.ceil(c.measureText(label).width)+43,height=31;
- const center=clamp(sharkX,width*ui/2+8,viewWidth-width*ui/2-8);
- const top=clamp(Math.min(laneY-13*ui,sharkY-radius*.7)-height*ui-4,8,viewHeight-height*ui-8);
- c.translate(center-width*ui/2,top);c.scale(ui,ui);
- c.fillStyle='#092d4260';c.beginPath();c.roundRect(0,2,width,height,15);c.fill();
- const enamel=c.createLinearGradient(0,0,0,height);enamel.addColorStop(0,'#224d60');enamel.addColorStop(1,'#102e43');
- c.fillStyle=enamel;c.strokeStyle='#f2aa88';c.lineWidth=1.35;
- c.beginPath();c.roundRect(0,0,width,height,15);c.fill();c.stroke();
- const disc=c.createLinearGradient(0,4,0,27);disc.addColorStop(0,'#ffa685');disc.addColorStop(1,'#d66555');
- c.fillStyle=disc;c.beginPath();c.arc(16,15.5,11.7,0,Math.PI*2);c.fill();
- c.save();c.translate(16,15.5);c.scale(fromLeft?-1:1,1);
- c.fillStyle='#183b4b';c.beginPath();c.moveTo(-8,3);
- c.bezierCurveTo(-4,1,-3,-6,4,-8);c.quadraticCurveTo(2,-1,7,3);
- c.quadraticCurveTo(3,5,0,3);c.quadraticCurveTo(-4,5,-8,3);c.fill();
- c.beginPath();c.moveTo(-7,6);c.quadraticCurveTo(-4,7,-1,5.5);c.quadraticCurveTo(3,7,7,5.5);
- c.strokeStyle='#fff1cb';c.lineWidth=1.4;c.stroke();c.restore();
- c.fillStyle='#fff1d9';c.textAlign='left';c.textBaseline='middle';c.fillText(label,33,height/2+.5);
+/** The bubble's tail points at the dorsal fin, including during edge entry. */
+export function sharkChargeHint(c:CanvasRenderingContext2D,width:number,height:number,
+ sharkX:number,sharkY:number,radius:number,zoom:number,fromLeft:boolean,windup:number,release:number){
+ const fade=1-smoothstep(release/.3);
+ if(fade<=0)return;
+ const ui=clamp(zoom,.86,1.1),enter=clamp(windup/.15,0,1);
+ const size=ui*(.87+.13*smoothstep(enter)+.09*Math.sin(enter*Math.PI));
+ const finX=sharkX+(fromLeft?1:-1)*radius*.16,finY=sharkY-radius*.66;
+ const aimX=clamp(finX,4,width-4),aimY=clamp(finY,5,height-5);
+ const rx=41,ry=18;
+ const x=clamp(finX+(fromLeft?-1:1)*14*ui,rx*size+12,width-rx*size-12);
+ const y=clamp(aimY-(ry+12)*ui,ry*size+12,height-ry*size-12);
+ c.save();c.translate(x,y);c.scale(size,size);
+ c.globalAlpha*=fade*(.64+.36*enter);c.lineJoin='round';c.lineCap='round';
+ const tipX=(aimX-x)/size,tipY=(aimY-y)/size;
+ const angle=Math.atan2(tipY/ry,tipX/rx);
+ const edgeX=rx*Math.cos(angle),edgeY=ry*Math.sin(angle);
+ // Cap the pointer at the edge of the viewport and keep its root part of the same outline.
+ const dx=tipX-edgeX,dy=tipY-edgeY,reach=Math.min(1,19/Math.max(1,Math.hypot(dx,dy)));
+ c.beginPath();c.ellipse(0,0,rx,ry,0,angle+.22,angle+Math.PI*2-.22);
+ c.lineTo(edgeX+dx*reach,edgeY+dy*reach);c.closePath();
+ const shell=c.createLinearGradient(0,-ry,0,ry);
+ shell.addColorStop(0,'#fff6cf');shell.addColorStop(.56,'#ffdfad');shell.addColorStop(1,'#ffb19b');
+ c.fillStyle=shell;c.strokeStyle='#183b51';c.lineWidth=2.6;c.fill();c.stroke();
+ c.save();c.rotate(-.055);c.font="700 22px 'Fredoka',sans-serif";c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#963f38';c.fillText('Shark!',0,.6);c.restore();
  c.restore();
 }

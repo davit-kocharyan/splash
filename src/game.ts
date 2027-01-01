@@ -487,11 +487,11 @@ if(this.running&&!this.dying){
   const age=shark.boss?shark.motionAge%sharkBehavior.bossPeriod:shark.motionAge;
   const windup=shark.warning?Math.min(1,age/duration):1;
   const release=shark.warning?0:shark.boss?age-duration:age;
-  sharkChargeHint(ctx,W,H,px,toX(shark.x),toY(shark.y),toY(shark.targetY),shark.r*s,s,shark.boss,windup,release);
+  sharkChargeHint(ctx,W,H,toX(shark.x),toY(shark.y),shark.r*s,s,shark.boss,windup,release);
  }
 }
 for(const fx of this.abilityBursts)abilityBurst(ctx,toX(fx.x),toY(fx.y),s,fx.kind,fx.age);
-for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)-44));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age)}
+for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)-44));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age,save.distanceUnit)}
 if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),toY(p.y),s,this.deathTime,i*.7)}
 if(this.bannerTime>0&&!this.scorePopups.some(p=>p.active)&&!this.entities.some(e=>e.active&&e.warning&&e.x>this.x&&e.x-this.x<this.forwardSpeed)){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Outfit',sans-serif`;ctx.strokeStyle='#10364e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.fillStyle=this.frenzy>0?'#eca83a':'#e9b452';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.strokeText(this.banner,W*.5,H*.25);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
 

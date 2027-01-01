@@ -1,3 +1,4 @@
+import type {DistanceUnit} from './distance-units';
 import {adventureDuration,adventureGemGoal} from './progression';
 import {chapters,campaignSize,newLevelNames,chapterForLevel,localLevel,isFinale} from './campaign';
 import {campaignBounty,fishPrices} from './career';
@@ -18,12 +19,13 @@ import {adventureGoal} from './adventure-goals';
 export const levels=Array.from({length:campaignSize},(_,i)=>{const id=i+1,world=chapterForLevel(id),local=localLevel(id),j=world?local-1:i,goal=adventureGoal(world,local);return {id,world,local,finale:isFinale(id),name:world?newLevelNames[world-1][j]:coralNames[j],duration:adventureDuration(id),gemGoal:adventureGemGoal(id),...goal,seed:9173+i*391}});
 export const physics={speed:175,dive:440,rise:370,gravity:430,jump:440};
 export const powerups=[{id:'magnet',name:'Attract Gems',short:'M',color:'#edb0e4',duration:8},{id:'shield',name:'1-Hit Shield',short:'S',color:'#a0e8ff',duration:60},{id:'gold',name:'2x Gems',short:'2×',color:'#ffda75',duration:10},{id:'leap',name:'Higher Jumps',short:'↑',color:'#b6efb4',duration:8},{id:'slow',name:'Slower Speed',short:'◷',color:'#a5beff',duration:6},{id:'ghost',name:'Invincibility',short:'G',color:'#e2dcff',duration:5},{id:'turbo',name:'Fast + Invincible',short:'»',color:'#ffbb86',duration:5}];
-export type Save={volume:{music:number;sfx:number};namePromptSeen?:boolean;playerName:string;gems:number;unlocked:string[];upgrades:Record<string,number>;selected:string;stars:number[];levelGoals:number[];bestScore:number;bestDistance:number;tutorial:boolean;settings:{music:boolean;sfx:boolean;vibration:boolean;adaptive:boolean};rewardedStars:number[];masteryClaimed:boolean;progressionVersion:number};
-const fresh=():Save=>({volume:{music:100,sfx:100},playerName:'',gems:0,unlocked:['clown'],upgrades:{},selected:'clown',stars:Array(campaignSize).fill(0),levelGoals:Array(campaignSize).fill(0),bestScore:0,bestDistance:0,tutorial:false,settings:{music:true,sfx:true,vibration:true,adaptive:true},rewardedStars:Array(campaignSize).fill(0),masteryClaimed:false,progressionVersion:3});
+export type Save={distanceUnit:DistanceUnit;volume:{music:number;sfx:number};namePromptSeen?:boolean;playerName:string;gems:number;unlocked:string[];upgrades:Record<string,number>;selected:string;stars:number[];levelGoals:number[];bestScore:number;bestDistance:number;tutorial:boolean;settings:{music:boolean;sfx:boolean;vibration:boolean;adaptive:boolean};rewardedStars:number[];masteryClaimed:boolean;progressionVersion:number};
+const fresh=():Save=>({distanceUnit:'m',volume:{music:100,sfx:100},playerName:'',gems:0,unlocked:['clown'],upgrades:{},selected:'clown',stars:Array(campaignSize).fill(0),levelGoals:Array(campaignSize).fill(0),bestScore:0,bestDistance:0,tutorial:false,settings:{music:true,sfx:true,vibration:true,adaptive:true},rewardedStars:Array(campaignSize).fill(0),masteryClaimed:false,progressionVersion:3});
 export function load():Save{try{
  const raw=JSON.parse(localStorage.getItem('deep-leap-v1')||'null');
  if(raw&&Array.isArray(raw.stars)&&Array.isArray(raw.unlocked)){
   const result:Save={...fresh(),...raw,settings:{...fresh().settings,...raw.settings}};
+  result.distanceUnit=raw.distanceUnit==='ft'?'ft':'m';
   result.volume={music:100,sfx:100};for(const key of ['music','sfx'] as const){const value=raw.volume?.[key];if(Number.isFinite(value))result.volume[key]=Math.min(100,Math.max(0,value))}
   result.playerName=typeof result.playerName==='string'?Array.from(result.playerName.replace(/[\u0000-\u001f\u007f]/g,'').trim().replace(/\s+/g,' ')).slice(0,18).join(''):'';
   result.stars=Array.from({length:campaignSize},(_,i)=>Math.max(0,Math.min(3,Math.floor(Number(raw.stars[i])||0))));
