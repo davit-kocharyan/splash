@@ -426,7 +426,7 @@ if(e.practice&&e.type==='mine'){
  else if(dx< -e.r-35&&!e.near){e.near=true;this.tutorial?.dodge()}
  continue;
 }
-if(build.ability==='cutter'&&this.time>=this.abilityReadyAt&&d<115&&dx>-25&&['mine','net','hook','anchor','submarine'].includes(e.type)){e.active=false;this.abilityReadyAt=this.time+build.cooldown;this.abilityVisual('cutter',e.x,e.y);this.banner='Reef Cutter';this.bannerTime=1.3;this.burst(e.x,e.y,'#c5efff',20);effect('power');continue}
+if(build.ability==='cutter'&&this.time>=this.abilityReadyAt&&d<115&&dx>-25&&['mine','net','hook','anchor','submarine'].includes(e.type)){e.active=false;this.abilityReadyAt=this.time+build.cooldown;this.abilityVisual('cutter',e.x,e.y);this.banner='Reef Cutter';this.bannerTime=1.3;this.burst(e.x,e.y,'#c5efff',20);continue}
 if(!e.boss&&build.ability==='pulse'&&this.time>=this.abilityReadyAt&&d<175&&dx>-40&&['mine','shark','submarine','jelly','puffer','net','hook','anchor'].includes(e.type)){
  let count=0;for(const target of this.entities)if(target.active&&!target.boss&&['mine','shark','submarine','jelly','puffer','net','hook','anchor'].includes(target.type)&&Math.hypot(target.x-this.x,target.y-this.y)<230&&count<3+Math.floor(up/2)){target.active=false;count++;this.burst(target.x,target.y,'#c8f8ac',14)}
  this.abilityReadyAt=this.time+build.cooldown;this.abilityVisual('pulse');this.banner='Shockwave';this.bannerTime=1.4;effect('power');if(!e.active)continue;

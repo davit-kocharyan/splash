@@ -88,7 +88,16 @@ export function effect(kind:string,strength=1){if(!save.settings.sfx||!ctx||!eff
  if(kind.startsWith('warning:')||kind.startsWith('ability:')){
   if(kind.startsWith('warning:')){if(t-lastWarning<.15)return;lastWarning=t}
   const duration=kind.includes('pulse')?.32:kind.includes('boss')?.4:.19,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(i/data.length*Math.PI)*Math.pow(1-i/data.length,1.5);
-  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type=kind.includes('cutter')?'highpass':'bandpass';filter.frequency.value=kind.includes('boss')?150:kind.includes('shark')?260:kind.includes('gate')?1450:kind.includes('anchor')?1800:kind.includes('vent')?320:kind.includes('pulse')?330:kind.includes('guard')?1200:950;filter.Q.value=kind.includes('pulse')?4:1.3;gain.gain.value=.1;source.connect(filter);filter.connect(gain);gain.connect(effectsGain);source.start();return;
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;
+  if(kind==='ability:cutter'){
+   filter.type='lowpass';filter.Q.value=.55;
+   filter.frequency.setValueAtTime(1400,t);filter.frequency.exponentialRampToValueAtTime(650,t+duration);
+   gain.gain.value=.045;
+  }else{
+   filter.type='bandpass';filter.frequency.value=kind.includes('boss')?150:kind.includes('shark')?260:kind.includes('gate')?1450:kind.includes('anchor')?1800:kind.includes('vent')?320:kind.includes('pulse')?330:kind.includes('guard')?1200:950;
+   filter.Q.value=kind.includes('pulse')?4:1.3;gain.gain.value=.1;
+  }
+  source.connect(filter);filter.connect(gain);gain.connect(effectsGain);source.start(t);return;
  }
  if(kind==='hit'){const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=550;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(effectsGain);noise.start(t);return}
 }
