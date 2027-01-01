@@ -39,6 +39,7 @@
 .result-rewards strong{font-family:'Outfit';font-size:20px;color:#e9fcf4;font-weight:600}.result-rewards small{font-size:12px;color:#9fced5}
 .result-goals{display:flex;flex-direction:column;gap:12px;list-style:none;padding:0;margin:0 0 15px}.result-goals li{display:flex;gap:9px;align-items:flex-start;color:#92bfc9;font-size:13px;line-height:1.4}.result-goals li.complete{color:#c5efce}.result-goals svg{flex-shrink:0;margin-top:1px}
 .result-panel .popup-actions{margin-top:20px}
+.result-loss .popup-actions>[data-action="revive"]~[data-action="retry"]{margin-block-start:8px}
 .endless-start-panel .panel-head{margin-bottom:18px}.endless-best{padding:10px 0 24px;text-align:center}
 .endless-best>span{display:block;font-size:13px;color:#abd3dc}.endless-best>strong{display:block;font-family:'Outfit';font-size:53px;line-height:1.2;font-weight:700;letter-spacing:-1.5px;color:#f9efc8;margin-top:4px}.endless-best>small{font-size:13px;color:#94c6d2}
 .popup-section-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.popup-section-head h3{font-family:'Outfit';font-size:17px;font-weight:600;color:#e6f6ed}.popup-section-head>span{font-size:11px;color:#91c3d0}
