@@ -10,7 +10,7 @@
 .fish-stage{position:relative;display:grid;place-items:center;height:154px;touch-action:pan-y;isolation:isolate}
 .fish-stage:before{content:'';position:absolute;inset:8% 16%;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--fish-glow),transparent 77%),transparent 70%);z-index:-1;transition:background .16s}
 .fish-stage:after{content:'';position:absolute;bottom:10%;left:28%;right:28%;height:12px;border-radius:50%;background:#021e3c45;filter:blur(6px);z-index:-1}
-.fish-stage-portrait{display:grid;place-items:center;width:calc(100% - 90px);height:100%;pointer-events:none}
+.fish-stage-portrait{display:grid;place-items:center;width:calc(100% - 90px);height:100%;padding:0;background:transparent;border-radius:22px;touch-action:pan-y}
 .fish-preview-canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 7px 5px #001d3b40)}
 .fish-arrow{position:absolute;top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#aee9e714;color:#e6fff2;border:1px solid #addfdf5c;box-shadow:0 3px 0 #03253c55}.fish-prev{left:0}.fish-next{right:0}.fish-arrow:active{translate:0 2px}
 .fish-dots{display:flex;justify-content:center;align-items:center;gap:0}.fish-dots button{width:30px;height:30px;display:grid;place-items:center;background:none;padding:0}.fish-dots i{display:block;width:6px;height:6px;border-radius:8px;background:#8dc8d36b;transition:width .15s,background .15s}.fish-dots .current i{width:18px;background:#f5c266}

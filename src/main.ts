@@ -119,12 +119,18 @@ function leaderboard(){
  if(restoreTab)app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true});
 }
 app.addEventListener('keydown',event=>{const tab=(event.target as HTMLElement).closest<HTMLElement>('[data-leader-scope]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const i=leaderboardScopes.findIndex(([scope])=>scope===leaderboardScope),next=event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3;leaderboardScope=leaderboardScopes[next][0];leaderboard();app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true})});
+let homeGreetingAt=-Infinity;
+function greetHomeFish(event:Event){
+ if((event.target as Element).matches('.home-fish-hotspot'))homeGreetingAt=performance.now()/1000;
+}
+app.addEventListener('pointerover',greetHomeFish);
+app.addEventListener('focusin',greetHomeFish);
 function positionHomeFish(){const hotspot=app.querySelector<HTMLElement>('.home-fish-hotspot');if(!hotspot)return;const home=homeView(W,H);hotspot.style.left=home.x+'px';hotspot.style.top=home.y+'px';hotspot.style.width=home.size*1.75+'px';hotspot.style.height=home.size*1.25+'px'}
 addEventListener('resize',positionHomeFish);
 
 function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world;if(screen==='map'){openJourneyPopover(id);return}map();requestAnimationFrame(()=>{locateJourneyLevel(id);requestAnimationFrame(()=>openJourneyPopover(id))})}
 
-let chooserCanvas:HTMLCanvasElement|undefined,chooserPaintAt=-Infinity;
+let chooserCanvas:HTMLCanvasElement|undefined,chooserPaintAt=-Infinity,chooserGreetingAt=-Infinity;
 const reducedChooserMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function drawChooserFish(time:number,force=false){
  const surface=chooserCanvas;if(!surface?.isConnected)return;if(!force&&time-chooserPaintAt<1/30)return;chooserPaintAt=time;
@@ -133,7 +139,11 @@ function drawChooserFish(time:number,force=false){
  if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
  const c=surface.getContext('2d')!;c.setTransform(density,0,0,density,0,0);c.clearRect(0,0,w,h);
  const t=reducedChooserMotion.matches?0:time,size=Math.min(116,w/1.82,h/1.5);
- renderFish(c,w*.55,h*.5+Math.sin(t*1.6)*4,size,-.12+Math.sin(t*.8)*.035,t,characters[preview].id,1,{effort:.25,speed:.8,impact:0,focus:0,air:false});
+ const u=reducedChooserMotion.matches?1:Math.max(0,Math.min(1,(time-chooserGreetingAt)/.76));
+ const kick=Math.sin(u*Math.PI)**2;
+ renderFish(c,w*.55+Math.sin(u*Math.PI*2)*kick*6,h*.5+Math.sin(t*1.6)*4-kick*7,size,
+  -.12+Math.sin(t*.8)*.035+Math.sin(u*Math.PI*2)*kick*.16,t,characters[preview].id,1,
+  {effort:.25+kick*.5,speed:.8,impact:0,focus:0,air:false,delight:kick});
 }
 function browseFish(direction:number){preview=(preview+direction+characters.length)%characters.length;notice='';characterScreen(true,direction);app.querySelector<HTMLButtonElement>(direction<0?'[data-action=prev-fish]':'[data-action=next-preview-fish]')?.focus({preventScroll:true})}
 function updateFishPicker(panel:HTMLElement,direction=0){
@@ -147,6 +157,8 @@ function updateFishPicker(panel:HTMLElement,direction=0){
  const state=panel.querySelector<HTMLElement>('.fish-state')!;state.classList.toggle('selected',equipped);state.hidden=!equipped;state.innerHTML=equipped?`${icon('check',12)} Equipped`:'';
  const lock=panel.querySelector<HTMLElement>('.fish-stage-lock')!;lock.hidden=owned;lock.innerHTML=icon('lock',34);lock.setAttribute('aria-label',c.name+' is locked');panel.querySelector('.fish-stage')!.classList.toggle('fish-is-locked',!owned);
  for(const celebration of Array.from(panel.querySelectorAll('.fish-celebration')))celebration.remove();
+ panel.querySelector<HTMLElement>('.fish-stage-portrait')!.setAttribute('aria-label','Play with '+c.name);
+ chooserGreetingAt=performance.now()/1000;
  panel.querySelector<HTMLElement>('.fish-preview')!.setAttribute('aria-label',c.name);
  panel.querySelector<HTMLElement>('.fish-details')!.setAttribute('aria-label',c.name+' stats');
  set('.fish-balance',`${gemIcon(19)} ${compact(save.gems)}`);set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
@@ -173,11 +185,25 @@ function celebrateFish(kind:'unlock'|'upgrade'){
 function characterScreen(preservePage=false,direction=0){
  const existing=preservePage&&screen==='characters'?app.querySelector<HTMLElement>('.fish-picker-panel'):null;
  if(existing){updateFishPicker(existing,direction);return}screen='characters';
- modal(`<header class="fish-picker-header"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2>Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><div class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></div><span class="fish-stage-lock" role="img" hidden></span><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div><div class="fish-perk"></div></section><p class="fish-feedback" role="status"></p></div>`);
+ modal(`<header class="fish-picker-header"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2>Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><button type="button" class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></button><span class="fish-stage-lock" role="img" hidden></span><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div><div class="fish-perk"></div></section><p class="fish-feedback" role="status"></p></div>`);
  const panel=app.querySelector<HTMLElement>('.panel')!;panel.classList.add('fish-picker-panel');chooserCanvas=panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!;updateFishPicker(panel);
- const stage=panel.querySelector<HTMLElement>('.fish-stage')!;let swipe:{x:number;y:number}|undefined;
- stage.addEventListener('pointerdown',e=>{if((e.target as Element).closest('button'))return;swipe={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId)});
- stage.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=undefined;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)browseFish(dx<0?1:-1)});stage.addEventListener('pointercancel',()=>swipe=undefined);
+ const stage=panel.querySelector<HTMLElement>('.fish-stage')!,portrait=stage.querySelector<HTMLButtonElement>('.fish-stage-portrait')!;
+ let swipe:{x:number;y:number;pointer:number}|undefined,suppressTap=false;
+ stage.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||(e.target as Element).closest('.fish-arrow'))return;
+  swipe={x:e.clientX,y:e.clientY,pointer:e.pointerId};suppressTap=false;
+  ((e.target as Element).closest('.fish-stage-portrait')??stage).setPointerCapture(e.pointerId);
+ });
+ stage.addEventListener('pointerup',e=>{
+  if(swipe?.pointer!==e.pointerId)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=undefined;suppressTap=Math.max(Math.abs(dx),Math.abs(dy))>12;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)browseFish(dx<0?1:-1);
+ });
+ stage.addEventListener('pointercancel',()=>{swipe=undefined;suppressTap=true});
+ portrait.addEventListener('click',e=>{
+  if(!suppressTap||e.detail===0){chooserGreetingAt=performance.now()/1000;drawChooserFish(chooserGreetingAt,true)}
+  suppressTap=false;
+ });
 }
 
 function settings(){screen='settings';modal(`${panelHead('Settings','',settingsBack)}${(['music','sfx','vibration','adaptive'] as const).map((key,i)=>`<div class="settings-row"><div><strong>${['Music','Sound effects','Vibration','Gentler retries'][i]}</strong>${key==='adaptive'?'<small>After repeated misses, slow the course and widen caves.</small>':''}</div><button class="toggle ${save.settings[key]?'on':''}" data-setting="${key}" role="switch" aria-label="${key}" aria-checked="${save.settings[key]}"><i></i></button></div>`).join('')}${(['music','sfx'] as const).map(key=>`<label class="volume-row">${key==='music'?'Music volume':'Effects volume'}<input type="range" min="0" max="100" value="${save.volume[key]}" data-volume="${key}"></label>`).join('')}<div class="settings-row units-setting"><strong id="units-label">Distance units</strong><div class="units-options" role="radiogroup" aria-labelledby="units-label">${(['m','ft'] as const).map(unit=>`<label><input type="radio" name="distance-unit" value="${unit}" ${save.distanceUnit===unit?'checked':''}><span>${unit==='m'?'Meters':'Feet'}</span></label>`).join('')}</div></div><div class="settings-more"><button class="text-button" data-action="export-playtest">Export playtest report</button><button class="text-button danger-link" data-action="confirm-reset">Reset progress</button></div>`,true)}
@@ -271,7 +297,10 @@ function frame(now:number){
   // Catch up in bounded physics steps rather than slowing the game when a frame is late.
   const dt=Math.min(rawDt,.1),steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.update(dt/steps);
   game.draw(t);
- }else if(screen!=='map'){const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();fish(x,y+Math.sin(t*1.6)*9,home.size,-.17+Math.sin(t)*.04,t,game.char);for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})}
+ }else if(screen!=='map'){const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();const fishTime=reducedChooserMotion.matches?0:t;
+ const hello=reducedChooserMotion.matches?0:Math.sin(Math.PI*Math.min(1,(t-homeGreetingAt)/.7))**2;
+ fish(x,y+Math.sin(fishTime*1.6)*9-hello*5,home.size,-.17+Math.sin(fishTime)*.04,fishTime,game.char,1,
+  {effort:.24+hello*.45,speed:.8,impact:0,focus:0,air:false,delight:hello});for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})}
  if(screen==='characters')drawChooserFish(t,true);
  if(active&&screen!=='characters'&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
 }
