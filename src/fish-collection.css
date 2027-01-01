@@ -20,7 +20,14 @@
 .fish-action-row{display:flex;justify-content:center;gap:10px;min-height:48px}.fish-action-row>.button{flex:1;min-width:0}.fish-action-row>.button:only-child{max-width:310px}
 .fish-picker-actions .button{min-height:48px;border-radius:14px;padding:10px 14px;display:flex;justify-content:center;align-items:center;gap:9px;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600;border:1px solid #9bd9d652;color:#e6f8ec;background:#20778b;white-space:nowrap}
 .fish-picker-actions .button.gold{background:linear-gradient(#f5c266,#dda03c);border-color:#ffe3a086;color:#173e50;box-shadow:0 4px 0 #935c23,inset 0 1px 0 #fff1b94d}
-.fish-picker-actions .button>span{display:inline-flex;align-items:center;gap:4px;font-size:14px}.fish-picker-actions .fish-upgrade{background:#7bcac813;box-shadow:none;font-size:12px;flex-direction:column;gap:1px;padding:5px 8px}.fish-picker-actions .button:disabled{opacity:.55}
+.fish-picker-actions .button>span{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+.fish-action-row>.fish-upgrade{flex:1.25}
+.fish-picker-actions .fish-upgrade:not(.gold){background:#155d70;border-color:#73b8bf75}
+.fish-picker-actions .fish-upgrade-price{padding:3px 7px;border-radius:8px;background:#062e4140;font-variant-numeric:tabular-nums;line-height:1.25}
+.fish-picker-actions .gold .fish-upgrade-price{background:#fff1bc85}
+.fish-stat-gain{display:block;margin-top:5px;font-size:10px;line-height:1.35;color:#bcddda}
+.fish-stat-gain b{white-space:nowrap;color:#adf2d4}
+.fish-picker-actions .button:disabled{opacity:.55}
 .fish-unlock-note{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;line-height:1.5;color:#b6d9d9;margin:1px 0 0;min-height:17px}
 .fish-maxed{text-align:center;font-size:13px;color:#c4ded3;padding:14px}
 .fish-details{min-width:0}.fish-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:0 6px}.fish-stat>span{display:block;margin-bottom:8px;font-size:12px;color:#c3e5e4}.fish-stat>div{display:flex;gap:5px}.fish-stat i{flex:1;height:7px;border-radius:5px;background:#89bfc32b}.fish-stat i.filled{background:linear-gradient(#ffe19a,#e9ae4b);box-shadow:0 1px 3px #001e3c26}

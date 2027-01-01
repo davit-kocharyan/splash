@@ -159,8 +159,14 @@ function drawChooserFish(time:number){
 function browseFish(direction:number){preview=(preview+direction+characters.length)%characters.length;notice='';characterScreen(true,direction);app.querySelector<HTMLButtonElement>(direction<0?'[data-action=prev-fish]':'[data-action=next-preview-fish]')?.focus({preventScroll:true})}
 function updateFishPicker(panel:HTMLElement,direction=0){
  const c=characters[preview],owned=save.unlocked.includes(c.id),equipped=save.selected===c.id,up=save.upgrades[c.id]||0,starNeed=Math.max(0,fishStarGoals[c.id]-starsTotal()),ready=!owned&&!starNeed&&save.gems>=c.cost,trait=fishPresentation[c.id];
- const stats=[{name:'Steering',index:1},{name:'Jump',index:2},{name:'Magnet',index:4}].map(stat=>{const rating=Math.min(5,c.stats[stat.index]+Math.floor(up/2));return `<div class="fish-stat"><span>${stat.name}</span><div role="img" aria-label="${stat.name}: ${rating} out of 5">${Array.from({length:5},(_,i)=>`<i class="${i<rating?'filled':''}"></i>`).join('')}</div></div>`}).join('');
- const upgrade=up>=5?'<span class="fish-maxed">Fully upgraded</span>':`<button class="button ${equipped?'gold':'fish-upgrade'}" data-action="upgrade" ${save.gems<upgradePrices[up]?'disabled':''}>Upgrade <small>+${Math.round((fishBuild(c.id,up+1).control/fishBuild(c.id,up).control-1)*100)}% steering</small> <span>${gemIcon(17)} ${fmt(upgradePrices[up])}</span></button>`;
+ const canUpgrade=owned&&up<upgradePrices.length;
+ const steeringGain=canUpgrade?Math.round((fishBuild(c.id,up+1).control/fishBuild(c.id,up).control-1)*100):0;
+ const stats=[{name:'Steering',index:1},{name:'Jump',index:2},{name:'Magnet',index:4}].map(stat=>{
+  const rating=Math.min(5,c.stats[stat.index]+Math.floor(up/2));
+  const gain=stat.name==='Steering'&&canUpgrade?`<small class="fish-stat-gain">Next upgrade <b>+${steeringGain}%</b></small>`:'';
+  return `<div class="fish-stat"><span>${stat.name}</span><div role="img" aria-label="${stat.name}: ${rating} out of 5">${Array.from({length:5},(_,i)=>`<i class="${i<rating?'filled':''}"></i>`).join('')}</div>${gain}</div>`;
+ }).join('');
+ const upgrade=canUpgrade?`<button class="button fish-upgrade${equipped?' gold':''}" data-action="upgrade" aria-label="Upgrade ${c.name} for ${fmt(upgradePrices[up])} gems" ${save.gems<upgradePrices[up]?'disabled':''}>Upgrade <span class="fish-upgrade-price">${gemIcon(16)} ${fmt(upgradePrices[up])}</span></button>`:'<span class="fish-maxed">Fully upgraded</span>';
  const actions=owned?`<div class="fish-action-row">${equipped?'':`<button class="button gold" data-action="select-char">Choose ${icon('check',18)}</button>`}${upgrade}</div>`:`<div class="fish-action-row"><button class="button gold" data-action="unlock" ${ready?'':'disabled'}>${icon('lock',17)} Unlock <span>${gemIcon(18)} ${fmt(c.cost)}</span></button></div><p class="fish-unlock-note">${starNeed?`${starIcon(15)} Earn ${starNeed} more ${starNeed===1?'star':'stars'} to unlock`:save.gems<c.cost?`${fmt(c.cost-save.gems)} more gems to unlock`:''}</p>`;
  const set=(selector:string,html:string)=>{panel.querySelector<HTMLElement>(selector)!.innerHTML=html};
  panel.querySelector<HTMLElement>('.fish-picker-body')!.style.setProperty('--fish-glow',c.color);
