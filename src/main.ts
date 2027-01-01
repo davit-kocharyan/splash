@@ -136,14 +136,12 @@ function endlessStart(){
  modal(`<button class="icon-btn lobby-close" data-action="${endlessOrigin}" aria-label="Close Endless">${icon('close',19)}</button><header class="lobby-hero">
   <h2>Endless</h2>
   <div class="lobby-record"><span>Personal best</span><strong>${fmt(save.bestScore)} <small>pts</small></strong>${distance}</div>
-  <canvas class="lobby-fish" width="360" height="235" aria-hidden="true"></canvas>
+  <div class="lobby-fish" aria-hidden="true">${portrait(game.char)}</div>
  </header>
  <section class="lobby-week" aria-labelledby="weekly-top"><header><h3 id="weekly-top">This week’s top</h3><button class="section-leader-link" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button></header>${leaderboardPodium(rows)}</section>
  <button class="button gold full lobby-start" data-action="start-endless">${icon('play',17)} Start swimming</button>`,true);
  const panel=app.querySelector<HTMLElement>('.panel')!;
  panel.classList.add('endless-lobby');
- const fishCanvas=panel.querySelector<HTMLCanvasElement>('.lobby-fish')!;
- renderFish(fishCanvas.getContext('2d')!,198,114,189,-.12,1,game.char.id,1);
 }
 function openLeaderboard(){leaderboardScope='week';leaderboardMetric='points';leaderboardBack=screen==='results'?'results':'endless-start';leaderboard()}
 function fitNameDialog(){
