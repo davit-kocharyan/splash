@@ -11,7 +11,8 @@ import {overlapsCave} from './scenery-clearance';
 import {variation,type OceanView} from './terrain';
 import {oceanLighting,surfaceWave} from './lighting';
 import {drawAsset} from './assets';
-import {waterColors,skyColors,nightAmount,worldAmount,type ThemeBlend} from './themes';
+import {drawWaterGradient} from './water-gradient';
+import {skyColors,nightAmount,worldAmount,type ThemeBlend} from './themes';
 import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {distantReef,seabed} from './scenery';
@@ -85,7 +86,7 @@ if(surface>0){
  }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
-if(surface<H){const water=ctx.createLinearGradient(0,surface,0,surface+1150*scale);const palette=waterColors(blend);water.addColorStop(0,palette[0]);water.addColorStop(.3,palette[1]);water.addColorStop(.7,palette[2]);water.addColorStop(1,'#03152d');ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.fillStyle=water;ctx.fill();ctx.save();ctx.clip();
+if(surface<H){ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.save();ctx.clip();drawWaterGradient(ctx,W,H,surface,scale,blend);
 distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);

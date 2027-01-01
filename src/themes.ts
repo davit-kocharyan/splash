@@ -16,6 +16,7 @@ export function endlessSceneryWorld(worldX:number,seed:number){
 }
 export function mixRGB(a:number[],b:number[],u:number){return a.map((v,i)=>v+(b[i]-v)*u)}
 function rgb(hex:string){return[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+export function waterPalette(world:number){return [...water[world],'#03152d'].map(rgb)}
 export function waterColors(blend:ThemeBlend){return water[blend.from].map((hex,i)=>`rgb(${mixRGB(rgb(hex),rgb(water[blend.to][i]),blend.mix).join(',')})`)}
 export function seabedColor(theme:number,coral:number[]){return[coral,[165,156,120],[132,164,109],[183,218,226],[70,88,104],[139,163,146]][theme]}
 
