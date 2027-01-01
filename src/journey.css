@@ -100,7 +100,3 @@
 .journey-panel .journey-upcoming-world h3{color:#ffda8d}
 .journey-path .journey-teaser-line{stroke:#8cc9c39c;stroke-width:4px;stroke-dasharray:3 12}
 .journey-panel .journey-end{background:#173d57}
-@media(max-width:380px){
- .journey-panel .journey-chapters{gap:2px;padding-inline:4px}
- .journey-panel .journey-chapters button{min-width:35px}
-}

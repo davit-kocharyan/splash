@@ -32,12 +32,12 @@ export function chain(ctx:CanvasRenderingContext2D,x:number,end:number,length:nu
  ctx.strokeStyle='#daf2ee75';ctx.lineWidth=.6*s;ctx.beginPath();ctx.moveTo(x-s,end-length);ctx.lineTo(x-s,end);ctx.stroke();ctx.restore();
 }
 
-export function jumpPopup(ctx:CanvasRenderingContext2D,x:number,y:number,points:number,height:number,age:number,unit:DistanceUnit){
+export function jumpPopup(ctx:CanvasRenderingContext2D,x:number,y:number,points:number,height:number,age:number,unit:DistanceUnit,caption?:string){
  const u=Math.max(0,Math.min(1,age/.95));const enter=Math.min(1,u/.16),ease=1-Math.pow(1-enter,3),scale=.68+.32*ease+Math.sin(enter*Math.PI)*.1;
  const alpha=u<.65?1:Math.max(0,(1-u)/.35);ctx.save();ctx.translate(x,y-28*(1-Math.pow(1-u,2)));ctx.scale(scale,scale);ctx.globalAlpha*=alpha;
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.font="800 30px 'Outfit',sans-serif";ctx.strokeStyle='#0c354d';ctx.lineWidth=5;const text='+'+points.toLocaleString();ctx.strokeText(text,0,0);
  const gold=ctx.createLinearGradient(0,-16,0,15);gold.addColorStop(0,'#f2bc59');gold.addColorStop(.5,'#e3a039');gold.addColorStop(1,'#c47c22');ctx.fillStyle=gold;ctx.fillText(text,0,0);
- ctx.font="700 13px 'DM Sans',sans-serif";const label=formatDistance(height,unit,true)+' high';ctx.lineWidth=3;ctx.strokeStyle='#0d435b';ctx.strokeText(label,0,27);ctx.fillStyle='#eaffed';ctx.fillText(label,0,27);
+ ctx.font="700 13px 'DM Sans',sans-serif";const label=caption??(formatDistance(height,unit,true)+' high');ctx.lineWidth=3;ctx.strokeStyle='#0d435b';ctx.strokeText(label,0,27);ctx.fillStyle='#eaffed';ctx.fillText(label,0,27);
  for(let i=0;i<4;i++){const a=i*Math.PI*.5+.45,r=33+u*22,xx=Math.cos(a)*r,yy=Math.sin(a)*r*.7;ctx.globalAlpha=alpha*(1-u)*.7;ctx.beginPath();ctx.moveTo(xx-3,yy);ctx.lineTo(xx+3,yy);ctx.moveTo(xx,yy-3);ctx.lineTo(xx,yy+3);ctx.strokeStyle='#fff6b1';ctx.lineWidth=1.5;ctx.stroke()}ctx.restore();
 }
 export function collisionPuff(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,age:number,seed=0){
