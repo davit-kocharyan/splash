@@ -1,10 +1,18 @@
-import {campaignSize,chapterForLevel,worldFamilies} from './campaign';
+import {campaignSize,chapterForLevel,chapters,worldFamilies} from './campaign';
 const openingPace=[.94,1,1.06,1.12,1.17,1.22,1.27,1.32,1.37,1.42];
 const openingDurations=[22,38,44,50,54,58,62,66,70,74];
+const worldFinaleSeconds=[openingDurations[9],105,145,190,240,300];
 const labels=['Gentle','Easy','Steady','Brisk','Choppy','Rough','Hard','Expert','Extreme','Master'];
 const boundedLevel=(level:number)=>Math.max(1,Math.min(campaignSize,Math.floor(level)||1));
 /** Fixed track budgets grow through world boundaries; practice time is additional. */
-export function adventureDuration(level:number){const id=boundedLevel(level);return id<=10?openingDurations[id-1]:openingDurations[9]+3*(id-10)}
+export function adventureDuration(level:number){
+ const id=boundedLevel(level);
+ if(id<=openingDurations.length)return openingDurations[id-1];
+ const world=chapterForLevel(id),chapter=chapters[world];
+ const previous=worldFinaleSeconds[world-1],target=worldFinaleSeconds[world];
+ const fraction=(id-chapter.start+1)/chapter.count;
+ return Math.round(previous+(target-previous)*fraction);
+}
 export function adventureGemGoal(level:number){const id=boundedLevel(level);return id===1?12:id<=10?20+(id-2)*5:60+(id-10)*5}
 /** Global progression avoids a pace reset at each world and a shared late-game cap. */
 export function adventureDifficulty(level:number,progress=0){

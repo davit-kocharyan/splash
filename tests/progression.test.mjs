@@ -6,12 +6,12 @@ test('Adventure grows smoothly across all levels without world resets or a late 
  let previous;
  for(let level=1;level<=35;level++){
   const d=adventureDifficulty(level,.5),duration=adventureDuration(level),distance=175*d.speed*duration,gemGoal=adventureGemGoal(level);
-  if(previous){assert.ok(d.speed>previous.speed);assert.ok(d.speed/previous.speed<1.08);assert.ok(d.spacing<previous.spacing);assert.ok(duration>previous.duration);assert.ok(distance>previous.distance);assert.ok(gemGoal>previous.gemGoal);assert.ok(d.tier>=previous.tier);assert.ok(d.pairedChance>=previous.pairedChance)}
+  if(previous){assert.ok(d.speed>previous.speed);assert.ok(d.speed/previous.speed<1.08);assert.ok(d.spacing<previous.spacing);assert.ok(duration>previous.duration);if(level>10)assert.ok(duration-previous.duration<=12);assert.ok(distance>previous.distance);assert.ok(gemGoal>previous.gemGoal);assert.ok(d.tier>=previous.tier);assert.ok(d.pairedChance>=previous.pairedChance)}
   assert.ok(adventureDifficulty(level,1).speed/adventureDifficulty(level,0).speed<=1.021);assert.ok(d.spacing/(175*d.speed)>1.5);previous={...d,duration,distance,gemGoal};
  }
  assert.equal(adventureDifficulty(2).caves,false);assert.equal(adventureDifficulty(3).caves,true);assert.equal(adventureDifficulty(35).tier,7);
  assert.ok(adventureDifficulty(10).speed/adventureDifficulty(1).speed<1.6);assert.ok(adventureDifficulty(35).speed/adventureDifficulty(1).speed>2.2);
- assert.deepEqual([1,2,3,4].map(adventureDuration),[22,38,44,50]);assert.equal(adventureDuration(35),149);assert.equal(adventureGemGoal(1),12);
+ assert.deepEqual([1,2,3,4].map(adventureDuration),[22,38,44,50]);assert.deepEqual([10,15,20,25,30,35].map(adventureDuration),[74,105,145,190,240,300]);assert.equal(adventureGemGoal(1),12);
 });
 test('Endless reaches hard water quickly and keeps escalating beyond its last named stage',()=>{
  let x=0,time=0;while(x*.08<230){x+=175*endlessDifficulty(x*.08).speed/60;time+=1/60}assert.ok(time<16&&time>8);assert.ok(endlessDifficulty(1180).speed>=2.8);assert.ok(endlessDifficulty(2000).speed>endlessDifficulty(1180).speed);assert.ok(endlessDifficulty(100000).speed<3.2);
