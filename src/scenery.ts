@@ -1,6 +1,6 @@
 import {trackImage} from './loading';
 import {subjectFrames} from './atlas-frames';
-import {variation,noise,terrainSeat,type OceanView} from './terrain';
+import {variation,noise,smoothstep,terrainSeat,type OceanView} from './terrain';
 import {contactShadow,sandColor} from './lighting';
 import {mixRGB,seabedColor,type ThemeBlend} from './themes';
 import {drawAsset} from './assets';
@@ -33,16 +33,6 @@ export function boulder(x:number,y:number,r:number,seed:number,alpha=1,angle=0){
   ctx.beginPath();ctx.moveTo(-r*.67,-r*.56);ctx.quadraticCurveTo(-r*.2,-r*.88,r*.19,-r*.78);ctx.strokeStyle='#d4f1dc60';ctx.lineWidth=2;ctx.stroke();
   ellipse(-r*.38,-r*.73,r*.2,r*.06,'#85c96f70');ctx.restore();
 }
-export function distantReef(t:number,scroll:number,surface:number,s:number,floor:number,theme:number,view?:OceanView){
- const seed=view?.seed??31;
- for(let layer=0;layer<3;layer++){
-  const offset=scroll*(.025+layer*.035),base=floor+(20+layer*23)*s;
-  const g=ctx.createLinearGradient(0,base-400*s,0,base);g.addColorStop(0,['#147c9c','#126389','#154e73'][layer]);g.addColorStop(1,'#063353');
-  ctx.save();ctx.globalAlpha=.12+layer*.04;ctx.beginPath();ctx.moveTo(-40,H+40);
-  for(let x=-40;x<=W+40;x+=24){const wx=x/s+offset;const height=(80+noise(wx/670,seed,51+layer)*230+noise(wx/210,seed,55+layer)*70)*s;ctx.lineTo(x,base-height)}ctx.lineTo(W+40,H+40);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.restore();
- }
-}
-
 let samplerKey='',lastSampler:(x:number)=>number=()=>0;
 function groundSampler(scroll:number,s:number,floor:number,surface:number,view?:OceanView){
  const key=[scroll,s,floor,surface,view?.seed??47].join(':');if(key===samplerKey)return lastSampler;
@@ -56,7 +46,8 @@ function scenerySeat(seed:number,wx:number,width:number,view:OceanView){
  const value=terrainSeat(wx,width,view.floorAt);seats.set(key,value);if(seats.size>256)seats.delete(seats.keys().next().value!);return value;
 }
 function drawSand(scroll:number,s:number,floor:number,surface:number,view?:OceanView,theme=0,blend:ThemeBlend={from:theme,to:theme,mix:0}){
- const ground=groundSampler(scroll,s,floor,surface,view),depth=view?.floorAt(scroll)??635,color=mixRGB(seabedColor(blend.from,sandColor(depth)),seabedColor(blend.to,sandColor(depth)),blend.mix),top=Math.min(...[0,W*.25,W*.5,W*.75,W].map(ground));
+ const ground=groundSampler(scroll,s,floor,surface,view),depth=view?.floorAt(scroll)??635,baseColor=mixRGB(seabedColor(blend.from,sandColor(depth)),seabedColor(blend.to,sandColor(depth)),blend.mix);
+ const shade=.12+.34*smoothstep((depth-620)/650),color=mixRGB(baseColor,[2,15,42],shade),top=Math.min(...[0,W*.25,W*.5,W*.75,W].map(ground));
  const gradient=ctx.createLinearGradient(0,top-15*s,0,top+250*s);gradient.addColorStop(0,`rgb(${color.map(v=>Math.min(255,v+18)).join(',')})`);gradient.addColorStop(.18,`rgb(${color.join(',')})`);gradient.addColorStop(1,`rgb(${color.map(v=>Math.round(v*.72)).join(',')})`);
  ctx.beginPath();ctx.moveTo(-20,H+25);for(let x=-20;x<=W+25;x+=18)ctx.lineTo(x,ground(x));ctx.lineTo(W+25,H+25);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
  for(let j=0;j<3;j++){

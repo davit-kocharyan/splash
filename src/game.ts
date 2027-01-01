@@ -20,7 +20,7 @@ import {caveClearY,entityFootprint} from './clearance';
 import {finishZone} from './finish';
 import {gameView,worldViewport} from './view';
 import {endlessTheme,endlessSceneryWorld,metersPerWorldUnit} from './themes';
-import {surfaceStep,meaningfulSplash} from './surface';
+import {surfaceStep,meaningfulSplash,splashStrength} from './surface';
 import {entranceDepth,entranceCue} from './run-entrance';
 import {drawPassage,preparePassage} from './passages';
 import {drawCaveMarker,caveNoticeDistance,newCaveCompass} from './cave-marker';
@@ -343,8 +343,8 @@ if(this.surfaceGlide){const floating=surfaceStep(this.y,this.vy,this.time-dt,dt)
 else {if(wasWater){this.vy+=(diving?physics.dive:-physics.rise)*agility*dt;this.vy*=Math.exp(-(this.world===3?.16:this.world===2?.44:.32)*dt);const cap=physics.jump*build.jump*(this.active.leap?1.4:1);this.vy=Math.max(-cap,Math.min(410,this.vy));this.maxDepth=Math.max(this.maxDepth,this.y)}else{this.airPeak=Math.max(this.airPeak,-this.y);this.vy+=(physics.gravity*build.gravity+(diving?480:0))*dt;this.maxHeight=Math.max(this.maxHeight,-this.y);}
 if(this.world===4&&this.y>300)this.vy-=Math.max(0,Math.sin(this.x/530))*dt*35;this.y+=this.vy*dt;}if(this.y>this.diveLimit){this.y=this.diveLimit;this.vy=Math.min(this.vy,seabedSlope(this.x,this.terrainSeed)*speed);if(Math.floor(this.time*7)!==Math.floor((this.time-dt)*7))this.burst(this.x,this.y+8,'#e1c28a',3)}
 if(this.y<0)this.airPeak=Math.max(this.airPeak,-this.y);if(!this.surfaceGlide&&!wasWater&&previousVy<0&&this.vy>=0)this.rewardJump();
-if(!this.surfaceGlide&&wasWater&&this.y<0){this.jumpRewarded=false;this.airPeak=Math.max(0,-this.y);this.airThis=0;if(meaningfulSplash(this.vy)){const strength=Math.max(.35,Math.min(1.5,-this.vy/440));this.addSplash(strength);this.burst(this.x,0,'#d8fff3',18);effect('splash',strength)};if(this.vy < -300){this.jumps++;this.award('Perfect Jump',130)}if(this.maxDepth>650){this.deep++;this.maxDepth=0;this.award('Deep Dive',160)}}
-if(!this.surfaceGlide&&!wasWater&&this.y>=0){if(!autoEntry)this.rewardJump();if(meaningfulSplash(this.vy,this.airPeak)){const strength=Math.max(.25,Math.min(1.8,Math.sqrt(this.airPeak/210)*.7+this.vy/750*.4));this.faceImpact=Math.min(1,strength);this.addSplash(strength,true);this.burst(this.x,0,'#d8fff3',Math.round(12+strength*17));effect('entry',strength)}if(!autoEntry&&this.vy>260&&this.vy<700)this.award('Perfect Landing',100);if(!autoEntry&&this.airThis>=3)this.award('Air Combo',this.airThis*40);if(!diving)this.surfaceGlide=true}
+if(!this.surfaceGlide&&wasWater&&this.y<0){this.jumpRewarded=false;this.airPeak=Math.max(0,-this.y);this.airThis=0;if(meaningfulSplash(this.vy)){this.addSplash(splashStrength(this.vy));effect('splash',Math.max(.35,Math.min(1.5,-this.vy/440)))};if(this.vy < -300){this.jumps++;this.award('Perfect Jump',130)}if(this.maxDepth>650){this.deep++;this.maxDepth=0;this.award('Deep Dive',160)}}
+if(!this.surfaceGlide&&!wasWater&&this.y>=0){if(!autoEntry)this.rewardJump();if(meaningfulSplash(this.vy,this.airPeak)){const strength=Math.max(.25,Math.min(1.8,Math.sqrt(this.airPeak/210)*.7+this.vy/750*.4));this.faceImpact=Math.min(1,strength);this.addSplash(splashStrength(this.vy,this.airPeak),true);effect('entry',strength)}if(!autoEntry&&this.vy>260&&this.vy<700)this.award('Perfect Landing',100);if(!autoEntry&&this.airThis>=3)this.award('Air Combo',this.airThis*40);if(!diving)this.surfaceGlide=true}
 if(autoEntry&&this.y>=entranceDepth){this.entranceActive=false;this.entranceGoTime=this.time;this.airPeak=0;this.maxHeight=0;this.jumpRewarded=false;this.invincible=Math.max(this.invincible,.75);this.onHUD()}
 const targetRotation=Math.atan2(this.vy,speed)*.67;this.rotation+=(targetRotation-this.rotation)*(1-Math.exp(-dt*9));const view=gameView(W,H),desired=this.y<0?Math.min(this.y*.45,this.y+H*.23/view.zoom):Math.max(view.cameraLead*.8,this.y-view.cameraLead);this.cameraY+=(desired-this.cameraY)*(1-Math.exp(-dt*view.cameraRate));if(view.compact&&!autoEntry)this.cameraY=Math.max(this.y-H*.27/view.zoom,Math.min(this.cameraY,this.y+H*.18/view.zoom));
 if(!autoEntry)this.updateTutorial(dt,wasWater&&this.y<0);
@@ -502,7 +502,10 @@ if(this.tutorialActive&&this.tutorial!.misses>=2&&this.practiceMine?.active){
  ctx.save();ctx.strokeStyle='#b3f4ecba';ctx.lineWidth=3*s;ctx.setLineDash([5*s,9*s]);ctx.beginPath();
  ctx.moveTo(left,toY(50));ctx.bezierCurveTo(left+70*s,toY(50),center-120*s,toY(185),center,toY(185));ctx.lineTo(center+100*s,toY(185));ctx.stroke();ctx.restore();
 }
-for(const ripple of this.ripples)if(ripple.active)waterSplash(ctx,toX(ripple.x),toY(0),s,ripple.age,ripple.strength,ripple.angle,ripple.entry);
+for(const ripple of this.ripples)if(ripple.active){
+ const x=toX(ripple.x),waterline=sy+surfaceWave(x,t,this.terrainSeed);
+ waterSplash(ctx,x,waterline,s,ripple.age,ripple.strength,ripple.angle,ripple.entry,ripple.x);
+}
 for(const e of this.entities){
  if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x),y=toY(e.y);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;
  if(e.type==='gem'||e.type==='hidden'){

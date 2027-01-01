@@ -15,7 +15,7 @@ import {drawWaterGradient} from './water-gradient';
 import {skyColors,nightAmount,worldAmount,type ThemeBlend} from './themes';
 import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
-import {distantReef,seabed} from './scenery';
+import {seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
 const mainContext=canvas.getContext('2d',{alpha:false})!;
 export let ctx=mainContext;
@@ -86,8 +86,7 @@ if(surface>0){
  }
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
-if(surface<H){ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.save();ctx.clip();drawWaterGradient(ctx,W,H,surface,scale,blend);
-distantReef(t,scroll,surface,scale,worldFloor??H+10,theme,view);
+if(surface<H){ctx.beginPath();ctx.moveTo(-5,H);ctx.lineTo(-5,surface);for(let x=0;x<=W+20;x+=15)ctx.lineTo(x,surface+surfaceWave(x,t,view?.seed??7));ctx.lineTo(W+5,H);ctx.closePath();ctx.save();ctx.clip();drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
 for(const p of ambientBubbles(W,H,surface,scale,scroll,t,view?.seed??47,renderDetail())){
