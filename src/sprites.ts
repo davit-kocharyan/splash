@@ -1,11 +1,10 @@
 import {trackImage} from './loading';
-import {renderDetail} from './render-quality';
 const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
 import {fishExpression,type FishMotion} from './fish-expression';
 export {fishExpression,type FishMotion} from './fish-expression';
 // Keep only the current character's decoded cycle. Background shoals use the atlas.
-const swimSheets=['/swim-clown.webp','/swim-flying.webp','/swim-puffer.webp','/swim-sword.webp','/swim-angler.webp','/swim-eel.webp','/swim-dolphin.webp'];
+const swimSheets=['/swim-clown-v2.webp','/swim-flying-v2.webp','/swim-puffer-v2.webp','/swim-sword-v2.webp','/swim-angler-v2.webp','/swim-eel-v2.webp','/swim-dolphin-v2.webp'];
 let sheetIndex=-1,decodedSheet:HTMLImageElement|undefined;
 function swimSheet(index:number){
  if(index!==sheetIndex){
@@ -35,13 +34,9 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
  const tailPhase=motion?.tailPhase??time*expression.tailRate+.5*Math.sin(time*1.3+index);
  const sheet=motion?.ambient?undefined:swimSheet(index);
  const delight=motion?.delight??0,effort=motion?.effort??.24,impact=motion?.impact??0;
- if(!motion?.ambient){
-  const breath=Math.sin(time*2.1+index),stroke=Math.sin(tailPhase);
-  const stretch=effort*.033+delight*.06-impact*.10+(motion?.air ? .035 : 0);
-  const puff=index===2?.025:.009;
-  ctx.rotate(stroke*(.012+effort*.012)-delight*.065);
-  ctx.scale(1+stretch*.72,1-stretch+breath*puff);
- }
+ // Let the painted joints carry the stroke. The torso only pitches slightly.
+ const pitch=Math.sin(tailPhase)*(.005+effort*.006);
+ ctx.rotate(pitch-delight*.035);
  if(sheet){
   const position=(tailPhase*32/(Math.PI*2)%32+32)%32;
   if(motion?.blendPortraitFrames){
@@ -57,13 +52,7 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
    ctx.drawImage(sheet,frame%8*f.w,Math.floor(frame/8)*f.h,f.w,f.h,left,top,w,h);
   }
  }else{
-  const slices=motion?.ambient?5:Math.round(8+6*renderDetail());
-  // The original artwork can already swim while the selected cycle decodes.
-  for(let i=0;i<slices;i++){
-   const u=i/slices,weight=Math.max(0,1-u/.72),dy=Math.sin(tailPhase-u*5+index)*w*.017*weight*weight;
-   const stretch=1+Math.sin(tailPhase+u*4)*.016*weight,sw=f.w/slices+Math.min(1,f.w-f.w*(i+1)/slices);
-   ctx.drawImage(fishAtlas,f.x+f.w*u,f.y,sw,f.h,left+w*u,top*stretch+dy,w*sw/f.w+.25,h*stretch);
-  }
+  ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left,top,w,h);
  }
  if(motion?.ambient){ctx.restore();return true}
  const face=faces[index],[ex,ey,erx,ery]=face.eye,joy=expression.joy;
