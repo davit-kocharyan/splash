@@ -1,4 +1,7 @@
 .result-summary,.fish-build-info,.leader-controls{display:contents}
+.result-win .result-summary .result-stars{--star-size:clamp(38px,8dvh,54px);gap:6px;align-items:center;margin:4px 0 10px}
+.result-win .result-stars svg.resource-star{width:var(--star-size);height:var(--star-size)}
+.result-win .result-stars svg.resource-star:nth-child(2){width:calc(var(--star-size) * 1.16);height:calc(var(--star-size) * 1.16)}
 .fish-picker-body>.fish-perk{margin-top:0}
 
 @media (max-width:760px), (max-width:1100px) and (max-height:540px){
@@ -62,7 +65,7 @@
  :is(.result-panel,.overlay[data-page=pause]) .panel-head{grid-column:1/-1;grid-row:1}
  .result-summary,.pause-goals,.endless-pause-stats{display:block;grid-column:1;grid-row:2;min-width:0}
  .result-panel .result-summary{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;min-height:0;overflow:auto;max-height:calc(var(--dialog-height) - 92px)}
- .result-panel .result-summary>:is(.result-level,.result-reason,.result-task-list){grid-column:1/-1;grid-row:auto}
+ .result-panel .result-summary>:is(.result-level,.result-stars,.result-reason,.result-task-list){grid-column:1/-1;grid-row:auto}
  .result-panel .result-summary>.result-score{grid-column:1;grid-row:auto}
  .result-panel .result-summary>.result-rewards{grid-column:2;grid-row:auto;gap:3px}
  .result-summary .result-rewards>span{min-height:32px;padding:4px 7px}
