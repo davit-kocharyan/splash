@@ -93,3 +93,14 @@
 .journey-stop.locked .journey-node-face,.journey-stop.awaiting-unlock .journey-node-face{color:#d4e9f2;opacity:1;text-shadow:0 1px 0 #173b53}
 .journey-stop.locked .journey-node-rating,.journey-stop.awaiting-unlock .journey-node-rating{--node-star-rim:#244f63;--node-star-shadow:#133b50;--node-star-lip:#99cbd2;--node-star-fill-top:#d8f4e7;--node-star-fill-bottom:#87c9c4}
 .journey-stop .journey-finale-number{font-family:'Fredoka',sans-serif;background:#123e58;border-color:#ffe3a0;color:#fff0c8;font-weight:600}
+
+.journey-panel .journey-upcoming-world{background:radial-gradient(ellipse at 50% 40%,#57c9c91e,transparent 64%)}
+.journey-panel .journey-upcoming-world .journey-world-heading{border-color:#82d6d080;background:linear-gradient(150deg,#195368,#142e4a)}
+.journey-upcoming-world .journey-world-emblem{color:#a5eee4;background:#286577}
+.journey-panel .journey-upcoming-world h3{color:#ffda8d}
+.journey-path .journey-teaser-line{stroke:#8cc9c39c;stroke-width:4px;stroke-dasharray:3 12}
+.journey-panel .journey-end{background:#173d57}
+@media(max-width:380px){
+ .journey-panel .journey-chapters{gap:2px;padding-inline:4px}
+ .journey-panel .journey-chapters button{min-width:35px}
+}
