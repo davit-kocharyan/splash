@@ -1,12 +1,12 @@
-import {journeyLayout} from './journey-layout';
+import type {JourneySection} from './journey-layout';
 import {journeyArtDefinitions} from './journey-art-data';
 import {variation} from './terrain';
 export type JourneyDecoration={art:number;x:number;y:number;width:number;height:number;flip:boolean;accent:number};
-const layout=journeyLayout();
 /** A sparse selection of distinct landmarks leaves room around the level path. */
-export function journeyDecorations(world:number,w:number,h:number){
+export function journeyDecorations(section:JourneySection,w:number){
+ const {world,height:h,inviteY}=section;
  const random=(i:number)=>variation(i,world*7919+1327,53),routeWidth=Math.min(720,w),offset=(w-routeWidth)/2;
- const nodes=layout.worlds[world].nodes.map(n=>({x:offset+n.x/100*routeWidth,y:n.y}));
+ const nodes=section.nodes.map(n=>({x:offset+n.x/100*routeWidth,y:n.y}));
  type Route={items:JourneyDecoration[];cost:number};let routes:Route[]=[{items:[],cost:0}];
  const order=[0,1,2,3,4,5];
  for(let i=order.length-1;i>0;i--){const j=Math.floor(random(i+100)*(i+1));[order[i],order[j]]=[order[j],order[i]]}
@@ -22,6 +22,7 @@ export function journeyDecorations(world:number,w:number,h:number){
    const width=Math.min(base*shrink,165*aspect),height=width/aspect,edge=10+random(i+40)*12,band=Math.min(w,1080),left=(w-band)/2,x=side?left+edge+width/2:left+band-edge-width/2,y=slot+dy;
    const l=x-width/2,r=x+width/2,top=y-height,bottom=y;
    if(top<(world===0?245:160)||bottom>h-60||l<6||r>w-6)continue;
+   if(inviteY!==null&&top<inviteY+35&&bottom>inviteY-35&&l<w/2+115&&r>w/2-115)continue;
    if(nodes.some(n=>Math.hypot(Math.max(l-n.x,0,n.x-r),Math.max(top-n.y,0,n.y-bottom))<54))continue;
    let clear=true;for(let j=0;j<=8;j++){const yy=top+(bottom-top)*j/8,px=pathX(yy);if(px>=l-23&&px<=r+23){clear=false;break}}if(!clear)continue;
    const score=(1-shrink)*200+Math.abs(dy)*.3+(side===preferred?0:8);

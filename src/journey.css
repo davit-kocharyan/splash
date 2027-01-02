@@ -102,7 +102,7 @@
 .journey-panel .journey-end{background:#173d57}
 
 /* An optional leaderboard challenge sits between dives, clear of their hit targets. */
-.journey-endless-stop{--half:min(103px,calc(50% - 12px));position:absolute;left:clamp(calc(var(--half) + 12px),var(--path-x),calc(100% - var(--half) - 12px));width:min(206px,calc(100% - 24px));transform:translate(-50%,-50%);pointer-events:none}
+.journey-endless-stop{position:absolute;left:50%;width:min(206px,calc(100% - 24px));transform:translate(-50%,-50%);pointer-events:none}
 .journey-endless-invite{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:46px;width:100%;padding:3px 12px 3px 4px;border:1px solid #99ddd8;border-radius:25px;background:linear-gradient(155deg,#2a8490,#13546a);color:#fff4d7;box-shadow:0 3px 0 #124455,inset 0 1px 0 #cef6ed59;text-align:left}
 .journey-endless-invite:active{translate:0 2px;box-shadow:0 1px 0 #124455}
 .journey-endless-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:linear-gradient(#ffda85,#e4aa49);border:1px solid #ffe5ab;color:#194f62;box-shadow:inset 0 -2px 0 #b27b37}

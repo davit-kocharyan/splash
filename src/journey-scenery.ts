@@ -2,16 +2,17 @@ import {drawAsset} from './assets';
 import {variation} from './terrain';
 import {drawJourneyArtwork,loadJourneyArtwork,type JourneySheet} from './journey-art';
 import {journeyDecorations} from './journey-decor';
-import {journeyLayout} from './journey-layout';
+import type {JourneyLayout,JourneySection} from './journey-layout';
 const flora=[['sea-fan','anemone','tube-sponge','grass','pink-coral','eelgrass'],['grass','tube-sponge','anemone','sea-fan','eelgrass','pink-coral'],['eelgrass','grass','anemone','kelp','sea-fan','tube-sponge'],['anemone','sea-fan','tube-sponge','grass','pink-coral','eelgrass'],['pink-coral','tube-sponge','anemone','sea-fan','grass','eelgrass'],['sea-fan','grass','pink-coral','anemone','tube-sponge','eelgrass']];
 const lightColors=['#9cf6d51b','#75cbe61a','#a5f6ad19','#c5f4ff24','#ffac6b22','#a6e9ec22'];
-function paint(canvas:HTMLCanvasElement,world:number,width:number,height:number,sheet:JourneySheet){
+function paint(canvas:HTMLCanvasElement,section:JourneySection,width:number,sheet:JourneySheet){
+ const {world,height}=section;
  // Keep the art lane centered, but allow its lighting to fade across the full viewport.
  const w=Math.min(1080,width),h=height,offset=(width-w)/2,density=Math.min(1,Math.sqrt(1500000/(width*h)));canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(h*density);
  const c=canvas.getContext('2d')!;c.scale(density,density);c.translate(offset,0);const rand=(i:number)=>variation(i,world*471+59,4);
  const glow=(x:number,y:number,r:number,color:string)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  glow(w*(.25+rand(0)*.5),h*.48,w*.65,lightColors[world]);
- for(const p of journeyDecorations(world,w,h)){
+ for(const p of journeyDecorations(section,w)){
   glow(p.x-p.width*.15,p.y-p.height*.5,p.width*.8,lightColors[world]);
   // Every landmark has its own complete painted seabed base.
   drawJourneyArtwork(c,sheet,p.art,p.x,p.y,p.width,p.height,p.flip,.82);
@@ -25,19 +26,19 @@ function paint(canvas:HTMLCanvasElement,world:number,width:number,height:number,
  canvas.dataset.artwork='ready';
 }
 /** Small, complete landmarks bridge adjacent worlds without covering the route. */
-function paintTransition(canvas:HTMLCanvasElement,world:number,width:number,sheet:JourneySheet){
+function paintTransition(canvas:HTMLCanvasElement,world:number,width:number,sheet:JourneySheet,layout:JourneyLayout){
  const w=Math.min(1080,width),h=220;canvas.width=Math.ceil(width);canvas.height=h;const c=canvas.getContext('2d')!;c.translate((width-w)/2,0);
- const section=journeyLayout().worlds[world],previous=journeyLayout().worlds[world-1].nodes.at(-1)!,next=section.nodes[0];
+ const section=layout.worlds[world],previous=layout.worlds[world-1].nodes.at(-1)!,next=section.nodes[0];
  const routeWidth=Math.min(720,w),offset=(w-routeWidth)/2,pathX=offset+(previous.x*.75+next.x*.25)/100*routeWidth;
- const used=new Set(journeyDecorations(world,w,section.height).map(p=>p.art)),art=[0,1,2,3,4,5].find(i=>!used.has(i))??5;
+ const used=new Set(journeyDecorations(section,w).map(p=>p.art)),art=[0,1,2,3,4,5].find(i=>!used.has(i))??5;
  const frame=sheet.frames[art],size=Math.min(108,w*(world%2===0?.22:.27)),height=Math.min(108,size*frame.h/frame.w),x=pathX>w/2?20+size/2:w-20-size/2;
  drawJourneyArtwork(c,sheet,art,x,148,size,height,world%2===0,.84);canvas.dataset.artwork='ready';
 }
 /** Nearby worlds load on demand; leaving a world releases its canvas pixels. */
-export function paintJourneyScenery(panel:HTMLElement){
+export function paintJourneyScenery(panel:HTMLElement,layout:JourneyLayout){
  const canvases=Array.from(panel.querySelectorAll<HTMLCanvasElement>('.journey-scenery')),painted=new WeakSet<HTMLCanvasElement>(),near=new Set<HTMLCanvasElement>(),pending=new WeakSet<HTMLCanvasElement>();let observer:IntersectionObserver|undefined,disposed=false;
  const draw=(canvas:HTMLCanvasElement)=>{if(disposed||painted.has(canvas)||pending.has(canvas))return;pending.add(canvas);
-  void loadJourneyArtwork(Number(canvas.dataset.sceneryWorld)).then(sheet=>{if(disposed||!near.has(canvas)||!canvas.isConnected)return;if(canvas.dataset.transition)paintTransition(canvas,Number(canvas.dataset.sceneryWorld),panel.clientWidth,sheet);else paint(canvas,Number(canvas.dataset.sceneryWorld),panel.clientWidth,Number(canvas.dataset.height),sheet);painted.add(canvas)}).catch(()=>{canvas.dataset.artwork='unavailable'}).finally(()=>pending.delete(canvas));
+  void loadJourneyArtwork(Number(canvas.dataset.sceneryWorld)).then(sheet=>{if(disposed||!near.has(canvas)||!canvas.isConnected)return;if(canvas.dataset.transition)paintTransition(canvas,Number(canvas.dataset.sceneryWorld),panel.clientWidth,sheet,layout);else paint(canvas,layout.worlds[Number(canvas.dataset.sceneryWorld)],panel.clientWidth,sheet);painted.add(canvas)}).catch(()=>{canvas.dataset.artwork='unavailable'}).finally(()=>pending.delete(canvas));
  };
  if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>{for(const entry of entries){const canvas=entry.target as HTMLCanvasElement;if(entry.isIntersecting){near.add(canvas);draw(canvas)}else{near.delete(canvas);painted.delete(canvas);canvas.width=canvas.height=1}}},{root:panel,rootMargin:'450px'});for(const canvas of canvases)observer.observe(canvas)}else for(const canvas of canvases){near.add(canvas);draw(canvas)}
  let previousWidth=panel.clientWidth;const resize=new ResizeObserver(()=>{if(Math.abs(panel.clientWidth-previousWidth)<1)return;previousWidth=panel.clientWidth;for(const canvas of near){painted.delete(canvas);draw(canvas)}});resize.observe(panel);
