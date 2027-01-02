@@ -165,7 +165,6 @@
  width:min(100%,530px);margin:auto;min-height:100%;display:flex;flex-direction:column;
  justify-content:space-between;gap:clamp(12px,2vh,22px);
 }
-.fish-collection-page .fish-picker-header{padding:0 0 12px}
 .fish-collection-page .fish-picker-body{display:flex;flex-direction:column;max-width:none;overflow:visible;padding:0;gap:clamp(12px,2vh,22px)}
 .fish-collection-page .fish-stage{height:clamp(144px,25dvh,250px)}
 .fish-collection-page .fish-build-info{display:grid;gap:16px}
@@ -173,8 +172,7 @@
 .fish-collection-page .fish-perk,.fish-collection-page .fish-done{margin:0;max-width:none}
 .fish-collection-page .fish-done{width:100%;min-height:48px}
 @media (orientation:landscape) and (min-width:550px){
- .fish-collection-page .fish-picker-panel{width:min(100%,960px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"header header" "preview build" "skill done";gap:12px clamp(18px,4vw,60px);align-content:center;align-items:center}
- .fish-collection-page .fish-picker-header{grid-area:header}
+ .fish-collection-page .fish-picker-panel{width:min(100%,960px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"preview build" "skill done";gap:12px clamp(18px,4vw,60px);align-content:center;align-items:center}
  .fish-collection-page .fish-picker-body{display:contents}
  .fish-collection-page .fish-preview{grid-area:preview;overflow:visible}
  .fish-collection-page .fish-build-info{grid-area:build;overflow:visible}
