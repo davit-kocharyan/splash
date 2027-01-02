@@ -153,3 +153,7 @@ html:not(.ios-app) .journey-panel :is(.journey-top .icon-btn,.journey-wallet,.jo
 .journey-panel .journey-intro .journey-world-heading{position:relative;inset:auto;transform:none}
 @media(min-width:1000px) and (min-height:541px){.journey-intro{padding-top:calc(144px + var(--safe-top))}}
 @media(max-height:540px) and (min-width:550px){.journey-intro{padding-top:calc(86px + var(--safe-top))}}
+
+.journey-scenery>canvas{position:absolute;left:0;top:0;display:block}
+
+.journey-end>.journey-endless-invite{width:min(206px,100%);margin:0 auto 16px}

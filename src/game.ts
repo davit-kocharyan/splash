@@ -1,3 +1,4 @@
+import {renderDetail} from './render-quality';
 import {haptic} from './device';
 import {caveTrailY} from './endless';
 import {signatureDepth,signatureType} from './adventure-goals';
@@ -5,7 +6,7 @@ import {courseSection} from './course-director';
 import {Onboarding,practiceGemTrail,practiceMineX} from './onboarding';
 import {playtestConfig} from './playtest-config';
 import {characters,levels,physics,powerups,rng,save,persist} from './data';
-import {canvas,ctx,W,H,background,withSpriteLayer,beginActorLayer,finishActorLayer,fish,gem,obstacle,ellipse,path,strokeLine} from './art';
+import {canvas,ctx,W,H,background,withSpriteLayer,beginActorLayer,beginFeedbackLayer,finishActorLayer,fish,gem,obstacle,ellipse,path,strokeLine} from './art';
 import {drawAsset} from './assets';
 import {bubble,powerBadge,currentFlow,waterSplash,jumpPopup,collisionPuff,abilityBurst} from './effects';
 import {effect} from './audio';
@@ -82,12 +83,21 @@ export class Game{
   }
   if(y>=0&&(type==='gem'||type==='hidden'||type==='treasure'||type.startsWith('power:')))y=Math.min(y,this.floorAt(x)-(type==='treasure'?20:28));let e=this.entities.find(e=>!e.active);if(!e){e={} as Entity;this.entities.push(e)}Object.assign(e,{jumpCrossing:'ahead',swimVX:0,swimVY:0,swimAngle:0,swimPhase:0,mastered:false,vault:false,practice:false,layoutReady:false,groundAngle:seat?.angle??0,groundY:seat?.y??0,variant,active:!(this.mode==='adventure'&&x>=this.finishX-55)&&(!isPickup(type)||x>=this.pickupStartX),type,x,y,baseY:y,baseX:x,motionAge:0,r,value,group,phase:this.rand()*6.28,near:false,boss:false,warning:false,firing:false,pulse:0,targetY:y,attackCycle:-1,motionSpeed:1,cave:undefined,source:undefined});if((type==='hook'||type==='anchor')&&e.active){e.source=this.spawn('boat',x-42,-3,26);e.baseX=e.source.baseX+e.source.r*1.7}if(type==='rock'&&seat&&seat.roughness>Math.max(10,r*.4))e.active=false;this.clearEntity(e,true);if(e.active&&['rock','coral','vent','kelp','treasure'].includes(type))this.sceneryReservations.reserve(e.baseX,e.r*1.7);return e}
  clearEntity(e:Entity,settle=false){
-  if(!e.active||e.y<0||['boat','bird','current'].includes(e.type)||e.boss)return;
+  if(!this.passages.length||!e.active||e.y<0||['boat','bird','current'].includes(e.type)||e.boss)return;
   const f=entityFootprint(e.type,e.r);let y=e.y;
   for(const p of this.passages){const safe=caveClearY(p,e.x,y,f,e.cave===p);if(safe===null){e.active=false;return}if(Math.abs(safe-y)>.01&&(e.type==='treasure'&&e.layoutReady||['hook','anchor','vent','gate','ice','kelp','rock','coral'].includes(e.type))){e.active=false;return}y=safe}
   if(Math.abs(y-e.y)>.001){e.y=y;if(settle)e.baseY=y}
  }
- burst(x:number,y:number,color:string,n=12){for(let i=0;i<n;i++){let p=this.particles.find(p=>!p.active);if(!p){p={} as Particle;this.particles.push(p)}const a=Math.random()*Math.PI*2,s=30+Math.random()*130;Object.assign(p,{active:true,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.6,max:1,color,r:2+Math.random()*3})}}
+ burst(x:number,y:number,color:string,n=12){
+  const count=Math.max(1,Math.round(n*renderDetail()));let slot=0;
+  for(let i=0;i<count;i++){
+   while(this.particles[slot]?.active)slot++;
+   let p=this.particles[slot++];
+   if(!p){p={} as Particle;this.particles.push(p)}
+   const a=Math.random()*Math.PI*2,s=30+Math.random()*130;
+   Object.assign(p,{active:true,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.6,max:1,color,r:2+Math.random()*3});
+  }
+ }
  addSplash(strength=1,entry=false){let ripple=this.ripples.find(r=>!r.active);if(!ripple){ripple={active:true,x:0,age:0,strength:1,angle:0,entry:false};this.ripples.push(ripple)}Object.assign(ripple,{active:true,x:this.x,age:0,strength,angle:Math.atan2(Math.abs(this.vy),this.forwardSpeed),entry})}
  updateEffects(dt:number){
   for(const fx of this.abilityBursts)fx.age+=dt;this.abilityBursts=this.abilityBursts.filter(fx=>fx.age<.85);
@@ -111,12 +121,13 @@ export class Game{
   if(opponent){opponent.active=false;this.deathPuffs.push({x:opponent.x,y:opponent.y})}
   this.burst(this.x,this.y,'#ffe1af',30);if(this.deathPuffs[1])this.burst(this.deathPuffs[1].x,this.deathPuffs[1].y,'#c6f3f1',23);effect('hit');if(save.settings.vibration)haptic(70);this.onHUD();
  }
- generate(){
+ generate(extraLead=0){
   if(this.tutorialActive)return;
-  if(this.nextChunk>=this.x+worldViewport(W,H).generateAhead)return;
+  const horizon=this.x+worldViewport(W,H).generateAhead+extraLead;
+  if(this.nextChunk>=horizon)return;
   const lastGroup=this.groupId,before=new Map<number,number>();
   for(const e of this.entities)if(e.active&&e.group&&isPickup(e.type))before.set(e.group,(before.get(e.group)||0)+1);
-  if(this.mode==='endless')this.generateEndless();else this.generateAdventure();
+  if(this.mode==='endless')this.generateEndless(horizon);else this.generateAdventure(horizon);
   this.prepareCollectibles();
   for(const e of this.entities)if(e.active&&['rock','coral','vent','kelp','treasure'].includes(e.type))this.sceneryReservations.reserve(e.baseX,e.r*1.7);
   this.sceneryReservations.prune(this.x-worldViewport(W,H).retireBehind-500);
@@ -272,9 +283,9 @@ export class Game{
  }
  recordFrame(seconds:number){if(this.running&&!this.paused&&!this.dying&&seconds>0&&seconds<.25){this.frameCount++;this.frameSeconds+=seconds;if(seconds>1/40)this.slowFrames++}}
  abilityVisual(kind:string,x=this.x,y=this.y){this.abilityBursts.push({kind,x,y,age:0});effect('ability:'+kind);if(save.settings.vibration&&['cutter','pulse','grace'].includes(kind))haptic(kind==='pulse'?[12,18,12]:12)}
- generateAdventure(){
+ generateAdventure(horizon:number){
   const levelLength=this.finishX,finaleSpan=levels[this.level-1].finale?175*adventureDifficulty(this.level,.5).speed*10:0;
-  while(this.nextChunk<this.x+worldViewport(W,H).generateAhead){
+  while(this.nextChunk<horizon){
    const x=this.nextChunk,progress=Math.min(1,x/levelLength),d=adventureDifficulty(this.level,progress);if(x>=levelLength-230){this.nextChunk=Infinity;break}
    if(finaleSpan&&x>=levelLength-finaleSpan){this.addFinale(x);this.nextChunk=Infinity;break}
    if(x>=this.scriptAt&&x+Math.max(2600,encounterLength(175*d.speed,d.encounterSlots)+230)<levelLength-finaleSpan){const length=this.addSetpiece(x,this.openSections++);this.nextChunk=x+length;this.nextPassage=Math.max(this.nextPassage,this.nextChunk+350);this.scriptAt=this.nextChunk+3400;continue}
@@ -297,8 +308,8 @@ export class Game{
    if(d.deepBonuses&&!(this.level===8&&air))this.deepBonuses(x,length,d.tier);
   }
  }
- generateEndless(){
-  while(this.nextChunk<this.x+worldViewport(W,H).generateAhead){
+ generateEndless(horizon:number){
+  while(this.nextChunk<horizon){
     const x=this.nextChunk,d=endlessDifficulty(x*.08);
     if(x>=this.scriptAt){const length=this.addSetpiece(x,Math.floor(x/2400));this.nextChunk=x+length;this.nextPassage=Math.max(this.nextPassage,this.nextChunk+300);this.scriptAt=this.nextChunk+3300;continue}
     if(x>=this.routeAt){this.addSpecialistRoute(x,Math.floor(x/3000));this.routeAt=x+4500}
@@ -370,7 +381,9 @@ if(!autoEntry)this.updateTutorial(dt,wasWater&&this.y<0);
 this.generate();
  for(const section of this.setpieces)if(!section.seen&&section.start-this.x<this.forwardSpeed*3){section.seen=true;if(section.finale){this.banner=section.name;this.bannerTime=2.2;this.finaleSeen=true}}
  for(const route of this.routes)if(route.entrance&&this.x>route.entrance.x+20)route.seen=true;
- this.setpieces=this.setpieces.filter(s=>s.start+s.length>this.x-worldViewport(W,H).retireBehind);this.routes=this.routes.filter(s=>s.start+s.length>this.x-worldViewport(W,H).retireBehind);
+ const viewport=worldViewport(W,H),retireX=this.x-viewport.retireBehind;
+ if(this.setpieces.length&&this.setpieces[0].start+this.setpieces[0].length<=retireX)this.setpieces=this.setpieces.filter(s=>s.start+s.length>retireX);
+ if(this.routes.length)this.routes=this.routes.filter(s=>s.start+s.length>retireX);
 {
   if(this.mode==='endless'&&this.difficulty.tier>this.difficultyTier){this.difficultyTier=this.difficulty.tier;this.banner=this.difficulty.name+' waters · '+this.difficulty.speed.toFixed(1)+'× speed';this.bannerTime=2.4;effect('power')}
   for(const p of this.passages){
@@ -384,9 +397,9 @@ this.generate();
     }
     if(!p.cleared&&this.x>p.start+p.length+24){p.cleared=true;if(p.entered){this.passagesCleared++;if(!p.hit){const bonus=5+p.tier;this.gems+=bonus;this.award('Cave explored · +'+bonus+' gems',250+p.tier*80)}else this.award('Cave explored',100)}}
   }
-  this.passages=this.passages.filter(p=>p.start+p.length>this.x-Math.max(700,worldViewport(W,H).retireBehind));
+  this.passages=this.passages.filter(p=>p.start+p.length>this.x-Math.max(700,viewport.retireBehind));
 }
-const viewport=worldViewport(W,H);const magnet=build.magnet*(this.active.magnet?3:1)*(this.frenzy>0?2:1);for(const e of this.entities){if(!e.active)continue;if(e.boss&&this.x<e.baseX-60)continue;if(!e.boss&&e.x<this.x-viewport.retireBehind){e.active=false;if(e.group)this.groups.delete(e.group);continue}if(!e.boss&&e.x>this.x+viewport.updateAhead)continue;
+const magnet=build.magnet*(this.active.magnet?3:1)*(this.frenzy>0?2:1);for(const e of this.entities){if(!e.active)continue;if(e.boss&&this.x<e.baseX-60)continue;if(!e.boss&&e.x<this.x-viewport.retireBehind){e.active=false;if(e.group)this.groups.delete(e.group);continue}if(!e.boss&&e.x>this.x+viewport.updateAhead)continue;
 const obstacleBeforeX=e.x,obstacleBeforeY=e.y;
 if(e.x>this.x&&e.x-this.x<180&&Math.abs(e.y-this.y)<110)this.faceFocus=Math.max(this.faceFocus,1-(e.x-this.x)/180);
 if(e.type==='vent'||e.type==='gate'||e.type==='mine'){const cycle=hazardCycle(e.type,this.time,e.phase);const was=e.warning;e.warning=cycle.warning;e.firing=cycle.active;e.pulse=cycle.pulse;if(e.warning&&!was&&e.x-this.x<550&&e.x>this.x)effect('warning:'+e.type)}
@@ -529,6 +542,9 @@ for(const ripple of this.ripples)if(ripple.active){
 }
 for(const e of this.entities){
  if(!e.active||e.boss&&this.x<e.baseX-60)continue;const x=toX(e.x);const margin=Math.max(120,e.r*s*5);if(x< -margin||x>W+margin)continue;const y=nearSurfaceY(e.x,e.y);
+ // Lines on hooks and anchors can still cross the viewport when the hazard is offscreen.
+ const verticalReach=Math.max(140,e.r*5,e.type==='kelp'?e.r*9:0,e.type==='vent'?220:0)*s;
+ if((y+verticalReach<0||y-verticalReach>H)&&e.type!=='hook'&&e.type!=='anchor')continue;
  if(e.type==='gem'||e.type==='hidden'){
   if(e.type==='hidden'&&this.char.id!=='angler')continue;
   gem(x,y,e.r*s,e.value>=10?2:e.value>=5?1:0,t,e.phase);
@@ -573,7 +589,8 @@ if(!shark&&!cue&&!this.dying&&!this.abilityBursts.length&&(this.bannerTime<=0||h
  if(hasScorePopup)drawScores();
  finishActorLayer();return;
 }
-finishActorLayer();beginActorLayer();
+// The entrance cue is drawn last and needs no second full-screen layer.
+if(shark||this.dying||this.abilityBursts.length||this.bannerTime>0)beginFeedbackLayer();
 if(shark){
   const duration=shark.boss?sharkBehavior.bossWarning:sharkBehavior.warning[shark.variant];
   const age=shark.boss?shark.motionAge%sharkBehavior.bossPeriod:shark.motionAge;

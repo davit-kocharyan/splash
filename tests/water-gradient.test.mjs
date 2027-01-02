@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './load-ts.mjs';
 
-const {writeWaterStrip,waterStripWidth:w,waterStripHeight:h}=await loadTS('../src/water-gradient.ts');
+const {writeWaterStrip,waterStripWidth:w,waterStripHeight:h}=await loadTS('../src/ocean-textures.ts');
 const {waterPalette}=await loadTS('../src/themes.ts');
 
 test('water dithering preserves each palette and breaks up flat color bands in deep water',()=>{

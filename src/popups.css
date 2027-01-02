@@ -169,3 +169,5 @@
 .popup-scene:has(.home-screen) + #app > .overlay{
  background-color:rgba(4,32,48,.60);
 }
+
+.popup-scene *,.popup-scene *::before,.popup-scene *::after{animation-play-state:paused!important}

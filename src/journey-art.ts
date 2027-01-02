@@ -1,6 +1,7 @@
 import {journeyArtDefinitions} from './journey-art-data';
+import {rasterImage} from './raster-image';
 import type {Frame} from './atlas-frames';
-export type JourneySheet={image:HTMLImageElement;frames:Frame[]};
+export type JourneySheet={image:HTMLImageElement|HTMLCanvasElement;frames:Frame[]};
 const cached=new Map<number,JourneySheet>(),pending=new Map<number,Promise<JourneySheet>>();
 export function getJourneyArtwork(world:number){const sheet=cached.get(world);if(sheet){cached.delete(world);cached.set(world,sheet)}return sheet}
 /** Decode only nearby map worlds, without adding all six atlases to the boot loader. */
@@ -10,7 +11,7 @@ export function loadJourneyArtwork(world:number):Promise<JourneySheet>{
  const definition=journeyArtDefinitions[world];
  const promise=new Promise<JourneySheet>((resolve,reject)=>{
   const image=new Image();image.decoding='async';
-  image.onload=async()=>{try{await image.decode();const sheet={image,frames:definition.frames.map(([x,y,w,h])=>({x:x*image.naturalWidth,y:y*image.naturalHeight,w:w*image.naturalWidth,h:h*image.naturalHeight}))};cached.set(world,sheet);while(cached.size>3)cached.delete(cached.keys().next().value!);pending.delete(world);resolve(sheet)}catch{pending.delete(world);reject(new Error('Map artwork could not decode'))}};
+  image.onload=async()=>{try{await image.decode();const sheet={image:rasterImage(image),frames:definition.frames.map(([x,y,w,h])=>({x:x*image.naturalWidth,y:y*image.naturalHeight,w:w*image.naturalWidth,h:h*image.naturalHeight}))};cached.set(world,sheet);while(cached.size>3)cached.delete(cached.keys().next().value!);pending.delete(world);resolve(sheet)}catch{pending.delete(world);reject(new Error('Map artwork could not decode'))}};
   image.onerror=()=>{pending.delete(world);reject(new Error('Map artwork could not load'))};image.src=definition.url;
  });pending.set(world,promise);return promise;
 }

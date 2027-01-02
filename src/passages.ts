@@ -116,7 +116,18 @@ function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>numbe
 
 type CaveTile={canvas:HTMLCanvasElement;left:number;width:number};
 type CaveArt={canvas:HTMLCanvasElement;left:number;top:number;width:number;height:number;textured:boolean;tiles:CaveTile[];next:number;density:number};
-const cached=new WeakMap<Passage,CaveArt>(),pending=new WeakSet<Passage>();
+const cached=new WeakMap<Passage,CaveArt>(),pending=new Map<Passage,()=>void>();
+let preparing=true;
+export function suspendPassageArt(){
+ preparing=false;
+ for(const cancel of pending.values())cancel();
+ pending.clear();
+}
+export function resumePassageArt(passages:readonly Passage[]){
+ if(preparing)return;
+ preparing=true;
+ for(const passage of passages)preparePassage(passage);
+}
 function bakePassage(p:Passage){
  const padding=p.length*.1+32,left=p.start-padding,width=p.length+padding*2;
  let top=Infinity,bottom=-Infinity;
@@ -131,9 +142,8 @@ function bakePassage(p:Passage){
 }
 /** One bounded tile per idle task avoids baking a whole long cave in a gameplay frame. */
 export function preparePassage(p:Passage){
- if(pending.has(p))return;let art=cached.get(p);
+ if(!preparing||pending.has(p))return;let art=cached.get(p);
  if(art&&art.textured===caveMaterialReady()&&art.next>=art.width)return;
- pending.add(p);
  const paint=(deadline?:IdleDeadline)=>{
   if(deadline&&!deadline.didTimeout&&deadline.timeRemaining()<4){schedule();return}
   if(!art||art.textured!==caveMaterialReady()){art=bakePassage(p);schedule();return}
@@ -145,7 +155,13 @@ export function preparePassage(p:Passage){
   }
   if(art.next<art.width)schedule();else pending.delete(p);
  };
- const schedule=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(paint,{timeout:1000});else setTimeout(paint,16)};schedule();
+ const schedule=()=>{
+  if(typeof window.requestIdleCallback==='function'){
+   const id=window.requestIdleCallback(paint,{timeout:1000});pending.set(p,()=>window.cancelIdleCallback(id));
+  }else{
+   const id=window.setTimeout(paint,16);pending.set(p,()=>window.clearTimeout(id));
+  }
+ };schedule();
 }
 export function drawPassage(p:Passage,toX:(x:number)=>number,toY:(y:number)=>number,s:number,t:number){
  let art=cached.get(p);if(!art)art=bakePassage(p);preparePassage(p);

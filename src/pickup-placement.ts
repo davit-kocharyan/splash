@@ -26,10 +26,12 @@ export function hazardSpace(e:LayoutEntity,floorAt:(x:number)=>number,lookahead=
 }
 export function spaceContains(space:HazardSpace,x:number,y:number,padding=0){return x>=space.left-padding&&x<=space.right+padding&&y>=space.top-padding&&y<=space.bottom+padding}
 type Band={lo:number;hi:number;regions:Map<number,string>};
-type GeometryCache=Map<string,Band[]>;
+type GeometryCache=Map<number,Map<number,Band[]>>;
 /** Fish-sized open bands across a reward, including sand, rounded mouths and ledges. */
 function openBands(x:number,r:number,passages:Passage[],floorAt:(x:number)=>number,grounded=false,cache?:GeometryCache){
- const key=x.toFixed(3)+':'+r+':'+grounded,cached=cache?.get(key);if(cached)return cached;
+ const radiusKey=grounded?-r:r,key=Math.round(x*1000);
+ let column=cache?.get(radiusKey);
+ const cached=column?.get(key);if(cached)return cached;
  const side=Math.max(30,r+12),margin=grounded?25:30;let ground=Infinity;
  for(let i=0;i<=8;i++)ground=Math.min(ground,floorAt(x-side+side*2*i/8));
  let bands:Band[]=[{lo:-125,hi:ground-margin,regions:new Map()}];
@@ -41,7 +43,8 @@ function openBands(x:number,r:number,passages:Passage[],floorAt:(x:number)=>numb
   const openings=[{lo:-125,hi:(roofPresent?roof:floor)-margin,region:'above'},{lo:roofPresent?ceiling+margin:-125,hi:floor-margin,region:'tunnel'},...(p.raised?[{lo:bottom+margin,hi:ground-margin,region:'below'}]:[])];
   bands=bands.flatMap(band=>openings.map(open=>({lo:Math.max(band.lo,open.lo),hi:Math.min(band.hi,open.hi),regions:new Map([...band.regions,[p.id,open.region] as [number,string]])}))).filter(b=>b.lo<=b.hi);
  }
- cache?.set(key,bands);return bands;
+ if(cache){if(!column){column=new Map();cache.set(radiusKey,column)}column.set(key,bands)}
+ return bands;
 }
 export function pickupGeometryClear(x:number,y:number,r:number,passages:Passage[],floorAt:(x:number)=>number,cache?:GeometryCache){return openBands(x,r,passages,floorAt,false,cache).some(b=>y>=b.lo&&y<=b.hi)}
 /** Used by attraction too, so magnets never drag gems through a wall or sand bank. */
@@ -52,7 +55,31 @@ export function pickupLineClear(a:{x:number;y:number},b:{x:number;y:number},pass
  }return true;
 }
 export type PickupAnchor={x:number;y:number;regions:Map<number,string>};
-export function pickupCandidates(e:LayoutEntity,spaces:HazardSpace[],passages:Passage[],floorAt:(x:number)=>number,speed:number,previous?:PickupAnchor,finish=Infinity,neighbors:LayoutEntity[]=[],cache?:GeometryCache):PickupAnchor[]{
+type SegmentSample={u:number;bands:Band[];hazards:HazardSpace[]};
+type Segment={steps:number;samples:SegmentSample[]};
+type SegmentCache=Map<number,Map<number,Segment>>;
+// Routes revisit the same horizontal samples at different heights. Cache each
+// sample as it is reached; blocked routes stop at their first obstruction.
+function segmentClear(from:PickupAnchor,x:number,y:number,spaces:HazardSpace[],passages:Passage[],floorAt:(x:number)=>number,geometry?:GeometryCache,segments?:SegmentCache){
+ let ends=segments?.get(from.x);
+ let segment=ends?.get(x);
+ if(!segment){
+  segment={steps:Math.max(1,Math.ceil((x-from.x)/20)),samples:[]};
+  if(segments){if(!ends){ends=new Map();segments.set(from.x,ends)}ends.set(x,segment)}
+ }
+ for(let i=0;i<segment.steps;i++){
+  let sample=segment.samples[i];
+  if(!sample){
+   const u=(i+1)/segment.steps,wx=from.x+(x-from.x)*u;
+   sample={u,bands:openBands(wx,8,passages,floorAt,false,geometry),hazards:spaces.filter(s=>wx>=s.left-8&&wx<=s.right+8)};
+   segment.samples.push(sample);
+  }
+  const wy=from.y+(y-from.y)*sample.u;
+  if(!sample.bands.some(b=>wy>=b.lo&&wy<=b.hi)||sample.hazards.some(s=>wy>=s.top-8&&wy<=s.bottom+8))return false;
+ }
+ return true;
+}
+export function pickupCandidates(e:LayoutEntity,spaces:HazardSpace[],passages:Passage[],floorAt:(x:number)=>number,speed:number,previous?:PickupAnchor,finish=Infinity,neighbors:LayoutEntity[]=[],cache?:GeometryCache,segments?:SegmentCache,exactOnly=false):PickupAnchor[]{
  const grounded=e.type==='treasure',shifts=grounded||e.type.startsWith('power:')?[0,-48,48,-96,96,-160,160]:[0];
  const candidates:{point:PickupAnchor;cost:number}[]=[];
  for(const shift of shifts){const x=e.baseX+shift;if(x<60||x>=finish-80||previous&&x<=previous.x+12)continue;
@@ -65,19 +92,17 @@ export function pickupCandidates(e:LayoutEntity,spaces:HazardSpace[],passages:Pa
    bands=bands.flatMap(b=>space.bottom+e.r<b.lo||space.top-e.r>b.hi?[b]:[{...b,hi:Math.min(b.hi,space.top-e.r-1)},{...b,lo:Math.max(b.lo,space.bottom+e.r+1)}].filter(v=>v.lo<=v.hi));
   }
   for(const band of bands){
+   if(exactOnly&&(e.baseY<band.lo||e.baseY>band.hi))continue;
    const desired=grounded?floorAt(x)-27:Math.max(-125,e.baseY),clamp=(v:number)=>Math.max(band.lo,Math.min(band.hi,v));
-   const ys=grounded?[clamp(desired)]:[clamp(desired),clamp(previous?.y??desired),band.lo+Math.min(3,(band.hi-band.lo)/2),band.hi-Math.min(3,(band.hi-band.lo)/2),(band.lo+band.hi)/2];
+   const ys=exactOnly?[e.baseY]:grounded?[clamp(desired)]:[clamp(desired),clamp(previous?.y??desired),band.lo+Math.min(3,(band.hi-band.lo)/2),band.hi-Math.min(3,(band.hi-band.lo)/2),(band.lo+band.hi)/2];
    for(const y of ys){
     if(grounded&&Math.abs(y-desired)>5)continue;
     if(neighbors.some(p=>Math.abs(p.x-x)<e.r+p.r+10&&Math.abs(p.y-y)<e.r+p.r+10))continue;
-    if(previous){
-     const steps=Math.max(1,Math.ceil((x-previous.x)/20));let clear=true;
-     for(let i=1;i<=steps;i++){const u=i/steps,wx=previous.x+(x-previous.x)*u,wy=previous.y+(y-previous.y)*u;
-      if(!pickupGeometryClear(wx,wy,8,passages,floorAt,cache)||spaces.some(s=>spaceContains(s,wx,wy,8))){clear=false;break}
-     }if(!clear)continue;
-    }
+    if(candidates.some(c=>Math.abs(c.point.x-x)<1&&Math.abs(c.point.y-y)<5))continue;
+    if(previous&&!segmentClear(previous,x,y,spaces,passages,floorAt,cache,segments))continue;
+    if(exactOnly)return [{x,y,regions:band.regions}];
     const score=Math.abs(y-e.baseY)+Math.abs(shift)*.7;
-    if(!candidates.some(c=>Math.abs(c.point.x-x)<1&&Math.abs(c.point.y-y)<5))candidates.push({point:{x,y,regions:band.regions},cost:score});
+    candidates.push({point:{x,y,regions:band.regions},cost:score});
    }
   }
  }
@@ -87,12 +112,29 @@ export function pickupCandidates(e:LayoutEntity,spaces:HazardSpace[],passages:Pa
 /** Keep several possible routes so a trail starts steering before the next obstacle. */
 export function planPickupTrail(items:LayoutEntity[],spaces:HazardSpace[],passages:Passage[],floorAt:(x:number)=>number,speedAt:(x:number)=>number,finish:number,neighbors:LayoutEntity[],initial?:PickupAnchor){
  type Route={last:PickupAnchor|undefined;points:(PickupAnchor|null)[];cost:number};
- const cache:GeometryCache=new Map();
+ const cache:GeometryCache=new Map(),segments:SegmentCache=new Map();
+ const columns=items.map(item=>{
+  const shift=item.type==='treasure'||item.type.startsWith('power:')?160:0;
+  const nearby=neighbors.filter(other=>Math.abs(other.x-item.baseX)<shift+item.r+other.r+10);
+  return {item,speed:speedAt(item.baseX),nearby};
+ });
+ // An unobstructed gem trail already has its cheapest route. Moving a gem by
+ // one unit costs one point and can save at most 0.2 across its two segments.
+ if(items.length>1&&items.every(item=>item.type==='gem'||item.type==='hidden')){
+  const direct:PickupAnchor[]=[];
+  let last=initial;
+  for(const {item,speed,nearby} of columns){
+   const [point]=pickupCandidates(item,spaces,passages,floorAt,speed,last,finish,nearby,cache,segments,true);
+   if(!point)break;
+   direct.push(point);last=point;
+  }
+  if(direct.length===items.length)return direct;
+ }
  let routes:Route[]=[{last:initial,points:[],cost:0}];
- for(const item of items){
+ for(const {item,speed,nearby} of columns){
   const next:Route[]=[];
   for(const route of routes){
-   for(const point of pickupCandidates(item,spaces,passages,floorAt,speedAt(item.baseX),route.last,finish,neighbors,cache)){
+   for(const point of pickupCandidates(item,spaces,passages,floorAt,speed,route.last,finish,nearby,cache,segments)){
     next.push({last:point,points:[...route.points,point],cost:route.cost+Math.abs(point.y-item.baseY)+Math.abs(point.x-item.baseX)*.7+(route.last?Math.abs(point.y-route.last.y)*.1:0)});
    }
    next.push({last:route.last,points:[...route.points,null],cost:route.cost+2400});

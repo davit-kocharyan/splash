@@ -1,4 +1,10 @@
 import {trackImage} from './loading';
-const logo=new Image();logo.decoding='async';trackImage(logo,'Splash logo');logo.src='/splash-crest-v3.webp';
-/** Original illustrated lettering; shared by the loading screen and home. */
-export function gameWordmark(){return '<img class="game-wordmark" src="/splash-crest-v3.webp" width="1200" height="600" alt="Splash!" decoding="async" draggable="false">'}
+
+// Mount the same image the loader decoded whenever Home becomes visible.
+export const homeLogo=new Image(1200,600);
+homeLogo.className='game-wordmark';
+homeLogo.alt='Splash!';
+homeLogo.draggable=false;
+homeLogo.decoding='sync';
+trackImage(homeLogo,'Splash logo');
+homeLogo.src='/splash-crest-v3.webp';

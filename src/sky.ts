@@ -1,3 +1,4 @@
+import {surfaceWaveLimit} from './surface-waves';
 import {variation} from './terrain';
 type HudBounds={left:number;bottom:number};
 let comboBounds:HudBounds|undefined;
@@ -40,6 +41,10 @@ function moonArtwork(radius:number,seed:number){
  const limb=c.createLinearGradient(-radius,0,radius,0);limb.addColorStop(0,'#152f4500');limb.addColorStop(.65,'#152f4500');limb.addColorStop(1,'#152f454a');c.fillStyle=limb;c.fillRect(-radius,-radius,radius*2,radius*2);c.restore();
  c.strokeStyle='#edf0df75';c.lineWidth=.65;c.beginPath();c.arc(0,0,radius-.3,0,Math.PI*2);c.stroke();moonCache.set(key,canvas);while(moonCache.size>6)moonCache.delete(moonCache.keys().next().value!);return canvas;
 }
+export function prepareMoon(width:number,height:number,seed:number){
+ const {radius}=moonPose(width,height,0,1,seed);
+ moonArtwork(radius,seed);
+}
 let starSeed=NaN;
 let stars:{x:number;y:number;r:number;alpha:number;rate:number}[]=[];
 function starsFor(seed:number){
@@ -62,11 +67,11 @@ export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:nu
  for(let i=0;i<field.length;i++){
   const star=field[i],x=((star.x*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+star.y*(h*.56+70),r=star.r;
   // The moon occludes distant stars, including during day/night crossfades.
-  if(Math.hypot(x-mx,y-my)<radius+r+2)continue;
+  if(y-r*2>surface+surfaceWaveLimit*scale||Math.hypot(x-mx,y-my)<radius+r+2)continue;
   c.globalAlpha=night*star.alpha*(.88+Math.sin(t*star.rate+i)*.12);c.fillStyle='#e1eee1';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   if(i%11===0){c.strokeStyle='#dce8e3';c.lineWidth=.7;c.beginPath();c.moveTo(x-r*2,y);c.lineTo(x+r*2,y);c.moveTo(x,y-r*2);c.lineTo(x,y+r*2);c.stroke()}
  }
- if(my+radius>=0&&my-radius<=h){
+ if(my-radius*1.7<=Math.min(h,surface+surfaceWaveLimit*scale)){
   c.globalAlpha=Math.min(1,night/.65);const extent=radius*1.7,art=moonArtwork(radius,seed);let image=art;
   if(occludeMoon){
    moonCutout??=document.createElement('canvas');if(moonCutout.width!==art.width||moonCutout.height!==art.height){moonCutout.width=art.width;moonCutout.height=art.height}

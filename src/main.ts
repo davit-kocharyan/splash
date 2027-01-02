@@ -1,5 +1,5 @@
-import {preloadFishSwim} from './sprites';
-import {measureMoonHud} from './sky';
+import {preloadFishSwim,prepareFishFace} from './sprites';
+import {measureMoonHud,prepareMoon} from './sky';
 import {inNativeApp,onAndroid} from './device';
 import {formatDistance} from './distance-units';
 import './style.css';
@@ -15,18 +15,21 @@ import './mobile-layout.css';
 import {leaderboardRows,leaderboardPodium,rankMedal} from './modal-ui';
 import {queueLevelUnlocks,pendingLevelUnlocks,finishLevelUnlock,clearLevelUnlocks,animateLevelUnlocks} from './journey-unlock';
 import {loadJourneyArtwork,getJourneyArtwork} from './journey-art';
-import {gameWordmark} from './brand';
+import {preloadWater,waterReady} from './water-gradient';
+import {nightAmount} from './themes';
+import {homeLogo} from './brand';
 import {levelGoalMask,goalStarCount} from './level-goals';
 import {gemIcon,starIcon,nodeStarIcon} from './resource-icons';
 import {fishPresentation} from './fish-presentation';
 import {leaderboardEntries,cleanPlayerName,leaderboardScopes,leaderboardMetrics,type LeaderboardMetric,playerLeaderboardRank,clearLeaderboardRecords,type LeaderboardScope} from './leaderboard';
 import {journeyLayout,journeyCurve,journeyDashPattern} from './journey-layout';
-import {paintJourneyScenery} from './journey-scenery';
+import {paintJourneyScenery,parkJourneyScenery} from './journey-scenery';
 import {trackTask,waitForAssets,loadingStatus} from './loading';
 import {homeView,gameView} from './view';
+import {suspendPassageArt,resumePassageArt} from './passages';
 import {caveNoticeDistance} from './cave-marker';
 import {save,persist,reset,characters,worlds,levels,physics,powerups,type Character} from './data';
-import {ctx,W,H,canvas,resize,background,fish,gem,seaweed,ellipse} from './art';
+import {ctx,W,H,canvas,resize,hideActorLayers,prepareDiveLayers,background,fish,gem,seaweed,ellipse} from './art';
 import {birdAnimationReady} from './birds';
 import {caveMaterialReady} from './materials';
 import {bubble} from './effects';
@@ -54,7 +57,15 @@ function portrait(c:Character,size:number){
 function paintPortraits(container:HTMLElement){
  container.querySelectorAll<HTMLCanvasElement>('canvas[data-portrait]').forEach(canvas=>paintFishPortrait(canvas,canvas.dataset.portrait!));
 }
-function header(){return `<header class="topbar home-header"><button class="brand" data-action="menu" aria-label="Splash! home"><span class="brand-type"><span class="wordmark">${gameWordmark()}</span></span></button><div class="home-tools"><div class="wallet" aria-label="Your collection"><button class="currency" data-action="gem-info" aria-label="${save.gems} gems. Learn about gems."><span class="gem-icon">${icon('gem',18)}</span>${compact(save.gems)}</button><button class="currency" data-action="star-info" aria-label="${starsTotal()} stars. Learn about stars."><span class="star-icon">${icon('star',17)}</span>${starsTotal()}</button></div><button class="icon-btn home-settings" data-action="settings" aria-label="Settings">${icon('gear',22)}</button></div></header>`}
+const homeHeader=document.createElement('header');
+homeHeader.className='topbar home-header';
+homeHeader.innerHTML=`<button class="brand" data-action="menu" aria-label="Splash! home"><span class="brand-type"><span class="wordmark"></span></span></button><div class="home-tools"><div class="wallet" aria-label="Your collection"><button class="currency" data-action="gem-info"><span class="gem-icon">${icon('gem',18)}</span><span class="count"></span></button><button class="currency" data-action="star-info"><span class="star-icon">${icon('star',17)}</span><span class="count"></span></button></div><button class="icon-btn home-settings" data-action="settings" aria-label="Settings">${icon('gear',22)}</button></div>`;
+homeHeader.querySelector('.wordmark')!.append(homeLogo);
+function refreshHomeBalance(action:string,amount:number,unit:string){
+ const button=homeHeader.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!;
+ button.querySelector('.count')!.textContent=compact(amount);
+ button.setAttribute('aria-label',`${amount} ${unit}. Learn about ${unit}.`);
+}
 const visitedScreens=new Set<string>();
 function entranceClass(page:string){
  if(visitedScreens.has(page))return '';
@@ -64,7 +75,25 @@ function entranceClass(page:string){
 function homeButtonArrow(){
  return '<span class="arrow-circle" aria-hidden="true"><svg viewBox="0 0 36 36" width="100%" height="100%"><circle cx="18" cy="18" r="17" fill="#fff6d1" fill-opacity=".28" stroke="#fff5bd" stroke-opacity=".6"/><path d="M11 18h13m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 }
-function menu(){const cleared=levels.filter(l=>save.stars[l.id-1]>0).length;const weeklyRank=playerLeaderboardRank(save.playerName,save.bestScore,'week');soundscape(0,false,false,0,0);disposeJourney();screen='menu';game.running=false;game.hold=false;app.innerHTML=`${header()}<main class="home-screen ${entranceClass('menu')}"><button class="home-fish-hotspot" data-action="characters" aria-label="Change ${game.char.name}, your fish"></button><button class="change-fish" data-action="characters" aria-label="Change Fish"><span>CHANGE</span></button><nav class="menu-cards" aria-label="Play Splash!"><button class="mode-card adventure" data-action="map">${icon('shell',28)}<div class="mode-copy"><h2>Adventure</h2><small class="adventure-tally">${cleared}/${levels.length} complete</small></div>${homeButtonArrow()}</button><button class="mode-card endless" data-action="endless">${icon('wave',28)}<div class="mode-copy"><h2>Endless</h2>${weeklyRank?`<small class="mode-rank">${weeklyRank<=3?rankMedal(weeklyRank):''}<span>#${weeklyRank} this week</span></small>`:''}</div>${homeButtonArrow()}</button></nav></main>`;positionHomeFish()}
+const homeMain=document.createElement('main');
+homeMain.innerHTML=`<button class="home-fish-hotspot" data-action="characters" aria-label="Change fish"></button><button class="change-fish" data-action="characters" aria-label="Change Fish"><span>CHANGE</span></button><nav class="menu-cards" aria-label="Play Splash!"><button class="mode-card adventure" data-action="map">${icon('shell',28)}<div class="mode-copy"><h2>Adventure</h2><small class="adventure-tally"></small></div>${homeButtonArrow()}</button><button class="mode-card endless" data-action="endless">${icon('wave',28)}<div class="mode-copy"><h2>Endless</h2><small class="mode-rank" hidden></small></div>${homeButtonArrow()}</button></nav>`;
+let homeRank:number|undefined;
+function menu(){
+ const cleared=levels.filter(l=>save.stars[l.id-1]>0).length;
+ const rank=playerLeaderboardRank(save.playerName,save.bestScore,'week');
+ soundscape(0,false,false,0,0);disposeJourney();screen='menu';game.running=false;game.hold=false;
+ homeMain.className=('home-screen '+entranceClass('menu')).trim();
+ homeMain.querySelector('.home-fish-hotspot')!.setAttribute('aria-label',`Change ${game.char.name}, your fish`);
+ homeMain.querySelector('.adventure-tally')!.textContent=`${cleared}/${levels.length} complete`;
+ if(rank!==homeRank){
+  const badge=homeMain.querySelector<HTMLElement>('.mode-rank')!;
+  badge.hidden=!rank;
+  badge.innerHTML=rank?`${rank<=3?rankMedal(rank):''}<span>#${rank} this week</span>`:'';
+  homeRank=rank;
+ }
+ refreshHomeBalance('gem-info',save.gems,'gems');refreshHomeBalance('star-info',starsTotal(),'stars');
+ app.replaceChildren(homeHeader,homeMain);positionHomeFish();
+}
 // Keep the originating screen mounted behind its dialogs. Only the top layer accepts input.
 const popupScene=document.createElement('div');
 popupScene.className='popup-scene';
@@ -76,6 +105,7 @@ function retainPopupScene(){
  if(!app.querySelector('.home-screen,.journey-panel,.hud,.endless-page')&&!(screen==='leaderboard-name'&&app.querySelector('.leaderboard-page')))return;
  const path=app.querySelector<HTMLElement>('.journey-panel'),scroll=path?.scrollTop||0;
  closeJourneyPopover();
+ if(path){journeyDispose();journeyDispose=()=>{}}
  popupScene.replaceChildren(...Array.from(app.children));
  if(path)path.scrollTop=scroll;
  wakeScene();
@@ -86,7 +116,7 @@ function starRow(mask:number){return `<span class="stars">${[1,2,3].map(i=>nodeS
 function nextFishCard(){const c=characters.find(c=>!save.unlocked.includes(c.id));if(!c)return `<div class="career-goal"><strong>Collection complete</strong><small>Upgrade your builds and explore all six worlds.</small></div>`;const stars=Math.max(0,fishStarGoals[c.id]-starsTotal()),gems=Math.max(0,c.cost-save.gems);return `<button class="career-goal" data-action="next-fish"><span>${portrait(c,66)}</span><span><strong>Next friend · ${c.name}</strong><small>${stars||gems?[stars?stars+' stars':'',gems?fmt(gems)+' gems':''].filter(Boolean).join(' + ')+' to unlock':'Ready to unlock'}</small></span>${icon('arrow',20)}</button>`}
 let journeyDispose:()=>void=()=>{};
 function wakeScene(){if(frameParked){frameParked=false;last=performance.now();nextPaint=last;requestAnimationFrame(frame)}}
-function disposeJourney(){wakeScene();closeJourneyPopover();journeyDispose();popupScene.replaceChildren();journeyDispose=()=>{}}
+function disposeJourney(){wakeScene();observePortrait(undefined);closeJourneyPopover();journeyDispose();parkJourneyScenery(app);parkJourneyScenery(popupScene);popupScene.replaceChildren();journeyDispose=()=>{}}
 function currentJourneyLevel(){return levels.find(l=>canPlayLevel(save.stars,l.id)&&!save.stars[l.id-1])?.id||[...levels].reverse().find(l=>canPlayLevel(save.stars,l.id))!.id}
 function journeyHeaderHeight(panel:HTMLElement){
  const chapters=panel.querySelector<HTMLElement>('.journey-chapters');
@@ -102,10 +132,15 @@ function endlessPathInvite(){
  const rankLine=rank?`<small>#${rank} this week</small>`:'';
  return `<button class="journey-endless-invite" data-action="path-endless"><span class="journey-endless-icon" aria-hidden="true">${icon('wave',23)}</span><span><strong>Try Endless</strong>${rankLine}</span>${icon('arrow',16)}</button>`;
 }
+// One viewport's dash patterns can serve subsequent visits to the same path.
+const pathDashes=new Map<string,string>();
+let dashWidth=0,dashRadius=0;
 function map(focusCurrent=false,focusLevel?:number){
+ hideActorLayers();
  screen='map';game.running=false;game.hold=false;const unlocking=pendingLevelUnlocks().filter(id=>canPlayLevel(save.stars,id)&&!save.stars[id-1]);for(const id of pendingLevelUnlocks())if(!unlocking.includes(id))finishLevelUnlock(id);const current=currentJourneyLevel(),total=starsTotal(),worldIcons=['shell','anchor','kelp','ice','volcano','ruin'],colors=['#19b5c4','#126a84','#15796d','#65a9bf','#2b435a','#21385f'];
  const upcomingWorld=worlds.length,worldNumber=String(upcomingWorld+1).padStart(2,'0');
- const invite=endlessPathInvite(),journey=journeyLayout(invite?current:undefined);
+ const complete=levels.every(level=>save.stars[level.id-1]>0);
+ const invite=endlessPathInvite(),journey=journeyLayout(invite&&!complete?current:undefined);
  const teaserHeight=224,mapHeight=journey.height+teaserHeight;
  // Give each connection its own small raster bounds, anchored to its two nodes.
  const connection=(a:{x:number;globalY:number},b:{x:number;globalY:number},lineClass:string,id?:number)=>{
@@ -123,10 +158,10 @@ function map(focusCurrent=false,focusLevel?:number){
  <nav class="journey-chapters" aria-label="Ocean world progress">${worlds.map((world,i)=>{const earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0);return `<button data-world="${i}" aria-label="${world.name}, ${earned} of ${world.count*3} stars" title="${world.name}">${icon(worldIcons[i],20)}<span>${world.name}</span><small class="journey-chapter-score">${earned}/${world.count*3}</small></button>`}).join('')}</nav></div>
  <div class="journey-intro">${worldHeading(0)}</div>
  <div class="journey-route" style="height:${mapHeight}px;background:linear-gradient(to bottom,${stops},#1e395c ${journey.height-55}px,#1a3b59 ${journey.height+75}px,#173d57 ${mapHeight-18}px)">${lines}${teaserPath}
- ${journey.worlds.map(section=>{const world=worlds[section.world];return `<section class="journey-world journey-world-${section.world}" data-journey-world="${section.world}" style="top:${section.top}px;height:${section.height}px;--journey-accent:${world.color}" aria-labelledby="journey-world-${section.world}"><canvas class="journey-scenery" data-scenery-world="${section.world}" data-height="${section.height}" aria-hidden="true"></canvas><div class="journey-water-glow" aria-hidden="true"></div>${section.world===0?'':worldHeading(section.world)}<div class="journey-world-route">${section.nodes.map(node=>{const l=levels[node.id-1],goals=levelGoalMask(save.stars[node.id-1]||0,save.levelGoals[node.id-1]),n=goalStarCount(goals),unlocked=canPlayLevel(save.stars,node.id),isCurrent=node.id===current;return `<div class="journey-stop ${isCurrent?'current':''} ${n?'completed':''} ${unlocked?'available':'locked'} ${l.finale?'finale':''} ${unlocking.includes(node.id)?'awaiting-unlock':''}" style="left:${node.x}%;top:${node.y}px">${isCurrent?`<div class="journey-next">${n?'DIVE AGAIN':'NEXT DIVE'}</div>`:''}<button class="journey-node level-node ${unlocked?'unlocked':''} ${n?'done':''}" data-level="${node.id}" aria-haspopup="dialog" ${isCurrent?'aria-current="step"':''} aria-label="${world.name}, level ${node.local}: ${l.name}, ${n} of 3 stars${unlocked?'':', locked'}. Tap for details."><svg class="journey-coin" viewBox="-12 -12 104 104" aria-hidden="true"><defs><linearGradient id="coin-gold-${node.id}" x2="0" y2="1"><stop stop-color="#f5c266"/><stop offset="1" stop-color="#dda03c"/></linearGradient></defs>${isCurrent?'<circle cx="40" cy="40" r="46" fill="none" stroke="#ffe5a062" stroke-width="3"/>':''}<circle class="base" cx="40" cy="45" r="39"/><g class="coin-top"><circle class="rim" cx="40" cy="40" r="39"/><circle class="face" fill="url(#coin-gold-${node.id})" cx="40" cy="40" r="36"/>${l.finale||!unlocked?`<g class="coin-number"><circle cx="71" cy="7" r="11" fill="#123e58" stroke="#ffe3a0" stroke-width="2"/><text x="71" y="11" text-anchor="middle" fill="#fff0c8" font-family="Fredoka,sans-serif" font-size="11" font-weight="600">${node.local}</text></g>`:''}</g></svg><span class="journey-node-face">${!unlocked||unlocking.includes(node.id)?icon('lock',23):l.finale?icon('flag',28):node.local}</span><span class="journey-node-rating">${starRow(goals)}</span></button></div>`}).join('')}${section.inviteY!==null?`<div class="journey-endless-stop" style="top:${section.inviteY}px">${invite}</div>`:''}</div></section>`}).join('')}
- ${journey.worlds.slice(1).map(section=>`<canvas class="journey-scenery journey-transition" data-transition="true" data-scenery-world="${section.world}" data-height="220" style="top:${section.top-110}px;height:220px" aria-hidden="true"></canvas>`).join('')}
+ ${journey.worlds.map(section=>{const world=worlds[section.world];return `<section class="journey-world journey-world-${section.world}" data-journey-world="${section.world}" style="top:${section.top}px;height:${section.height}px;--journey-accent:${world.color}" aria-labelledby="journey-world-${section.world}"><div class="journey-scenery" data-scenery-world="${section.world}" aria-hidden="true"></div><div class="journey-water-glow" aria-hidden="true"></div>${section.world===0?'':worldHeading(section.world)}<div class="journey-world-route">${section.nodes.map(node=>{const l=levels[node.id-1],goals=levelGoalMask(save.stars[node.id-1]||0,save.levelGoals[node.id-1]),n=goalStarCount(goals),unlocked=canPlayLevel(save.stars,node.id),isCurrent=node.id===current;return `<div class="journey-stop ${isCurrent?'current':''} ${n?'completed':''} ${unlocked?'available':'locked'} ${l.finale?'finale':''} ${unlocking.includes(node.id)?'awaiting-unlock':''}" style="left:${node.x}%;top:${node.y}px">${isCurrent?`<div class="journey-next">${n?'DIVE AGAIN':'NEXT DIVE'}</div>`:''}<button class="journey-node level-node ${unlocked?'unlocked':''} ${n?'done':''}" data-level="${node.id}" aria-haspopup="dialog" ${isCurrent?'aria-current="step"':''} aria-label="${world.name}, level ${node.local}: ${l.name}, ${n} of 3 stars${unlocked?'':', locked'}. Tap for details."><svg class="journey-coin" viewBox="-12 -12 104 104" aria-hidden="true"><defs><linearGradient id="coin-gold-${node.id}" x2="0" y2="1"><stop stop-color="#f5c266"/><stop offset="1" stop-color="#dda03c"/></linearGradient></defs>${isCurrent?'<circle cx="40" cy="40" r="46" fill="none" stroke="#ffe5a062" stroke-width="3"/>':''}<circle class="base" cx="40" cy="45" r="39"/><g class="coin-top"><circle class="rim" cx="40" cy="40" r="39"/><circle class="face" fill="url(#coin-gold-${node.id})" cx="40" cy="40" r="36"/>${l.finale||!unlocked?`<g class="coin-number"><circle cx="71" cy="7" r="11" fill="#123e58" stroke="#ffe3a0" stroke-width="2"/><text x="71" y="11" text-anchor="middle" fill="#fff0c8" font-family="Fredoka,sans-serif" font-size="11" font-weight="600">${node.local}</text></g>`:''}</g></svg><span class="journey-node-face">${!unlocked||unlocking.includes(node.id)?icon('lock',23):l.finale?icon('flag',28):node.local}</span><span class="journey-node-rating">${starRow(goals)}</span></button></div>`}).join('')}${section.inviteY!==null?`<div class="journey-endless-stop" style="top:${section.inviteY}px">${invite}</div>`:''}</div></section>`}).join('')}
+ ${journey.worlds.slice(1).map(section=>`<div class="journey-scenery journey-transition" data-transition="true" data-scenery-world="${section.world}" style="top:${section.top-110}px;height:220px" aria-hidden="true"></div>`).join('')}
  <section class="journey-world journey-upcoming-world" data-journey-world="${upcomingWorld}" style="top:${journey.height}px;height:${teaserHeight}px;--journey-accent:#80ded6" aria-labelledby="upcoming-world-title"><header class="journey-world-heading"><span class="journey-world-emblem">${icon('wave',25)}</span><div><small>WORLD ${worldNumber}</small><h3 id="upcoming-world-title">Coming soon</h3><p>New levels are on the way.</p></div></header></section>
- </div><footer class="journey-end">${nextFishCard()}</footer>`;
+ </div><footer class="journey-end">${complete?invite:''}${nextFishCard()}</footer>`;
  modal(content);const panel=app.querySelector<HTMLElement>('.panel')!;const targetLevel=focusLevel??unlocking[0]??(focusCurrent?current:undefined);
  if(targetLevel!==undefined)locateJourneyLevel(targetLevel);
  else panel.scrollTop=mapScroll;
@@ -160,6 +195,7 @@ function map(focusCurrent=false,focusLevel?:number){
   const width=lane.clientWidth,radius=coin.offsetWidth/2;
   if(width===previousWidth&&radius===previousRadius)return;
   previousWidth=width;previousRadius=radius;
+  if(width!==dashWidth||radius!==dashRadius){pathDashes.clear();dashWidth=width;dashRadius=radius}
   for(const svg of paths){
    const height=svg.viewBox.baseVal.height;
    const curve=journeyCurve({x:Number(svg.dataset.fromX),globalY:0},{x:Number(svg.dataset.toX),globalY:height},width);
@@ -167,7 +203,10 @@ function map(focusCurrent=false,focusLevel?:number){
    svg.querySelectorAll('path').forEach(path=>path.setAttribute('d',curve));
   }
   panel.querySelectorAll<SVGPathElement>('path[data-to-level]').forEach(path=>{
-   path.style.strokeDasharray=journeyDashPattern(path.getTotalLength(),radius);
+   const curve=path.getAttribute('d')!;
+   let pattern=pathDashes.get(curve);
+   if(!pattern){pattern=journeyDashPattern(path.getTotalLength(),radius);pathDashes.set(curve,pattern)}
+   path.style.strokeDasharray=pattern;
   });
  };
  fitConnections();
@@ -198,7 +237,7 @@ function map(focusCurrent=false,focusLevel?:number){
  };
 }
 let nodePopover:HTMLDivElement|undefined,popoverScrollTop=0;
-function closeJourneyPopover(restoreFocus=false){const id=nodePopover?.dataset.popupLevel;nodePopover?.remove();nodePopover=undefined;if(restoreFocus&&id)app.querySelector<HTMLElement>(`button[data-level="${id}"]`)?.focus({preventScroll:true})}
+function closeJourneyPopover(restoreFocus=false){clearDivePrep();const id=nodePopover?.dataset.popupLevel;nodePopover?.remove();nodePopover=undefined;if(restoreFocus&&id)app.querySelector<HTMLElement>(`button[data-level="${id}"]`)?.focus({preventScroll:true})}
 function diveFishPicker(level:number){
  const suggestion=recommendedFish(level),owned=save.unlocked.includes(suggestion.id);
  const available=owned||affordableFish(save.stars,save.gems,save.unlocked).includes(suggestion.id);
@@ -211,9 +250,9 @@ function openJourneyPopover(id:number,restoring=false){
  if(nodePopover?.dataset.popupLevel===String(id)){closeJourneyPopover(true);return}closeJourneyPopover();const node=app.querySelector<HTMLElement>(`button[data-level="${id}"]`);if(!node)return;
  selectedLevel=id;selectedWorld=levels[id-1].world;const l=levels[id-1],ready=canPlayLevel(save.stars,id),needed=nextLevelRequirement(save.stars,id),goals=levelGoalMask(save.stars[id-1]||0,save.levelGoals[id-1]);
  nodePopover=document.createElement('div');nodePopover.className='journey-popover '+(ready?'':'journey-popover-locked');if(restoring)nodePopover.classList.add('restored');nodePopover.dataset.popupLevel=String(id);nodePopover.setAttribute('role','dialog');nodePopover.setAttribute('aria-labelledby','journey-popover-title');
- void loadJourneyArtwork(l.world).catch(()=>{});
+ void Promise.all([loadJourneyArtwork(l.world),preloadWater(l.world)]).catch(()=>{});
  nodePopover.innerHTML=`<div class="journey-popover-content"><div class="journey-popover-heading"><small>${!ready?'LOCKED · ':''}LEVEL ${l.local}</small><button class="journey-popover-close" data-action="close-node" aria-label="Close level details">${icon('close',15)}</button></div><h3 id="journey-popover-title">${l.name}</h3>${ready?`<ul class="node-goal-list">${['Finish the dive',`Collect ${l.gemGoal} gems`,l.objective].map((goal,i)=>({goal,complete:(goals&(1<<i))!==0})).sort((a,b)=>Number(a.complete)-Number(b.complete)).map(({goal,complete})=>{return `<li class="${complete?'complete':''}" aria-label="${complete?'Completed':'Not completed'}: ${goal}">${starIcon(21,!complete)}<span>${goal}</span></li>`}).join('')}</ul>${diveFishPicker(id)}<button class="button gold full" data-action="play-level">Start Dive ${icon('play',17)}</button>`:`<p>${needed?`Finish earlier dives and earn ${needed} more ${needed===1?'star':'stars'}.`:'Finish the previous dive to unlock.'}</p><button class="journey-jumpup" data-action="journey-current"><span>${icon('arrow',20)}</span>Current Level</button>`}</div><svg class="journey-popover-tip" aria-hidden="true" viewBox="0 0 20 20"><path d="M0 12 10 1 20 12Z"/><path class="tip-rim" d="M.5 11.5 10 1 19.5 11.5"/></svg>`;
- const panel=app.querySelector<HTMLElement>('.journey-panel')!;popoverScrollTop=panel.scrollTop;paintPortraits(nodePopover);panel.parentElement!.append(nodePopover);const popupElement=nodePopover;
+ const panel=app.querySelector<HTMLElement>('.journey-panel')!;popoverScrollTop=panel.scrollTop;paintPortraits(nodePopover);panel.parentElement!.append(nodePopover);const popupElement=nodePopover;if(ready)stageDive('adventure',id);
  const box=node.getBoundingClientRect(),edge=12,gap=12;
  const toolbar=app.querySelector<HTMLElement>('.journey-top')!.getBoundingClientRect();
  const minX=Math.max(edge,toolbar.left),maxX=Math.min(innerWidth-edge,toolbar.right);
@@ -253,7 +292,7 @@ function endlessStart(){
  </section>
  <section class="lobby-week" aria-labelledby="weekly-top"><header><h3 id="weekly-top">This Week's Top</h3><button class="section-leader-link" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button></header>${leaderboardPodium(rows)}</section>
  <button class="button gold full lobby-start" data-action="start-endless">${icon('play',17)} Start Swimming</button></div></main>`;
- portraitCanvas=app.querySelector<HTMLCanvasElement>('.lobby-fish canvas')!;drawPreviewFish(performance.now()/1000);
+ observePortrait(app.querySelector<HTMLCanvasElement>('.lobby-fish canvas')!);drawPreviewFish(performance.now()/1000);stageDive('endless',1);
 }
 function openLeaderboard(){leaderboardScope='week';leaderboardMetric='points';leaderboardBack=screen==='results'?'results':'endless-start';leaderboard()}
 function fitNameDialog(){
@@ -294,7 +333,7 @@ function leaderboard(){
  </div></main>`;
  if(restoreTab)app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true});
 }
-app.addEventListener('keydown',event=>{const tab=(event.target as HTMLElement).closest<HTMLElement>('[data-leader-scope]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const i=leaderboardScopes.findIndex(([scope])=>scope===leaderboardScope),next=event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3;leaderboardScope=leaderboardScopes[next][0];leaderboard();app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true})});
+app.addEventListener('keydown',event=>{const tab=(event.target as HTMLElement).closest<HTMLElement>('[data-leader-scope]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const i=leaderboardScopes.findIndex(([scope])=>scope===leaderboardScope),next=event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3;if(next!==i){leaderboardScope=leaderboardScopes[next][0];leaderboard()}app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true})});
 let homeGreetingAt=-Infinity;
 function greetHomeFish(event:Event){
  const now=performance.now()/1000;
@@ -318,9 +357,20 @@ function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world
 let portraitCanvas:HTMLCanvasElement|undefined,chooserGreetingAt=-Infinity,repeatGreeting=false;
 const greetingDuration=.92;
 const reducedChooserMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let portraitWidth=0,portraitHeight=0;
+const portraitObserver=new ResizeObserver(entries=>{
+ for(const entry of entries)if(entry.target===portraitCanvas){
+  portraitWidth=entry.contentRect.width;portraitHeight=entry.contentRect.height;
+  if(reducedChooserMotion.matches&&(screen==='endless-start'||screen==='characters'))drawPreviewFish(performance.now()/1000);
+ }
+});
+function observePortrait(surface:HTMLCanvasElement|undefined){
+ portraitObserver.disconnect();portraitCanvas=surface;
+ if(surface){portraitWidth=surface.clientWidth;portraitHeight=surface.clientHeight;portraitObserver.observe(surface)}
+}
 function drawPreviewFish(time:number){
  const surface=portraitCanvas;if(!surface?.isConnected)return;
- const w=surface.clientWidth,h=surface.clientHeight;if(!w||!h)return;
+ const w=portraitWidth,h=portraitHeight;if(!w||!h)return;
  const density=Math.min(2,devicePixelRatio||1),width=Math.round(w*density),height=Math.round(h*density);
  if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
  const c=surface.getContext('2d')!;c.setTransform(density,0,0,density,0,0);c.clearRect(0,0,w,h);
@@ -349,13 +399,13 @@ function updateFishPicker(panel:HTMLElement,direction=0){
  panel.querySelector<HTMLElement>('.fish-picker-body')!.style.setProperty('--fish-glow',c.color);
  panel.querySelector<HTMLElement>('.fish-name h3')!.textContent=c.name;
  const state=panel.querySelector<HTMLElement>('.fish-state')!;state.classList.toggle('selected',equipped);state.hidden=!equipped;state.innerHTML=equipped?`${icon('check',12)} Equipped`:'';
- const lock=panel.querySelector<HTMLElement>('.fish-stage-lock')!;lock.hidden=owned;lock.innerHTML=icon('lock',34);lock.setAttribute('aria-label',c.name+' is locked');panel.querySelector('.fish-stage')!.classList.toggle('fish-is-locked',!owned);
+ const lock=panel.querySelector<HTMLElement>('.fish-stage-lock')!;lock.hidden=owned;lock.setAttribute('aria-label',c.name+' is locked');panel.querySelector('.fish-stage')!.classList.toggle('fish-is-locked',!owned);
  for(const celebration of Array.from(panel.querySelectorAll('.fish-celebration')))celebration.remove();
  panel.querySelector<HTMLElement>('.fish-stage-portrait')!.setAttribute('aria-label','Play with '+c.name);
  chooserGreetingAt=performance.now()/1000;repeatGreeting=false;
  panel.querySelector<HTMLElement>('.fish-preview')!.setAttribute('aria-label',c.name);
  panel.querySelector<HTMLElement>('.fish-details')!.setAttribute('aria-label',c.name+' stats');
- set('.fish-balance',`${gemIcon(19)} ${compact(save.gems)}`);set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
+ panel.querySelector('.fish-balance .count')!.textContent=compact(save.gems);set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
  panel.querySelector<HTMLElement>('.fish-feedback')!.textContent=notice;drawPreviewFish(performance.now()/1000);
  for(const dot of Array.from(panel.querySelectorAll<HTMLElement>('[data-fish-index]'))){const current=Number(dot.dataset.fishIndex)===preview;dot.classList.toggle('current',current);if(current)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current')}
  // Only the changed character data animates; the modal, controls and scroll position persist.
@@ -380,8 +430,8 @@ function characterScreen(preservePage=false,direction=0){
  const existing=preservePage&&screen==='characters'?app.querySelector<HTMLElement>('.fish-picker-panel'):null;
  if(existing){updateFishPicker(existing,direction);return}screen='characters';
  disposeJourney();
- app.innerHTML=`<main class="fish-collection-page" aria-labelledby="choose-fish-title"><div class="fish-picker-panel"><header class="fish-picker-header collection-heading"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2 id="choose-fish-title">Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><button type="button" class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></button><span class="fish-stage-lock" role="img" hidden></span><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-build-info"><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div></section><p class="fish-feedback" role="status"></p></div><div class="fish-perk"></div></div><button type="button" class="button full fish-done" data-action="${charactersBack}">Done</button></div></main>`;
- const panel=app.querySelector<HTMLElement>('.fish-picker-panel')!;portraitCanvas=panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!;updateFishPicker(panel);
+ app.innerHTML=`<main class="fish-collection-page" aria-labelledby="choose-fish-title"><div class="fish-picker-panel"><header class="fish-picker-header collection-heading"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2 id="choose-fish-title">Choose fish</h2><span class="fish-balance">${gemIcon(19)} <span class="count"></span></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><button type="button" class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></button><span class="fish-stage-lock" role="img" hidden>${icon('lock',34)}</span><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-build-info"><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div></section><p class="fish-feedback" role="status"></p></div><div class="fish-perk"></div></div><button type="button" class="button full fish-done" data-action="${charactersBack}">Done</button></div></main>`;
+ const panel=app.querySelector<HTMLElement>('.fish-picker-panel')!;observePortrait(panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!);updateFishPicker(panel);
  const stage=panel.querySelector<HTMLElement>('.fish-stage')!,portrait=stage.querySelector<HTMLButtonElement>('.fish-stage-portrait')!;
  let swipe:{x:number;y:number;pointer:number}|undefined,suppressTap=false;
  stage.addEventListener('pointerdown',e=>{
@@ -420,9 +470,45 @@ function endlessPauseStats(){
  if(game.mode!=='endless')return '';
  return `<section class="endless-pause-stats" aria-label="Endless run stats"><h3>This run</h3><div class="endless-pause-grid"><div><strong>${fmt(game.score)}</strong><span>Points</span></div><div><strong>${distanceText(Math.floor(game.distance))}</strong><span>Distance</span></div></div><h3 class="endless-pause-best">Personal best</h3><div class="endless-pause-grid personal-best"><div><strong>${fmt(save.bestScore)}</strong><span>Points</span></div><div><strong>${distanceText(save.bestDistance)}</strong><span>Distance</span></div></div></section>`;
 }
-function pause(){if(!game.running||game.dying)return;game.paused=true;game.hold=false;soundscape(game.y,false,true,game.world,game.mode==='adventure'?(levels[game.level-1].local-1)/(worlds[game.world].count-1):(game.distance%500)/500);screen='pause';modal(`${panelHead('Paused','','resume')}${pauseGoals()}${endlessPauseStats()}<div class="pause-actions"><button class="button gold full" data-action="resume">Resume ${icon('play',18)}</button><div class="pause-secondary"><button class="button secondary" data-action="retry">Restart</button><button class="button secondary" data-action="exit-run">Exit</button></div></div>`,true);if(game.mode==='endless')app.querySelector('.panel')!.classList.add('endless-pause-panel');const head=app.querySelector('.panel-head')!,close=head.querySelector('button')!,controls=document.createElement('div');controls.className='pause-header-actions';controls.innerHTML=`<button class="icon-btn" data-action="settings" aria-label="Game settings">${icon('gear',20)}</button>`;head.append(controls);controls.append(close)}
-function hud(){if(popupScene.childElementCount)disposeJourney();screen='game';app.innerHTML=`<div class="hud ${game.mode==='endless'?'endless-hud':''}"><div class="hud-top"><div><div class="hud-label">${game.mode==='adventure'?levels[game.level-1].name:'ENDLESS'}</div><div class="hud-score"><span id="score">0</span><small>${icon('gem',12)} <span id="run-gems">0</span></small></div></div><div class="hud-middle"><div class="combo"><b id="combo">×1</b><span>COMBO</span></div><button class="icon-btn" data-action="pause" aria-label="Pause game">${icon('pause',17)}</button></div></div>${game.mode==='endless'?'<div class="route-info" id="route-info"></div>':''}<div class="hud-status"><div class="hud-best" id="best"></div><div class="powers" id="powers"></div></div><div class="progress-wrap">${game.mode==='adventure'?`${icon('flag',20)}<div class="meter" aria-label="Level progress"><i id="progress" style="width:0%"></i></div><span id="distance">0%</span>`:`<div class="endless-stage" id="endless-stage"></div><span>DISTANCE</span><div class="meter"><i id="progress" style="width:0%"></i></div><span id="distance">${distanceText(0)}</span>`}</div>${game.tutorialActive?'<aside class="tutorial-coach" id="tutorial-coach" aria-live="polite"></aside>':''}${game.debug?debugUI():''}</div>`;measureMoonHud();updateHUD()}
-function abilityRing(){const b=game.build,remaining=Math.max(0,game.abilityReadyAt-game.time),progress=b.cooldown?Math.max(0,1-remaining/b.cooldown):1;return `<svg class="ability-charge ${progress>=1?'ready':''}" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" opacity=".2" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${progress*56.55} 56.55" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`}
+function pause(){if(!game.running||game.dying)return;game.paused=true;game.hold=false;suspendPassageArt();soundscape(game.y,false,true,game.world,game.mode==='adventure'?(levels[game.level-1].local-1)/(worlds[game.world].count-1):(game.distance%500)/500);screen='pause';modal(`${panelHead('Paused','','resume')}${pauseGoals()}${endlessPauseStats()}<div class="pause-actions"><button class="button gold full" data-action="resume">Resume ${icon('play',18)}</button><div class="pause-secondary"><button class="button secondary" data-action="retry">Restart</button><button class="button secondary" data-action="exit-run">Exit</button></div></div>`,true);if(game.mode==='endless')app.querySelector('.panel')!.classList.add('endless-pause-panel');const head=app.querySelector('.panel-head')!,close=head.querySelector('button')!,controls=document.createElement('div');controls.className='pause-header-actions';controls.innerHTML=`<button class="icon-btn" data-action="settings" aria-label="Game settings">${icon('gear',20)}</button>`;head.append(controls);controls.append(close)}
+function hud(restore=false){
+ resumePassageArt(game.passages);wakeScene();
+ const previous=restore?popupScene.querySelector<HTMLElement>('.hud'):null;
+ if(previous&&!!previous.querySelector('.debug')===game.debug){
+  app.replaceChildren(previous);disposeJourney();screen='game';measureMoonHud();updateHUD();return;
+ }
+ if(popupScene.childElementCount)disposeJourney();screen='game';app.innerHTML=`<div class="hud ${game.mode==='endless'?'endless-hud':''}"><div class="hud-top"><div><div class="hud-label">${game.mode==='adventure'?levels[game.level-1].name:'ENDLESS'}</div><div class="hud-score"><span id="score">0</span><small>${icon('gem',12)} <span id="run-gems">0</span></small></div></div><div class="hud-middle"><div class="combo"><b id="combo">×1</b><span>COMBO</span></div><button class="icon-btn" data-action="pause" aria-label="Pause game">${icon('pause',17)}</button></div></div>${game.mode==='endless'?'<div class="route-info" id="route-info"></div>':''}<div class="hud-status"><div class="hud-best" id="best"></div><div class="powers" id="powers"></div></div><div class="progress-wrap">${game.mode==='adventure'?`${icon('flag',20)}<div class="meter" aria-label="Level progress"><i id="progress"></i></div><span id="distance">0%</span>`:`<div class="endless-stage" id="endless-stage"></div><span>DISTANCE</span><div class="meter"><i id="progress"></i></div><span id="distance">${distanceText(0)}</span>`}</div>${game.tutorialActive?'<aside class="tutorial-coach" id="tutorial-coach" aria-live="polite"></aside>':''}${game.debug?debugUI():''}</div>`;measureMoonHud();updateHUD()}
+function updatePowers(){
+ const container=document.getElementById('powers');if(!container)return;
+ const active=Object.keys(game.active),build=game.build;
+ const layout=[...active,game.shield,game.char.id].join('|');
+ if(container.dataset.layout!==layout){
+  container.dataset.layout=layout;
+  const pills=active.map(key=>{
+   const p=powerups.find(p=>p.id===key)!;
+   return `<span class="power-pill" data-power="${key}" style="color:${p.color}">${assetIcon(key,22)}<span class="power-name">${p.name}</span><span class="power-time"></span></span>`;
+  });
+  if(game.shield)pills.push(`<span class="power-pill">${assetIcon('shield',22)}<span class="power-name">1-Hit Shield</span></span>`);
+  if(game.char.id!=='clown')pills.push('<span class="power-pill fish-ability"><svg class="ability-charge" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" opacity=".2" stroke-width="2"/><circle class="charge-arc" cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="ability-label"></span></span>');
+  container.innerHTML=pills.join('');
+ }
+ for(const key of active){
+  const pill=container.querySelector<HTMLElement>(`[data-power="${key}"]`)!,seconds=String(Math.ceil(game.active[key]));
+  if(pill.dataset.seconds===seconds)continue;
+  pill.dataset.seconds=seconds;pill.querySelector('.power-time')!.textContent=seconds+'s';
+  pill.setAttribute('aria-label',pill.querySelector('.power-name')!.textContent+', '+seconds+' seconds left');
+ }
+ if(game.char.id==='clown')return;
+ const remaining=Math.max(0,game.abilityReadyAt-game.time),ready=remaining===0;
+ const progress=build.cooldown?Math.max(0,1-remaining/build.cooldown):1;
+ const ring=container.querySelector<SVGElement>('.ability-charge')!,step=String(Math.floor(progress*20));
+ if(ring.dataset.step!==step){
+  ring.dataset.step=step;ring.classList.toggle('ready',progress===1);
+  ring.querySelector('.charge-arc')!.setAttribute('stroke-dasharray',progress*56.55+' 56.55');
+ }
+ const label=build.cooldown?(build.ability==='guard'&&game.shield?'Bubble ready':fishAbilityName(build.ability)+(ready?' ready':'')):build.ability==='glide'?'Long glide':'Lantern active';
+ const el=container.querySelector('.ability-label')!;if(el.textContent!==label)el.textContent=label;
+}
 function debugUI(){return `<div class="debug"><strong>Physics studio</strong> <small>· D to hide</small>${Object.entries(physics).map(([key,value])=>`<label>${key}<input aria-label="${key}" type="range" data-physics="${key}" value="${value}" min="80" max="900"></label>`).join('')}</div>`}
 function updateTutorialCoach(){
  const coach=document.getElementById('tutorial-coach');if(!coach)return;const lesson=game.tutorial;
@@ -435,19 +521,62 @@ function updateTutorialCoach(){
  coach.innerHTML=`<div class="tutorial-coach-top"><span>${lesson.stage+1} / 5</span><button data-action="skip-tutorial">Skip</button></div><strong>${title}</strong><p>${lesson.stage===0?(matchMedia('(pointer:coarse)').matches?'Press and hold. Head toward the blue gems.':'Hold Space or the mouse button. Head toward the blue gems.'):help}${lesson.stage===1?' '+Math.min(3,lesson.gems)+' / 3':''}</p>`;
 }
 function updateHUD(){if(screen!=='game')return;updateTutorialCoach();const pauseButton=app.querySelector<HTMLButtonElement>('[data-action=pause]');if(pauseButton)pauseButton.disabled=game.dying;soundscape(game.y,game.frenzy>0,false,game.world,game.mode==='adventure'?(levels[game.level-1].local-1)/(worlds[game.world].count-1):(game.distance%500)/500);const set=(id:string,value:string)=>{const el=document.getElementById(id);if(el&&el.textContent!==value)el.textContent=value};if(game.mode==='endless'){const d=game.difficulty,stage=document.getElementById('endless-stage');if(stage&&stage.dataset.stageKey!==d.name+d.speed.toFixed(2)){stage.dataset.stageKey=d.name+d.speed.toFixed(2);stage.style.setProperty('--stage-color',d.color);stage.innerHTML=`<i></i><strong>${d.name}</strong><span>${d.speed.toFixed(2)}× current</span>`}const p=game.upcomingPassage;set('route-info',(!p||p.start-game.x>caveNoticeDistance(game.forwardSpeed))&&game.floorAt(game.x+250)>800?'DEEP POCKET · RARE GEMS BELOW':'')}
-set('score',statNumber(game.score));set('run-gems',fmt(game.gems));set('combo','×'+game.combo);set('distance',game.mode==='adventure'?Math.floor(game.progress*100)+'%':distanceText(Math.floor(game.distance)));const progress=document.getElementById('progress');if(progress)progress.style.width=(game.mode==='adventure'?game.progress*100:game.distance%500/5)+'%';const ps=document.getElementById('powers'),powerKey=JSON.stringify([Object.entries(game.active).map(([key,t])=>[key,Math.ceil(t)]),game.shield,game.char.id,game.time>=game.abilityReadyAt,Math.floor(Math.min(1,Math.max(0,1-(game.abilityReadyAt-game.time)/Math.max(1,game.build.cooldown)))*20)]);if(ps&&ps.dataset.powerKey!==powerKey){ps.dataset.powerKey=powerKey;ps.innerHTML=Object.entries(game.active).map(([key,t])=>{const p=powerups.find(p=>p.id===key)!;return `<span class="power-pill" style="color:${p.color}" aria-label="${p.name}, ${Math.ceil(t)} seconds left">${assetIcon(key,22)}<span class="power-name">${p.name}</span><span class="power-time">${Math.ceil(t)}s</span></span>`}).join('')+(game.shield?`<span class="power-pill">${assetIcon('shield',22)}<span class="power-name">1-Hit Shield</span></span>`:'')+(game.char.id!=='clown'?`<span class="power-pill fish-ability">${abilityRing()}<span>${game.build.cooldown?(game.build.ability==='guard'&&game.shield?'Bubble ready':game.time>=game.abilityReadyAt?fishAbilityName(game.build.ability)+' ready':fishAbilityName(game.build.ability)):game.build.ability==='glide'?'Long glide':'Lantern active'}</span></span>`:'');}const depth=game.y>0?distanceText(game.y*.08)+' deep':'';const best=game.mode==='endless'?(game.distance>=save.bestDistance&&save.bestDistance>0?'PERSONAL BEST':'BEST '+distanceText(save.bestDistance)):'';set('best',[best,depth].filter(Boolean).join(' · '));}
+set('score',statNumber(game.score));set('run-gems',fmt(game.gems));set('combo','×'+game.combo);set('distance',game.mode==='adventure'?Math.floor(game.progress*100)+'%':distanceText(Math.floor(game.distance)));const progress=document.getElementById('progress');if(progress)progress.style.transform=`scaleX(${game.mode==='adventure'?game.progress:game.distance%500/500})`;updatePowers();const depth=game.y>0?distanceText(game.y*.08)+' deep':'';const best=game.mode==='endless'?(game.distance>=save.bestDistance&&save.bestDistance>0?'PERSONAL BEST':'BEST '+distanceText(save.bestDistance)):'';set('best',[best,depth].filter(Boolean).join(' · '));}
+// Prepare only the dive the player has opened. The run clock and controls start on confirmation.
+let stagedDive='',cancelDivePrep:(()=>void)|undefined;
+function diveKey(mode:string,level:number){
+ return [mode,level,W,H,save.selected,save.upgrades[save.selected]||0,save.settings.adaptive,save.tutorial].join(':');
+}
+function clearDivePrep(){
+ cancelDivePrep?.();cancelDivePrep=undefined;stagedDive='';
+}
+function scheduleDivePrep(task:()=>void){
+ if(typeof window.requestIdleCallback==='function'){
+  const id=window.requestIdleCallback(task);cancelDivePrep=()=>window.cancelIdleCallback(id);
+ }else{
+  const id=window.setTimeout(task,100);cancelDivePrep=()=>window.clearTimeout(id);
+ }
+}
+function stageDive(mode:string,level:number){
+ clearDivePrep();
+ const prepare=()=>{
+  cancelDivePrep=undefined;
+  if(document.hidden||game.running)return;
+  if(mode==='adventure'?screen!=='map'||nodePopover?.dataset.popupLevel!==String(level):screen!=='endless-start')return;
+  suspendPassageArt();
+  prepareFishFace(game.char.id);
+  game.start(mode,level);game.running=false;
+  prepareDiveLayers();
+  if(nightAmount({from:game.world,to:game.world,mix:0})>0)prepareMoon(W,H,game.terrainSeed);
+  stagedDive=diveKey(mode,level);
+  // Use a second idle slice for the stretch reached during the opening descent.
+  scheduleDivePrep(()=>{
+   cancelDivePrep=undefined;
+   if(!document.hidden&&!game.running&&stagedDive===diveKey(mode,level))game.generate(game.forwardSpeed*5);
+  });
+ };
+ scheduleDivePrep(prepare);
+}
 let startRequest=0;
 function start(mode:string,level=1){
- if(document.body.classList.contains('booting'))return;disposeJourney();if(mode==='adventure')selectedWorld=levels[level-1].world;if(mode==='adventure'&&!canPlayLevel(save.stars,level)){selectedLevel=level;levelBrief(level);return}
+ if(document.body.classList.contains('booting'))return;if(mode==='adventure')selectedWorld=levels[level-1].world;if(mode==='adventure'&&!canPlayLevel(save.stars,level)){selectedLevel=level;levelBrief(level);return}
  initAudio();const world=mode==='adventure'?levels[level-1].world:0,request=++startRequest;
- const launch=()=>{if(request!==startRequest)return;game.start(mode,level);soundscape(game.y,false,false,game.world,mode==='adventure'?(levels[level-1].local-1)/(worlds[game.world].count-1):0);hud()};
- if(getJourneyArtwork(world)){launch();return}
- game.running=false;game.hold=false;selectedLevel=level;screen='world-loading';modal(`${panelHead(worlds[world].name)}<div class="world-loading-spinner" role="status" aria-label="Loading world artwork"></div>`,true);
- return loadJourneyArtwork(world).then(()=>{if(screen==='world-loading')launch()}).catch(()=>{if(request!==startRequest||screen!=='world-loading')return;screen='world-load-error';modal(`${panelHead('World artwork could not load')}<button class="button gold full" data-action="${mode==='adventure'?'play-level':'start-endless'}">Try Again</button>`,true)});
+ const prepared=stagedDive;clearDivePrep();
+ const launch=()=>{
+  if(request!==startRequest)return;
+  suspendPassageArt();
+  if(prepared&&prepared===diveKey(mode,level)){game.running=true;game.runStartedAt=Date.now()}
+  else{prepareFishFace(game.char.id);game.start(mode,level)}
+  resumePassageArt(game.passages);
+  game.draw(performance.now()/1000);disposeJourney();soundscape(game.y,false,false,game.world,mode==='adventure'?(levels[level-1].local-1)/(worlds[game.world].count-1):0);hud();last=performance.now();nextPaint=last;
+ };
+ if(getJourneyArtwork(world)&&waterReady(world)){launch();return}
+ game.running=false;game.hold=false;selectedLevel=level;screen='world-loading';modal(`${panelHead(worlds[world].name,'',mode==='adventure'?'map':'endless-start')}<div class="world-loading-spinner" role="status" aria-label="Loading world artwork"></div>`,true);
+ return Promise.all([loadJourneyArtwork(world),preloadWater(world)]).then(()=>{if(screen==='world-loading')launch()}).catch(()=>{if(request!==startRequest||screen!=='world-loading')return;screen='world-load-error';modal(`${panelHead('World artwork could not load','',mode==='adventure'?'map':'endless-start')}<button class="button gold full" data-action="${mode==='adventure'?'play-level':'start-endless'}">Try Again</button>`,true)});
 }
 
 function results(r:Result){
- const revisiting=lastResult===r;lastResult=r;screen='results';const adv=r.mode==='adventure',level=levels[r.level-1],title=r.win?(r.level===levels.length?'Adventure complete!':level.finale?'World complete!':'Level complete!'):r.newBest?'New best!':'Game over';
+ suspendPassageArt();const revisiting=lastResult===r;lastResult=r;screen='results';const adv=r.mode==='adventure',level=levels[r.level-1],title=r.win?(r.level===levels.length?'Adventure complete!':level.finale?'World complete!':'Level complete!'):r.newBest?'New best!':'Game over';
  const tips:Record<string,string>={
   cave:'Clipped the rock. Follow the bend before the wall turns.',net:'Caught in a net. Dive below its lower edge.',anchor:'An anchor dropped. Cross after it falls.',hook:'Caught on a hook. Watch the line beneath the boat.',boat:'Hit a hull. Dive early or leap over it.',shark:'The shark charged. Change depth after it lines up.',guardian:'The guardian charged from behind. Swim above or below it.',bird:'Hit a bird. Keep the next jump lower.',airplane:'Hit a plane. Dive beneath its flight path.',vent:'Caught in a vent. Cross after the plume fades.',gate:'Hit the gate. Swim through the center when it goes dark.',ice:'Hit an iceberg. Its base extends underwater.',floe:'Hit an ice floe. Dive below its submerged edge.',kelp:'Brushed the thorns. Clear the tip of the canopy.',mine:'Hit a mine. Give its drifting center more room.',jelly:'Touched a jellyfish. Leave room beneath its bell.',rock:'Hit a rock. Rise above the sand sooner.',coral:'Hit the reef. Rise before the coral.',submarine:'Hit a submarine. Cross above or below its hull.',puffer:'Touched a puffer. Give it room to swell.'
  };
@@ -464,7 +593,7 @@ function results(r:Result){
   ? `<div class="result-score"><strong>${fmt(r.score)}</strong><span>Score</span></div><div class="result-rewards"><span>${gemIcon(22)}<strong>+${fmt(r.gems)}</strong></span></div>`
   : `<dl class="result-totals">
     <div><dt>Score</dt><dd>${fmt(r.score)}</dd></div>
-    <div><dt>Gems</dt><dd>${gemIcon(18)}+${fmt(r.gems)}</dd></div>
+    <div><dt>Gems</dt><dd>${gemIcon(18)}${fmt(r.gems)}</dd></div>
     ${adv?'':`<div><dt>Distance</dt><dd>${distanceText(r.distance)}</dd></div>`}
    </dl>${adv?'':`<button class="result-leaderboard text-button" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button>`}`;
  modal(`${panelHead(title,'',closeAction)}<div class="result-summary">${adv?`<span class="result-level">Level ${level.local} · ${worlds[level.world].name}</span>`:''}${rating}${reason?`<p class="result-reason">${reason}</p>`:''}${totals}${adv?`<section class="result-task-list" aria-label="Star goals"><ul class="result-goals">${['Finish the dive',`${r.collectedGems} / ${level.gemGoal} gems`,level.objective].map((label,i)=>`<li class="${r.objectives[i]?'complete':''} ${r.win&&r.newGoals&(1<<i)?'new-goal':''}">${starIcon(20,!r.objectives[i])}${label}</li>`).join('')}</ul>${r.bonusGems?`<p>${fmt(r.collectedGems)} collected · ${fmt(r.bonusGems)} bonus gems.</p>`:''}</section>`:''}</div><div class="popup-actions">${reviveButton}<button class="button ${offerRevive&&shortfall<=0?'secondary':'gold'} full" data-action="${primary}">${primaryLabel} ${icon(adv&&r.win?'arrow':'play',18)}</button><button class="text-button" data-action="${adv?(r.win?'retry':'map'):endlessOrigin}">${adv?(r.win?'Replay Level':'Back to Levels'):'Back'}</button></div>`,true);
@@ -473,10 +602,10 @@ function results(r:Result){
 }
 game.onEnd=r=>{queueLevelUnlocks(r.unlockedLevels||[]);results(r);if(r.mode==='endless'&&!save.playerName&&r.score>0&&!save.namePromptSeen){save.namePromptSeen=true;persist();leaderboardBack='results';askLeaderboardName()}};game.onHUD=updateHUD;
 
-function action(a:string){notice='';initAudio();switch(a){case'export-playtest':{if(inNativeApp)break;const url=URL.createObjectURL(new Blob([JSON.stringify(playtestReport(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Splash playtest.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}case'menu':if(game.running)game.end(false,'A short swim, a fresh start');menu();break;case'map':map(screen==='menu'||screen==='results');break;case'journey-current':closeJourneyPopover();locateJourneyLevel(currentJourneyLevel(),true);break;case'close-node':closeJourneyPopover(true);break;case'brief':levelBrief(selectedLevel);break;case'results':if(lastResult)results(lastResult);break;case'result-fish':{charactersBack='results';const id=affordableFish(save.stars,save.gems,save.unlocked)[0]||save.selected;preview=characters.findIndex(c=>c.id===id);characterScreen();break}case'next-fish':charactersBack=screen;preview=Math.max(0,characters.findIndex(c=>!save.unlocked.includes(c.id)));characterScreen();break;case'recommended-fish':{const id=recommendedFish(selectedLevel).id;if(save.unlocked.includes(id)&&save.selected!==id){save.selected=id;persist();levelBrief(selectedLevel)}else{charactersBack='brief';preview=characters.findIndex(c=>c.id===id);characterScreen()}break}case'characters':charactersBack='menu';preview=Math.max(0,characters.findIndex(c=>c.id===save.selected));characterScreen();break;case'prev-fish':browseFish(-1);break;case'next-preview-fish':browseFish(1);break;case'path-endless':endlessOrigin='map';endlessStart();break;case'endless':endlessOrigin='menu';endlessStart();break;case'endless-start':endlessStart();break;case'start-endless':start('endless');break;case'gem-info':currencyInfo('gems');break;case'star-info':currencyInfo('stars');break;case'view-leaderboard':openLeaderboard();break;case'leaderboard':leaderboard();break;case'edit-diver-name':askLeaderboardName();break;case'play-level':start('adventure',selectedLevel);break;case'pause':pause();break;case'resume':game.paused=false;hud();break;case'revive':if(screen==='results'&&game.revive()){lastResult=undefined;effect('power');hud()}break;case'retry':start(game.mode,game.level);break;case'next':map(true);break;case'exit-run':game.end(false,'A short swim, a fresh start');if(game.mode==='adventure'||endlessOrigin==='map')map();else menu();break;case'settings':if(screen!=='settings'&&screen!=='reset-confirm')settingsBack=screen==='pause'?'pause':screen==='characters'?'characters':screen==='map'?'map':'menu';settings();break;case'confirm-reset':screen='reset-confirm';modal(`${panelHead('Reset Progress?','','settings')}<p class="detail-copy">This clears your saved fish, gems and levels.</p><div class="popup-actions"><button class="button full" data-action="settings">Keep Playing</button><button class="button danger full" data-action="reset">Reset Progress</button></div>`,true);break;case'reset':game.running=false;reset();clearPlaytest();clearLevelUnlocks();clearLeaderboardRecords();selectedWorld=0;syncAudio();menu();break;case'select-char':save.selected=characters[preview].id;persist();effect('power');characterScreen(true);break;case'unlock':{const c=characters[preview];let unlocked=false;if(starsTotal()>=fishStarGoals[c.id]&&!save.unlocked.includes(c.id)&&save.gems>=c.cost){save.gems-=c.cost;save.unlocked.push(c.id);unlocked=true;save.selected=c.id;persist();effect('win');notice=c.name+' joined your crew!'}else notice=`${fmt(c.cost-save.gems)} more gems to meet ${c.name}. Keep exploring!`;characterScreen(true);if(unlocked)celebrateFish('unlock');break}case'upgrade':{const c=characters[preview],n=save.upgrades[c.id]||0,cost=upgradePrices[n]||0;let upgraded=false;if(n<5&&save.gems>=cost){save.gems-=cost;save.upgrades[c.id]=n+1;upgraded=true;persist();effect('power');notice=c.name+' upgraded · '+(n+1)+'/5'}else notice=`Collect ${fmt(cost-save.gems)} more gems to upgrade.`;characterScreen(true);if(upgraded)celebrateFish('upgrade');break}case'skip-tutorial':game.skipTutorial();hud();break;}}
+function action(a:string){notice='';initAudio();switch(a){case'export-playtest':{if(inNativeApp)break;const url=URL.createObjectURL(new Blob([JSON.stringify(playtestReport(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Splash playtest.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}case'menu':if(game.running)game.end(false,'A short swim, a fresh start');menu();break;case'map':map(screen==='menu'||screen==='results');break;case'journey-current':closeJourneyPopover();locateJourneyLevel(currentJourneyLevel(),true);break;case'close-node':closeJourneyPopover(true);break;case'brief':levelBrief(selectedLevel);break;case'results':if(lastResult)results(lastResult);break;case'result-fish':{charactersBack='results';const id=affordableFish(save.stars,save.gems,save.unlocked)[0]||save.selected;preview=characters.findIndex(c=>c.id===id);characterScreen();break}case'next-fish':charactersBack=screen;preview=Math.max(0,characters.findIndex(c=>!save.unlocked.includes(c.id)));characterScreen();break;case'recommended-fish':{const id=recommendedFish(selectedLevel).id;if(save.unlocked.includes(id)&&save.selected!==id){save.selected=id;persist();levelBrief(selectedLevel)}else{charactersBack='brief';preview=characters.findIndex(c=>c.id===id);characterScreen()}break}case'characters':charactersBack='menu';preview=Math.max(0,characters.findIndex(c=>c.id===save.selected));characterScreen();break;case'prev-fish':browseFish(-1);break;case'next-preview-fish':browseFish(1);break;case'path-endless':endlessOrigin='map';endlessStart();break;case'endless':endlessOrigin='menu';endlessStart();break;case'endless-start':endlessStart();break;case'start-endless':start('endless');break;case'gem-info':currencyInfo('gems');break;case'star-info':currencyInfo('stars');break;case'view-leaderboard':openLeaderboard();break;case'leaderboard':leaderboard();break;case'edit-diver-name':askLeaderboardName();break;case'play-level':start('adventure',selectedLevel);break;case'pause':pause();break;case'resume':game.paused=false;hud(true);break;case'revive':if(screen==='results'&&game.revive()){lastResult=undefined;effect('power');hud()}break;case'retry':start(game.mode,game.level);break;case'next':map(true);break;case'exit-run':game.end(false,'A short swim, a fresh start');if(game.mode==='adventure'||endlessOrigin==='map')map();else menu();break;case'settings':if(screen!=='settings'&&screen!=='reset-confirm')settingsBack=screen==='pause'?'pause':screen==='characters'?'characters':screen==='map'?'map':'menu';settings();break;case'confirm-reset':screen='reset-confirm';modal(`${panelHead('Reset Progress?','','settings')}<p class="detail-copy">This clears your saved fish, gems and levels.</p><div class="popup-actions"><button class="button full" data-action="settings">Keep Playing</button><button class="button danger full" data-action="reset">Reset Progress</button></div>`,true);break;case'reset':game.running=false;reset();clearPlaytest();clearLevelUnlocks();clearLeaderboardRecords();selectedWorld=0;syncAudio();menu();break;case'select-char':save.selected=characters[preview].id;persist();effect('power');characterScreen(true);break;case'unlock':{const c=characters[preview];let unlocked=false;if(starsTotal()>=fishStarGoals[c.id]&&!save.unlocked.includes(c.id)&&save.gems>=c.cost){save.gems-=c.cost;save.unlocked.push(c.id);unlocked=true;save.selected=c.id;persist();effect('win');notice=c.name+' joined your crew!'}else notice=`${fmt(c.cost-save.gems)} more gems to meet ${c.name}. Keep exploring!`;characterScreen(true);if(unlocked)celebrateFish('unlock');break}case'upgrade':{const c=characters[preview],n=save.upgrades[c.id]||0,cost=upgradePrices[n]||0;let upgraded=false;if(n<5&&save.gems>=cost){save.gems-=cost;save.upgrades[c.id]=n+1;upgraded=true;persist();effect('power');notice=c.name+' upgraded · '+(n+1)+'/5'}else notice=`Collect ${fmt(cost-save.gems)} more gems to upgrade.`;characterScreen(true);if(upgraded)celebrateFish('upgrade');break}case'skip-tutorial':game.skipTutorial();hud();break;}}
 app.addEventListener('click',e=>{const target=(e.target as Element).closest<HTMLElement>('button');if(!target||target.hasAttribute('disabled'))return;initAudio();if(target.dataset.diveFish){
  charactersBack='brief';preview=Math.max(0,characters.findIndex(c=>c.id===target.dataset.diveFish));characterScreen();
-}else if(target.dataset.leaderMetric){leaderboardMetric=target.dataset.leaderMetric as LeaderboardMetric;leaderboard();app.querySelector<HTMLElement>(`[data-leader-metric="${leaderboardMetric}"]`)?.focus({preventScroll:true})}else if(target.dataset.leaderScope){leaderboardScope=target.dataset.leaderScope as LeaderboardScope;leaderboard();app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true})}else if(target.dataset.action)action(target.dataset.action);else if(target.dataset.level){mapScroll=app.querySelector<HTMLElement>('.panel')?.scrollTop||0;levelBrief(+target.dataset.level)}else if(target.dataset.fishIndex!==undefined){const direction=Math.sign(+target.dataset.fishIndex-preview);preview=+target.dataset.fishIndex;notice='';characterScreen(true,direction)}else if(target.dataset.char){preview=+target.dataset.char;notice='';characterScreen(true)}else if(target.dataset.world!==undefined){closeJourneyPopover();selectedWorld=+target.dataset.world;const panel=app.querySelector<HTMLElement>('.journey-panel'),section=panel?.querySelector<HTMLElement>(`[data-journey-world="${selectedWorld}"]`);if(panel&&section)panel.scrollTo({top:selectedWorld===0?0:Math.max(0,panel.scrollTop+section.getBoundingClientRect().top-panel.getBoundingClientRect().top+(section.querySelector<HTMLElement>('.journey-world-heading')?.offsetTop||0)-journeyHeaderHeight(panel)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}else if(target.dataset.setting){const k=target.dataset.setting as keyof typeof save.settings;save.settings[k]=!save.settings[k];persist();syncAudio();target.classList.toggle('on',save.settings[k]);target.setAttribute('aria-checked',String(save.settings[k]))}});
+}else if(target.dataset.leaderMetric){if(target.dataset.leaderMetric===leaderboardMetric)return;leaderboardMetric=target.dataset.leaderMetric as LeaderboardMetric;leaderboard();app.querySelector<HTMLElement>(`[data-leader-metric="${leaderboardMetric}"]`)?.focus({preventScroll:true})}else if(target.dataset.leaderScope){if(target.dataset.leaderScope===leaderboardScope)return;leaderboardScope=target.dataset.leaderScope as LeaderboardScope;leaderboard();app.querySelector<HTMLElement>(`[data-leader-scope="${leaderboardScope}"]`)?.focus({preventScroll:true})}else if(target.dataset.action)action(target.dataset.action);else if(target.dataset.level){mapScroll=app.querySelector<HTMLElement>('.panel')?.scrollTop||0;levelBrief(+target.dataset.level)}else if(target.dataset.fishIndex!==undefined){const direction=Math.sign(+target.dataset.fishIndex-preview);if(!direction)return;preview=+target.dataset.fishIndex;notice='';characterScreen(true,direction)}else if(target.dataset.char){preview=+target.dataset.char;notice='';characterScreen(true)}else if(target.dataset.world!==undefined){closeJourneyPopover();selectedWorld=+target.dataset.world;const panel=app.querySelector<HTMLElement>('.journey-panel'),section=panel?.querySelector<HTMLElement>(`[data-journey-world="${selectedWorld}"]`);if(panel&&section)panel.scrollTo({top:selectedWorld===0?0:Math.max(0,panel.scrollTop+section.getBoundingClientRect().top-panel.getBoundingClientRect().top+(section.querySelector<HTMLElement>('.journey-world-heading')?.offsetTop||0)-journeyHeaderHeight(panel)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}else if(target.dataset.setting){const k=target.dataset.setting as keyof typeof save.settings;save.settings[k]=!save.settings[k];persist();syncAudio();target.classList.toggle('on',save.settings[k]);target.setAttribute('aria-checked',String(save.settings[k]))}});
 app.addEventListener('change',event=>{
  const radio=event.target;
  if(radio instanceof HTMLInputElement && radio.name==='distance-unit' && radio.checked){
@@ -507,39 +636,49 @@ canvas.addEventListener('pointerup',releaseDive);canvas.addEventListener('pointe
 for(const event of ['touchstart','touchmove'] as const)canvas.addEventListener(event,e=>{if(game.running&&!game.paused)e.preventDefault()},{passive:false});
 for(const surface of [canvas,app]){surface.addEventListener('contextmenu',e=>{if(!(e.target as HTMLElement).closest('input,textarea'))e.preventDefault()});surface.addEventListener('selectstart',e=>{if(!(e.target as HTMLElement).closest('input,textarea'))e.preventDefault()});surface.addEventListener('dragstart',e=>e.preventDefault())}
 addEventListener('keydown',e=>{if(screen==='characters'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();browseFish(e.code==='ArrowLeft'?-1:1);return}if(e.code==='Space'&&game.running&&!game.paused){e.preventDefault();game.hold=true}if(e.code==='Escape'&&screen==='leaderboard'){e.preventDefault();action(leaderboardBack);return}if(e.code==='Escape'&&nodePopover){closeJourneyPopover(true);return}if(e.code==='Escape'||e.code==='KeyP'){if(screen==='game')pause();else if(screen==='pause')action('resume')}if(e.code==='KeyD'&&game.running){game.debug=!game.debug;if(screen==='game')hud()}});addEventListener('keyup',e=>{if(e.code==='Space')game.hold=false});addEventListener('blur',()=>{if(screen==='game')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game')pause()});
-let last=performance.now(),nextPaint=0,lastScene='',lastSize='',pendingQuality=false;
-document.addEventListener('visibilitychange',()=>{last=performance.now();nextPaint=last;resetRenderTiming()});
+let last=performance.now(),nextPaint=0,pendingQuality=false;
+document.addEventListener('visibilitychange',()=>{last=performance.now();nextPaint=last;resetRenderTiming();if(!document.hidden)wakeScene()});
+reducedChooserMotion.addEventListener('change',wakeScene);
+addEventListener('resize',()=>{
+ if(popupScene.querySelector('.hud')||screen==='results')game.draw(performance.now()/1000);
+ else if(popupScene.querySelector('.home-screen'))drawHome(last/1000);
+ if(screen==='endless-start'||screen==='characters')drawPreviewFish(last/1000);
+ wakeScene();
+});
 let frameParked=false;
 function frame(now:number){
- if(screen==='map'){frameParked=true;lastScene=screen;resetRenderTiming();return}
+ const previewScreen=screen==='characters'||screen==='endless-start';
+ const playing=screen==='game'&&game.running&&!game.paused;
+ if(document.hidden||!(screen==='menu'||playing||previewScreen&&!reducedChooserMotion.matches)){
+  frameParked=true;resetRenderTiming();return;
+ }
  requestAnimationFrame(frame);
- if(document.hidden){last=now;nextPaint=now;return}
- // Avoid doubling all simulation, drawing and DOM work on 120/144 Hz displays.
  if(now+.4<nextPaint)return;nextPaint=Math.max(nextPaint+1000/60,now-2);
  const rawDt=Math.max(0,(now-last)/1000);last=now;
  if(pendingQuality){resize();document.documentElement.dataset.renderQuality=String(renderTier());pendingQuality=false}
- const previewScreen=screen==='characters'||screen==='endless-start';
- const active=screen==='menu'||previewScreen&&!reducedChooserMotion.matches||game.running&&!game.paused,size=W+':'+H+':'+canvas.width+':'+canvas.height;
- if(previewScreen&&lastScene===screen&&lastSize===size){if(!reducedChooserMotion.matches)drawPreviewFish(now/1000);resetRenderTiming();return}
- if(!active&&lastScene===screen&&lastSize===size){resetRenderTiming();return}
- lastScene=screen;lastSize=size;const began=performance.now(),t=now/1000;
- if(game.running||screen==='results'||popupScene.querySelector('.hud')){
+ const began=performance.now(),t=now/1000;
+ if(previewScreen){drawPreviewFish(t);return}
+ if(playing){
   game.recordFrame(rawDt);
   // Catch up in bounded physics steps rather than slowing the game when a frame is late.
   const dt=Math.min(rawDt,.1),steps=physicsSteps(dt);for(let i=0;i<steps;i++)game.update(dt/steps);
   game.draw(t);
- }else if(screen!=='map'){const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();const fishTime=reducedChooserMotion.matches?0:t;
+ }else drawHome(t);
+ if(observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
+}
+function drawHome(t:number){
+ hideActorLayers();
+ const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();const fishTime=reducedChooserMotion.matches?0:t;
  const hello=reducedChooserMotion.matches?0:Math.sin(Math.PI*Math.min(1,(t-homeGreetingAt)/.7))**2;
  fish(x,y+Math.sin(fishTime*1.6)*9-hello*5,home.size,-.17+Math.sin(fishTime)*.04,fishTime,game.char,1,
-  {effort:.24+hello*.45,speed:.8,impact:0,focus:0,air:false,delight:hello});for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})}
- if(previewScreen)drawPreviewFish(t);
- if(active&&!previewScreen&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
+  {effort:.24+hello*.45,speed:.8,impact:0,focus:0,air:false,delight:hello});for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})
 }
 
 async function boot(){
  const loader=document.getElementById('loading-screen')!,message=document.getElementById('loading-message')!,bar=document.getElementById('loading-progress')!,retry=document.querySelector<HTMLButtonElement>('#loading-retry')!;
  retry.onclick=()=>location.reload();
  const slow=setTimeout(()=>{message.textContent='Still preparing your ocean…';retry.hidden=false},15000);
+ trackTask('Ocean water',preloadWater(0));
  trackTask('Fonts',Promise.all(['600 16px "Fredoka"','400 16px "DM Sans"','500 16px "DM Sans"','600 16px "DM Sans"','700 16px "DM Sans"','400 16px "Outfit"','500 16px "Outfit"','600 16px "Outfit"','700 16px "Outfit"','800 16px "Outfit"'].map(font=>document.fonts.load(font))),false);
  trackTask('Soundtrack',preloadMusic(),false);
  trackTask('Reward sound',preloadReward(),false);

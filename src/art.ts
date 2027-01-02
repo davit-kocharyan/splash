@@ -20,19 +20,63 @@ import {renderFish,type FishMotion} from './sprites';
 import {seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
 const sceneOptions:CanvasRenderingContext2DSettings={alpha:false};
-const mainContext=canvas.getContext('2d',sceneOptions)!;
+const mainContext=canvas.getContext('2d',{alpha:!isolateClips})!;
 export let ctx=mainContext;
 export function withSpriteLayer(x:number,y:number,width:number,height:number,draw:()=>void){
  const target=ctx;
  spriteLayer(target,x,y,width,height,c=>{ctx=c;try{draw()}finally{ctx=target}});
 }
+// Rooted artwork keeps the same buried edge throughout a run. Reuse its
+// clipped pixels as the camera moves instead of rewriting the shared sprite buffer.
+const seatedArt=new Map<string,HTMLCanvasElement>();
+let seatedPixels=0;
+export function seatedSprite(key:string|undefined,x:number,y:number,width:number,height:number,pivotY:number,shear:number,stretch:number,draw:()=>void){
+ const target=ctx;
+ target.save();
+ try{
+  target.transform(1,0,shear,stretch,-shear*pivotY,(1-stretch)*pivotY);
+  if(!key||!isolateClips){withSpriteLayer(x,y,width,height,draw);return}
+  const density=DPR,w=Math.ceil(width*density),h=Math.ceil(height*density);
+  key+=':'+density+':'+w+':'+h;
+  let tile=seatedArt.get(key);
+  if(!tile){
+   tile=document.createElement('canvas');tile.width=w;tile.height=h;
+   const paint=tile.getContext('2d',{willReadFrequently:true})!;
+   paint.setTransform(density,0,0,density,-x*density,-y*density);
+   ctx=paint;try{draw()}finally{ctx=target}
+   seatedArt.set(key,tile);seatedPixels+=w*h;
+   while(seatedPixels>2400000&&seatedArt.size>1){
+    const oldest=seatedArt.keys().next().value!,old=seatedArt.get(oldest)!;
+    seatedPixels-=old.width*old.height;seatedArt.delete(oldest);
+   }
+  }
+  target.drawImage(tile,x,y,w/density,h/density);
+ }finally{target.restore()}
+}
 const sceneryCanvas=document.createElement('canvas'),sceneryContext=sceneryCanvas.getContext('2d',sceneOptions)!;
+if(!isolateClips){
+ sceneryCanvas.className='ocean-backdrop';
+ sceneryCanvas.setAttribute('aria-hidden','true');
+ canvas.before(sceneryCanvas);
+}
 // Keep transparent pixels from the emulator's wave clip off the opaque sky.
 function isolationLayer(){
  return isolateClips?document.createElement('canvas').getContext('2d'):null;
 }
-const waterContext=isolationLayer();
-const actorContext=isolationLayer();
+
+// Android can present transparent canvases directly. Copying a full actor bitmap
+// back into the water canvas every frame forces both surfaces to synchronize.
+function overlayCanvas(after:HTMLCanvasElement,kind='ocean-actors'){
+ const layer=document.createElement('canvas');layer.className=kind;
+ layer.setAttribute('aria-hidden','true');layer.hidden=true;after.after(layer);
+ return layer.getContext('2d')!;
+}
+const waterContext=isolateClips?overlayCanvas(canvas,'ocean-scenery'):null;
+const actorContext=waterContext?overlayCanvas(waterContext.canvas):null;
+const feedbackContext=actorContext?overlayCanvas(actorContext.canvas):null;
+let feedbackPainted=false;
+function showLayer(c:CanvasRenderingContext2D){if(c.canvas.hidden)c.canvas.hidden=false}
+function hideLayer(c:CanvasRenderingContext2D|null){if(c&&!c.canvas.hidden)c.canvas.hidden=true}
 function beginLayer(layer:CanvasRenderingContext2D){
  const surface=layer.canvas;
  if(surface.width!==ctx.canvas.width||surface.height!==ctx.canvas.height){
@@ -42,10 +86,6 @@ function beginLayer(layer:CanvasRenderingContext2D){
  }
  layer.save();layer.setTransform(ctx.getTransform());layer.imageSmoothingQuality=ctx.imageSmoothingQuality;
  ctx=layer;
-}
-function compositeLayer(target:CanvasRenderingContext2D){
- const layer=ctx;layer.restore();ctx=target;
- ctx.save();ctx.resetTransform();ctx.drawImage(layer.canvas,0,0);ctx.restore();
 }
 // Only the band between the highest crest and lowest trough needs masking.
 // Compose the deep water directly, so a driver mask cannot punch a hole in it.
@@ -77,14 +117,45 @@ function compositeOcean(target:CanvasRenderingContext2D,shore:Path2D,surface:num
  target.restore();
 }
 // Isolate the bounds of animated sprites and feedback strokes from the ocean pixels.
-export function beginActorLayer(){if(actorContext)beginLayer(actorContext)}
-export function finishActorLayer(){if(ctx===actorContext)compositeLayer(mainContext)}
+export function beginActorLayer(){
+ if(actorContext){showLayer(actorContext);showLayer(feedbackContext!);beginLayer(actorContext)}
+}
+export function beginFeedbackLayer(){
+ if(!actorContext)return;
+ ctx.restore();ctx=mainContext;
+ feedbackPainted=true;beginLayer(feedbackContext!);
+}
+export function finishActorLayer(){
+ if(!actorContext)return;
+ if(ctx===actorContext&&feedbackPainted){
+  const layer=feedbackContext!;
+  layer.resetTransform();layer.clearRect(0,0,layer.canvas.width,layer.canvas.height);
+  feedbackPainted=false;
+ }
+ ctx.restore();ctx=mainContext;
+}
+export function hideActorLayers(){hideLayer(waterContext);hideLayer(actorContext);hideLayer(feedbackContext)}
+export function prepareDiveLayers(){
+ for(const layer of [waterContext,actorContext,feedbackContext]){
+  if(!layer)continue;
+  if(layer.canvas.width===canvas.width&&layer.canvas.height===canvas.height)continue;
+  layer.canvas.width=canvas.width;layer.canvas.height=canvas.height;
+  layer.fillRect(0,0,1,1);layer.clearRect(0,0,1,1);
+ }
+}
 export let W=innerWidth,H=innerHeight,DPR=1;
 export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1,limitLayerResolution);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=isolateClips?'low':renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
-export function fish(x:number,y:number,size:number,angle:number,time:number,char:Character=characters[0],alpha=1,motion?:FishMotion){if(renderFish(ctx,x,y,size,angle,time,char.id,alpha,motion))return;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/80,size/80);ctx.globalAlpha*=alpha;const wave=Math.sin(time*9)*4;
+export function fish(x:number,y:number,size:number,angle:number,time:number,char:Character=characters[0],alpha=1,motion?:FishMotion){
+ if(isolateClips&&motion?.tailPhase!==undefined&&!motion.ambient){
+  // Assemble the body and expression upright, then rotate/fade the complete fish once.
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;
+  spriteLayer(ctx,-size,-size*.8,size*1.9,size*1.6,c=>renderFish(c,0,0,size,0,time,char.id,1,motion));
+  ctx.restore();return;
+ }
+ if(renderFish(ctx,x,y,size,angle,time,char.id,alpha,motion))return;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/80,size/80);ctx.globalAlpha*=alpha;const wave=Math.sin(time*9)*4;
 if(char.id==='eel'){ctx.beginPath();ctx.moveTo(-72,wave);ctx.bezierCurveTo(-32,-35,24,35,42,0);ctx.strokeStyle=char.color;ctx.lineWidth=27;ctx.lineCap='round';ctx.stroke()}else{
 path([-26,0,-65,-25+wave,-58,0,-65,25+wave],char.color,'#184f5c',1.5);path([-12,-19,-6,-42,12,-29,24,-17],char.color);path([-5,20,-8,36,16,24],char.color);
 const grad=ctx.createRadialGradient(-6,-15,3,4,4,48);grad.addColorStop(0,char.accent);grad.addColorStop(.32,char.color);grad.addColorStop(.72,char.color);grad.addColorStop(1,char.id==='clown'?'#c45c30':'#32677e');ctx.fillStyle=grad;ctx.shadowColor='#062f4970';ctx.shadowBlur=6;ctx.shadowOffsetY=3;ctx.beginPath();ctx.ellipse(3,0,43,char.id==='puffer'?34:26,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
@@ -112,11 +183,14 @@ export function background(t:number,scroll:number,surface:number,scale:number,th
  sceneryContext.setTransform(density,0,0,density,0,0);sceneryContext.imageSmoothingEnabled=true;sceneryContext.imageSmoothingQuality='medium';
  const target=ctx;ctx=sceneryContext;
  try{paintBackground(t,scroll,surface,scale,theme,menu,worldFloor,view,blend)}finally{ctx=target}
- ctx.save();ctx.imageSmoothingQuality='medium';ctx.drawImage(sceneryCanvas,0,0,W,H);ctx.restore();
+ // The browser composites the scenery underneath this transparent actor layer.
+ // Sampling a freshly painted full-size canvas here can block the game thread.
+ target.save();target.resetTransform();target.clearRect(0,0,canvas.width,canvas.height);target.restore();
 }
 function paintBackground(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
 const night=menu?0:nightAmount(blend);
 const reach=surfaceWaveLimit*scale+2;
+if(surface+reach>=0)hideLayer(waterContext);
 if(surface+reach>=0){
  const skyPalette=skyColors(blend);
  const sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
@@ -206,7 +280,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
 ctx.restore();
  if(ctx!==skyContext){
   if(shore)compositeOcean(skyContext,shore,surface,reach);
-  else compositeLayer(skyContext);
+  else{ctx.restore();ctx=skyContext;showLayer(waterContext!)}
  }
  if(shore){
   // The reflected light stays on the moving edge and is strongest at the crests.

@@ -1,17 +1,21 @@
 import {trackImage} from './loading';
-const fishAtlas=new Image();trackImage(fishAtlas,'Your fish');fishAtlas.src='/fish-atlas-v2.webp';
+import {rasterImage} from './raster-image';
+const portraitSource=new Image();
+let fishAtlas:HTMLCanvasElement;
+trackImage(portraitSource,'Your fish',()=>{fishAtlas=rasterImage(portraitSource)});
+portraitSource.src='/fish-atlas-v2.webp';
 const ids=['clown','flying','puffer','sword','angler','eel','dolphin'];
 import {fishExpression,type FishMotion} from './fish-expression';
 export {fishExpression,type FishMotion} from './fish-expression';
 // Keep only the current character's decoded cycle. Background shoals use the atlas.
 const swimSheets=['/swim-clown-v2.webp','/swim-flying-v2.webp','/swim-puffer-v2.webp','/swim-sword-v2.webp','/swim-angler-v2.webp','/swim-eel-v2.webp','/swim-dolphin-v2.webp'];
-let sheetIndex=-1,decodedSheet:HTMLImageElement|undefined;
+let sheetIndex=-1,decodedSheet:HTMLCanvasElement|undefined;
 function swimSheet(index:number){
  if(index!==sheetIndex){
   sheetIndex=index;
   decodedSheet=undefined;
   const image=new Image();image.decoding='async';image.src=swimSheets[index];
-  void image.decode().then(()=>{if(sheetIndex===index)decodedSheet=image}).catch(()=>{/* The painted atlas remains available. */});
+  void image.decode().then(()=>{if(sheetIndex===index)decodedSheet=rasterImage(image)}).catch(()=>{/* The painted atlas remains available. */});
  }
  return decodedSheet;
 }
@@ -29,7 +33,7 @@ export function fishFrame(id:string){const i=Math.max(0,ids.indexOf(id));return 
 export function paintFishPortrait(canvas:HTMLCanvasElement,id:string){
  const frame=fishFrame(id);
  const c=canvas.getContext('2d');
- if(c)c.drawImage(fishAtlas,frame.x,frame.y,frame.w,frame.h,0,0,canvas.width,canvas.height);
+ if(c&&fishAtlas)c.drawImage(fishAtlas,frame.x,frame.y,frame.w,frame.h,0,0,canvas.width,canvas.height);
 }
 // Crop each painted expression once. Transparent corners then composite like
 // any other sprite, without clipping the scene or resampling the entire atlas.
@@ -39,13 +43,26 @@ function facePatch(id:string,part:'eye'|'mouth',region:number[]){
  const f=fishFrame(id),[x,y,rx,ry]=region,pad=part==='eye'?1.08:1;
  const w=2*rx*pad*f.w,h=2*ry*pad*f.h;
  const art=document.createElement('canvas');art.width=Math.ceil(w);art.height=Math.ceil(h);
- const c=art.getContext('2d')!;
- c.beginPath();c.ellipse(art.width/2,art.height/2,art.width/2,art.height/2,0,0,Math.PI*2);c.clip();
+ // Mask pixels once on the CPU. A clipped, rotated atlas patch can pick up
+ // a rectangular black fringe when composited by Android WebView.
+ const c=art.getContext('2d',{willReadFrequently:true})!;
  c.drawImage(fishAtlas,f.x+x*f.w-w/2,f.y+y*f.h-h/2,w,h,0,0,art.width,art.height);
+ const patch=c.getImageData(0,0,art.width,art.height);
+ const halfWidth=art.width/2,halfHeight=art.height/2;
+ for(let py=0;py<art.height;py++)for(let px=0;px<art.width;px++){
+  const distance=Math.hypot((px+.5-halfWidth)/halfWidth,(py+.5-halfHeight)/halfHeight);
+  const coverage=Math.max(0,Math.min(1,(1-distance)*Math.min(halfWidth,halfHeight)));
+  patch.data[(py*art.width+px)*4+3]*=coverage;
+ }
+ c.putImageData(patch,0,0);
  facePatches.set(key,art);return art;
 }
+export function prepareFishFace(id:string){
+ const face=faces[Math.max(0,ids.indexOf(id))];
+ facePatch(id,'eye',face.eye);facePatch(id,'mouth',face.mouth);
+}
 export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,angle:number,time:number,id:string,alpha:number,motion?:FishMotion){
- if(!fishAtlas.complete||!fishAtlas.naturalWidth)return false;
+ if(!fishAtlas)return false;
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;
  if(!animated){ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left,top,w,h);ctx.restore();return true}

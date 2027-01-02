@@ -1,10 +1,14 @@
 import {trackImage} from './loading';
+import {rasterImage} from './raster-image';
 
+// Finish the seam blending while the loading screen is up, before a dive can reach a cave.
+let decodedMaterials=0;
+function materialDecoded(){if(++decodedMaterials===2)caveSurfaces()}
 const cliffFace=new Image();
-trackImage(cliffFace,'Cave cliffs');
+trackImage(cliffFace,'Cave cliffs',materialDecoded);
 cliffFace.src='/reef-limestone.webp';
 const grotto=new Image();
-trackImage(grotto,'Grotto interior');
+trackImage(grotto,'Grotto interior',materialDecoded);
 grotto.src='/reef-grotto.webp';
 export function caveMaterialReady(){return grotto.complete && grotto.naturalWidth>0 && cliffFace.complete && cliffFace.naturalWidth>0}
 
@@ -37,10 +41,10 @@ export function caveSurfaces(){
  if(!caveMaterialReady())return;
  if(!stone){
   const source=surface(512,512);
-  source.drawImage(cliffFace,0,0,512,512);
+  source.drawImage(rasterImage(cliffFace),0,0,512,512);
   stone=blendRepeat(blendRepeat(source.canvas,true),false);
   const g=surface(600,Math.round(600*grotto.naturalHeight/grotto.naturalWidth));
-  g.drawImage(grotto,0,0,g.canvas.width,g.canvas.height);
+  g.drawImage(rasterImage(grotto),0,0,g.canvas.width,g.canvas.height);
   g.scale(g.canvas.width/2,g.canvas.height/2);
   const fade=g.createRadialGradient(1,1,0,1,1,1);
   fade.addColorStop(0,'black');fade.addColorStop(.45,'#000e');fade.addColorStop(1,'transparent');

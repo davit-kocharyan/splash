@@ -1,8 +1,8 @@
 /** Bake color treatments once instead of running Canvas filters on every animation frame. */
 import type {Frame} from './atlas-frames';
 type Sprite={image:CanvasImageSource;frame:Frame;pixels:number};
-const ids=new WeakMap<HTMLImageElement,number>(),cache=new Map<string,Sprite>();let nextId=0,total=0;
-export function filteredSprite(image:HTMLImageElement,frame:Frame,filter='none'):{image:CanvasImageSource;frame:Frame}{
+const ids=new WeakMap<HTMLCanvasElement,number>(),cache=new Map<string,Sprite>();let nextId=0,total=0;
+export function filteredSprite(image:HTMLCanvasElement,frame:Frame,filter='none'):{image:CanvasImageSource;frame:Frame}{
  if(!filter||filter==='none')return{image,frame};
  if(!ids.has(image))ids.set(image,++nextId);
  const key=ids.get(image)+':'+[frame.x,frame.y,frame.w,frame.h].join(':')+':'+filter,old=cache.get(key);

@@ -7,7 +7,7 @@ export function journeyDecorations(section:JourneySection,w:number){
  const {world,height:h,inviteY}=section;
  const random=(i:number)=>variation(i,world*7919+1327,53),routeWidth=Math.min(720,w),offset=(w-routeWidth)/2;
  const nodes=section.nodes.map(n=>({x:offset+n.x/100*routeWidth,y:n.y}));
- type Route={items:JourneyDecoration[];cost:number};let routes:Route[]=[{items:[],cost:0}];
+ const candidates:{prop:JourneyDecoration;cost:number}[][]=[];
  // Coral Paradise introduces the arch, pearl clam and sponges in order.
  // Later worlds open with their signature landmark and vary the remaining art.
  const order=world===0?[3,1,5,2,4,0]:[0,1,2,3,4,5];
@@ -37,10 +37,19 @@ export function journeyDecorations(section:JourneySection,w:number){
    const score=(1-shrink)*200+Math.abs(dy)*.3+(side===preferred?0:8);
    options.push({prop:{art,x,y,width,height,flip:random(i+60)>.5,accent:i},cost:score});
   }
-  options.sort((a,b)=>a.cost-b.cost);const next:Route[]=[];
-  for(const route of routes){for(const {prop,cost}of options.slice(0,48)){
-   const l=prop.x-prop.width/2,r=prop.x+prop.width/2,top=prop.y-prop.height,bottom=prop.y;
-   if(route.items.some(p=>l<p.x+p.width/2+10&&r>p.x-p.width/2-10&&top<p.y+12&&bottom>p.y-p.height-12))continue;
+  options.sort((a,b)=>a.cost-b.cost);candidates.push(options.slice(0,48));
+ }
+ const intersects=(p:JourneyDecoration,q:JourneyDecoration)=>
+  p.x-p.width/2<q.x+q.width/2+10&&p.x+p.width/2>q.x-q.width/2-10&&
+  p.y-p.height<q.y+12&&p.y>q.y-q.height-12;
+ // Independent best placements are already optimal when their bounds are disjoint.
+ const best=candidates.flatMap(options=>options.length?[options[0].prop]:[]);
+ if(!best.some((p,i)=>best.some((q,j)=>j<i&&intersects(p,q))))return best.sort((a,b)=>a.y-b.y);
+ type Route={items:JourneyDecoration[];cost:number};let routes:Route[]=[{items:[],cost:0}];
+ for(const options of candidates){
+  const next:Route[]=[];
+  for(const route of routes){for(const {prop,cost}of options){
+   if(route.items.some(p=>intersects(prop,p)))continue;
    next.push({items:[...route.items,prop],cost:route.cost+cost});
   }next.push({items:route.items,cost:route.cost+5000})}
   next.sort((a,b)=>a.cost-b.cost);routes=next.slice(0,48);

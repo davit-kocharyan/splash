@@ -7,11 +7,19 @@ export function depthPocket(index:number,seed=0){
  const enabled=index===0||variation(index,seed,9)>.23;
  return {center:index*2500+1650+variation(index,seed,2)*420,radius:1120+variation(index,seed,3)*420,depth:enabled?240+variation(index,seed,4)*230:0};
 }
+// Adjacent terrain queries share the same three pocket definitions. A small
+// direct-mapped cache avoids regenerating them for every obstacle and gem sample.
+const pocketCells:{index:number;seed:number;pocket:ReturnType<typeof depthPocket>}[]=[];
+function sampledPocket(index:number,seed:number){
+ const slot=index&3,entry=pocketCells[slot];
+ if(entry?.index===index&&entry.seed===seed)return entry.pocket;
+ const pocket=depthPocket(index,seed);pocketCells[slot]={index,seed,pocket};return pocket;
+}
 export function seabedDepth(x:number,seed=0){
  let floor=598+noise(x/970,seed,1)*62+(noise(x/340,seed,7)-.5)*24;
  const cell=Math.floor(x/2500);
  for(let i=cell-1;i<=cell+1;i++){
-  const p=depthPocket(i,seed),d=Math.abs(x-p.center)/p.radius;
+  const p=sampledPocket(i,seed),d=Math.abs(x-p.center)/p.radius;
   if(d<1)floor+=p.depth*(.5+.5*Math.cos(Math.PI*d))*smoothstep((x-620)/700);
  }
  return clamp(floor,565,1220);
