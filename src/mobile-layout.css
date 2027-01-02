@@ -137,6 +137,8 @@
  .hud .tutorial-coach{left:auto;right:max(18px,var(--safe-right));transform:none;width:min(290px,48vw);text-align:left}
 }
 /* Keep Android touch states on the same paint path as their resting artwork. */
+/* Keep the static logo and wallet on their own layer above the animated canvas. */
+.android-app .home-header{transform:translateZ(0)}
 .android-app .mode-card::before{content:none}
 .android-app .mode-card{overflow:visible;box-shadow:0 6px 0 #985b32}
 .android-app .mode-card.endless{box-shadow:0 6px 0 #116a8b}

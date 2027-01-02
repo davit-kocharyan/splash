@@ -47,6 +47,35 @@ function compositeLayer(target:CanvasRenderingContext2D){
  const layer=ctx;layer.restore();ctx=target;
  ctx.save();ctx.resetTransform();ctx.drawImage(layer.canvas,0,0);ctx.restore();
 }
+// Only the band between the highest crest and lowest trough needs masking.
+// Compose the deep water directly, so a driver mask cannot punch a hole in it.
+const crestContext=isolationLayer();
+function compositeOcean(target:CanvasRenderingContext2D,shore:Path2D,surface:number,reach:number){
+ const water=ctx,bitmap=water.canvas,matrix=water.getTransform();
+ const first=Math.max(0,Math.min(bitmap.height,Math.floor((surface-reach)*matrix.d)));
+ const last=Math.max(first,Math.min(bitmap.height,Math.ceil((surface+reach)*matrix.d)));
+ const band=last-first;
+ water.restore();ctx=target;
+ target.save();target.resetTransform();
+ if(last<bitmap.height){
+  const height=bitmap.height-last;
+  target.drawImage(bitmap,0,last,bitmap.width,height,0,last,bitmap.width,height);
+ }
+ if(band){
+  const crest=crestContext!,strip=crest.canvas;
+  if(strip.width!==bitmap.width)strip.width=bitmap.width;
+  if(strip.height<band)strip.height=band;
+  crest.clearRect(0,0,strip.width,strip.height);
+  crest.drawImage(bitmap,0,first,bitmap.width,band,0,0,bitmap.width,band);
+  crest.save();crest.setTransform(matrix.a,0,0,matrix.d,0,-first);
+  const waterShape=new Path2D(shore);
+  waterShape.lineTo(W+reach+20,surface+reach+2);
+  waterShape.lineTo(-reach-20,surface+reach+2);waterShape.closePath();
+  crest.globalCompositeOperation='destination-in';crest.fillStyle='#000';crest.fill(waterShape);crest.restore();
+  target.drawImage(strip,0,0,strip.width,band,0,first,strip.width,band);
+ }
+ target.restore();
+}
 // Isolate the bounds of animated sprites and feedback strokes from the ocean pixels.
 export function beginActorLayer(){if(actorContext)beginLayer(actorContext)}
 export function finishActorLayer(){if(ctx===actorContext)compositeLayer(mainContext)}
@@ -170,12 +199,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  }
 }
 ctx.restore();
- if(ctx!==skyContext&&shore){
-  // Mask the finished ocean once. A live wave clip would affect every sprite.
-  const air=new Path2D(shore);air.lineTo(W+reach+20,-reach-20);air.lineTo(-reach-20,-reach-20);air.closePath();
-  ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';ctx.fill(air);ctx.restore();
-  compositeLayer(skyContext);
- }
+ if(ctx!==skyContext&&shore)compositeOcean(skyContext,shore,surface,reach);
  if(shore){
   // The reflected light stays on the moving edge and is strongest at the crests.
   const glint=ctx.createLinearGradient(0,surface-reach,0,surface+reach);
