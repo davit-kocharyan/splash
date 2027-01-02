@@ -1,5 +1,5 @@
 import {chapters} from './campaign';
-export const journeyWidth=720,journeyStep=154,journeyHeader=380;
+export const journeyWidth=720,journeyStep=154,journeyHeader=108;
 export function journeyLayout(inviteAfter?:number){
  let top=0;
  const worlds=chapters.map((chapter,world)=>{

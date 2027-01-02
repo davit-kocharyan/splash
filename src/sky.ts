@@ -1,8 +1,11 @@
 import {variation} from './terrain';
 /** Celestial altitude is screen anchored; only distant horizontal parallax follows travel. */
 export function moonPose(w:number,h:number,_surface:number,_scale:number,seed:number,scroll=0){
- const radius=Math.min(38,w*.065,h*.075),padding=radius*2,span=w+padding*2,base=w*(.66+variation(1,seed,311)*.12);
- return{radius,x:((base-scroll*.006+padding)%span+span)%span-padding,y:Math.max(radius+24,Math.min(h*.15,100))};
+ const radius=Math.min(38,w*.065,h*.075);
+ // Keep the whole disc in the open sky between the score and the combo HUD,
+ // even after a long Endless run. Only horizontal travel affects its drift.
+ const base=w*(.46+variation(1,seed,311)*.045),drift=Math.max(1,w*.045);
+ return{radius,x:base-drift*Math.sin(scroll*.006/drift),y:Math.max(radius+24,Math.min(h*.15,100))};
 }
 const moonCache=new Map<string,HTMLCanvasElement>();
 let moonCutout:HTMLCanvasElement|undefined;
@@ -25,17 +28,30 @@ function moonArtwork(radius:number,seed:number){
  const limb=c.createLinearGradient(-radius,0,radius,0);limb.addColorStop(0,'#152f4500');limb.addColorStop(.65,'#152f4500');limb.addColorStop(1,'#152f454a');c.fillStyle=limb;c.fillRect(-radius,-radius,radius*2,radius*2);c.restore();
  c.strokeStyle='#edf0df75';c.lineWidth=.65;c.beginPath();c.arc(0,0,radius-.3,0,Math.PI*2);c.stroke();moonCache.set(key,canvas);while(moonCache.size>6)moonCache.delete(moonCache.keys().next().value!);return canvas;
 }
+let starSeed=NaN;
+let stars:{x:number;y:number;r:number;alpha:number;rate:number}[]=[];
+function starsFor(seed:number){
+ if(starSeed!==seed){
+  stars=Array.from({length:42},(_,i)=>({
+   x:variation(i,seed,301),y:variation(i,seed,302),r:.65+variation(i,seed,303)*1.05,
+   alpha:.38+variation(i,seed,304)*.45,rate:.35+variation(i,seed,305)*.4
+  }));
+  starSeed=seed;
+ }
+ return stars;
+}
 /** Cheap, stable celestial details; no image or blur filters are required. */
 export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,scroll:number,seed:number,night:number,scale=1,occludeMoon?:(target:CanvasRenderingContext2D,left:number,top:number,size:number)=>void){
  if(night<.005)return;
  // The opaque ocean pass clips the moon and stars to the actual wave contour.
  c.save();
  const moon=moonPose(w,h,surface,scale,seed,scroll),{radius,x:mx,y:my}=moon;
- for(let i=0;i<42;i++){
-  const x=((variation(i,seed,301)*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+variation(i,seed,302)*(h*.56+70),r=.65+variation(i,seed,303)*1.05;
+ const field=starsFor(seed);
+ for(let i=0;i<field.length;i++){
+  const star=field[i],x=((star.x*w-scroll*.004)%(w+8)+w+8)%(w+8)-4,y=12+star.y*(h*.56+70),r=star.r;
   // The moon occludes distant stars, including during day/night crossfades.
   if(Math.hypot(x-mx,y-my)<radius+r+2)continue;
-  c.globalAlpha=night*(.38+variation(i,seed,304)*.45)*(.88+Math.sin(t*(.35+variation(i,seed,305)*.4)+i)*.12);c.fillStyle='#e1eee1';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  c.globalAlpha=night*star.alpha*(.88+Math.sin(t*star.rate+i)*.12);c.fillStyle='#e1eee1';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   if(i%11===0){c.strokeStyle='#dce8e3';c.lineWidth=.7;c.beginPath();c.moveTo(x-r*2,y);c.lineTo(x+r*2,y);c.moveTo(x,y-r*2);c.lineTo(x,y+r*2);c.stroke()}
  }
  if(my+radius>=0&&my-radius<=h){

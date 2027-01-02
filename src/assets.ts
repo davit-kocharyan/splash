@@ -1,45 +1,27 @@
 import {trackImage} from './loading';
 import {filteredSprite} from './sprite-cache';
 import {renderDetail} from './render-quality';
-import {subjectFrames} from './atlas-frames';
+import {atlasLayouts} from './atlas-frames';
 export type {Frame} from './atlas-frames';
 import type {Frame} from './atlas-frames';
-/** Shared original-art atlases. Transparent margins are trimmed once when each image loads. */
-const definitions=[
- {url:'/biome-hazards-v7.webp',cols:2,rows:2,connected:true,names:['thorn-kelp','iceberg','basalt-vent','rune-stone']},
- {url:'/airplanes-v2.webp',cols:2,rows:1,connected:true,names:['plane-coral','plane-teal']},
- {url:'/ocean-diversity-v5.webp',cols:3,rows:4,connected:true,names:['boat-sail','boat-fishing','boat-speed','shark-reef','shark-hammer','shark-greatwhite','sub-yellow','sub-patrol','sea-fan','eelgrass','tube-sponge','anemone']},
- {url:'/scenery-atlas-v3.webp',cols:4,rows:2,connected:true,names:['kelp','grass','pink-coral','sailboat','cloud','gull','reef-rocks','chest']},
- {url:'/hazards-atlas-v3.webp',cols:3,rows:3,connected:true,names:['jelly','mine','enemy-puffer','shark','danger-coral','danger-rock','hook','net','anchor']},
- {url:'/items-atlas-v3.webp',cols:4,rows:3,names:['blue-gem','green-gem','purple-gem','magnet','shield','gold','leap','slow','ghost','turbo','bubbles','whorl']}
-];
-type Atlas={url:string;image:HTMLImageElement;frames:Map<string,Frame>;ready:boolean;failed:boolean};
+type Atlas={url:string;image:HTMLImageElement;frames:Record<string,Frame>;ready:boolean;failed:boolean};
 const assets=new Map<string,Atlas>();
-for(const definition of definitions){
- const image=new Image();const atlas:Atlas={url:definition.url,image,frames:new Map(),ready:false,failed:false};
- for(const name of definition.names)assets.set(name,atlas);
- trackImage(image,definition.names[0]==='thorn-kelp'?'Biome obstacles':definition.names[0]==='plane-coral'?'Propeller aircraft':definition.names[0]==='kelp'?'Ocean scenery':definition.names[0]==='jelly'?'Obstacles':definition.names[0]==='boat-sail'?'Ocean life and vessels':'Gems and power-ups',()=>{
-  if('connected' in definition&&definition.connected){atlas.frames=subjectFrames(image,definition.cols,definition.rows,definition.names);atlas.ready=atlas.frames.size===definition.names.length;atlas.failed=!atlas.ready;return atlas.ready}
-  const {width,height}=image,cw=width/definition.cols,ch=height/definition.rows;
-  const scratch=document.createElement('canvas');scratch.width=width;scratch.height=height;
-  const context=scratch.getContext('2d',{willReadFrequently:true})!;context.drawImage(image,0,0);
-  const pixels=context.getImageData(0,0,width,height).data;
-  definition.names.forEach((name,index)=>{
-   const x0=Math.round(index%definition.cols*cw),y0=Math.round(Math.floor(index/definition.cols)*ch);
-   const x1=Math.min(width,Math.round(x0+cw)),y1=Math.min(height,Math.round(y0+ch));
-   let left=x1,top=y1,right=x0,bottom=y0;
-   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(pixels[(y*width+x)*4+3]>=112){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}
-   if(right<=left){left=x0;top=y0;right=x1-1;bottom=y1-1}
-   left=Math.max(x0,left-5);right=Math.min(x1-1,right+5);top=Math.max(y0,top-5);bottom=Math.min(y1-1,bottom+5);
-   atlas.frames.set(name,{x:left,y:top,w:right-left+1,h:bottom-top+1});
-  });
-  atlas.ready=true;return true;
+const sheets=atlasLayouts.map(layout=>{
+ const image=new Image();
+ const atlas:Atlas={url:layout.url,image,frames:layout.frames,ready:false,failed:false};
+ for(const name of Object.keys(layout.frames))assets.set(name,atlas);
+ trackImage(image,layout.label,()=>{
+  atlas.ready=image.naturalWidth===layout.width&&image.naturalHeight===layout.height;
+  atlas.failed=!atlas.ready;
+  return atlas.ready;
  });
- image.onerror=()=>{atlas.failed=true};image.src=definition.url;
-}
+ image.onerror=()=>{atlas.failed=true};
+ image.src=layout.url;
+ return atlas;
+});
 export type DrawOptions={width:number;height?:number;anchorX?:number;anchorY?:number;alpha?:number;rotation?:number;shear?:number;flipX?:boolean;stretch?:boolean;motion?:'shark'|'jelly';time?:number;energy?:number;motionPhase?:number};
 export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,options:DrawOptions){
- const atlas=assets.get(name),original=atlas?.frames.get(name);if(!atlas?.ready||!original)return false;
+ const atlas=assets.get(name),original=atlas?.frames[name];if(!atlas?.ready||!original)return false;
  const sprite=filteredSprite(atlas.image,original,ctx.filter),f=sprite.frame;
  let width=options.width,height=width*f.h/f.w;
  if(options.height!==undefined){if(options.stretch)height=options.height;else{const factor=Math.min(options.width/f.w,options.height/f.h);width=f.w*factor;height=f.h*factor}}
@@ -60,9 +42,9 @@ export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:nu
 }
 let assetIconSequence=0;
 export function assetIcon(name:string,size=22){
- const atlas=assets.get(name),f=atlas?.frames.get(name);if(!atlas||!f)return '';const clip='asset-icon-'+(++assetIconSequence);
+ const atlas=assets.get(name),f=atlas?.frames[name];if(!atlas?.ready||!f)return '';const clip='asset-icon-'+(++assetIconSequence);
  return `<svg class="resource-icon asset-icon asset-icon-${name}" width="${size}" height="${size}" viewBox="0 0 ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" overflow="hidden" aria-hidden="true"><defs><clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><rect width="${f.w}" height="${f.h}"/></clipPath></defs><g clip-path="url(#${clip})"><image href="${atlas.url}" x="${-f.x}" y="${-f.y}" width="${atlas.image.naturalWidth}" height="${atlas.image.naturalHeight}"/></g></svg>`;
 }
-export function assetStatus(){return definitions.map(d=>{const a=assets.get(d.names[0])!;return {url:d.url,ready:a.ready,failed:a.failed,count:a.frames.size}})}
+export function assetStatus(){return sheets.map(a=>({url:a.url,ready:a.ready,failed:a.failed,count:a.ready?Object.keys(a.frames).length:0}))}
 
 export function hasAsset(name:string){return assets.get(name)?.ready===true}

@@ -145,3 +145,11 @@ html:not(.ios-app) .journey-panel :is(.journey-top .icon-btn,.journey-wallet,.jo
 .journey-node:is(.pressed,:active) .coin-top,.journey-node:is(.pressed,:active) .journey-node-face,.journey-node:is(.pressed,:active) .journey-node-rating{translate:0 4px}
 .journey-node:is(.pressed,:active) .journey-coin .face{fill:#dda03c}
 .journey-stop.locked .journey-node:is(.pressed,:active) .journey-coin .face{fill:#346577}
+
+
+/* The opening card participates in layout so its safe area, font size and
+   wrapped text all reserve space before the first coin and its Next Dive tag. */
+.journey-intro{display:grid;justify-items:center;padding-top:calc(166px + var(--safe-top));background:#19b5c4}
+.journey-panel .journey-intro .journey-world-heading{position:relative;inset:auto;transform:none}
+@media(min-width:1000px) and (min-height:541px){.journey-intro{padding-top:calc(144px + var(--safe-top))}}
+@media(max-height:540px) and (min-width:550px){.journey-intro{padding-top:calc(86px + var(--safe-top))}}

@@ -23,7 +23,8 @@ test('moon altitude stays fixed during dives and travel has distant horizontal p
  const {moonPose}=await loadTS('../src/sky.ts');
  for(const [w,h,scale]of [[390,844,.8125],[844,390,.736],[1440,900,1.3]]){
   const surface=h*.48-100*scale,a=moonPose(w,h,surface,scale,47),b=moonPose(w,h,surface-90,scale,47);
-  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.equal(a.y,b.y);const travel=moonPose(w,h,surface,scale,47,1000);assert.ok(Math.abs(a.x-travel.x-6)<1e-9);assert.equal(a.y,travel.y);
+  assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.equal(a.y,b.y);const travel=moonPose(w,h,surface,scale,47,1000);assert.ok(a.x>travel.x&&a.x-travel.x<=6);assert.equal(a.y,travel.y);
+  for(const distance of [0,5000,20000,90000,400000]){const moon=moonPose(w,h,surface,scale,47,distance);assert.ok(moon.x+moon.radius<w*.63)}
   assert.ok(a.y-a.radius>0);assert.ok(a.y+a.radius<surface);
  }
 });

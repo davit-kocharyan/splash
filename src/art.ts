@@ -1,4 +1,4 @@
-import {isolateClips,spriteLayer} from './sprite-layer';
+import {isolateClips,limitLayerResolution,spriteLayer} from './sprite-layer';
 import {renderDensity,renderDetail} from './render-quality';
 import {characters,type Character} from './data';
 import {drawBird} from './birds';
@@ -80,7 +80,7 @@ function compositeOcean(target:CanvasRenderingContext2D,shore:Path2D,surface:num
 export function beginActorLayer(){if(actorContext)beginLayer(actorContext)}
 export function finishActorLayer(){if(ctx===actorContext)compositeLayer(mainContext)}
 export let W=innerWidth,H=innerHeight,DPR=1;
-export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1,isolateClips);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=isolateClips?'low':renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
+export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1,limitLayerResolution);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=isolateClips?'low':renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
@@ -115,10 +115,12 @@ export function background(t:number,scroll:number,surface:number,scale:number,th
  ctx.save();ctx.imageSmoothingQuality='medium';ctx.drawImage(sceneryCanvas,0,0,W,H);ctx.restore();
 }
 function paintBackground(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
-const skyPalette=skyColors(blend),night=menu?0:nightAmount(blend),sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-// Clouds occupy separate parallax layers; each has its own scale, height, opacity and wind.
+const night=menu?0:nightAmount(blend);
 const reach=surfaceWaveLimit*scale+2;
-if(surface+reach>0){
+if(surface+reach>=0){
+ const skyPalette=skyColors(blend);
+ const sky=ctx.createLinearGradient(0,0,0,Math.max(1,surface+30));sky.addColorStop(0,skyPalette[0]);sky.addColorStop(1,skyPalette[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // Clouds occupy separate parallax layers.
  const skySeed=view?.seed??47,clouds:{x:number;y:number;width:number;height:number;alpha:number;flipX:boolean}[]=[];
  for(let layer=0;layer<3;layer++){
   const span=650+layer*210,wind=[.8,2.2,5.1][layer],offset=scroll*(.012+layer*.025)-t*wind,first=Math.floor(offset/span);
@@ -155,7 +157,10 @@ if(surface+reach>0){
 if(surface<H+reach){
  const skyContext=ctx;
  const visible=surface>=-reach;
- if(visible&&waterContext)beginLayer(waterContext);
+ // Underwater there is no sky to mask. Keep the water opaque on the
+ // destination and composite clipped scenery above it, even during deep dives.
+ if(!visible&&waterContext)drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
+ if(waterContext)beginLayer(waterContext);
  ctx.save();
  let shore:Path2D|undefined;
  if(visible){
@@ -167,7 +172,7 @@ if(surface<H+reach){
   }
   if(!waterContext){const water=new Path2D(shore);water.lineTo(W+step,H+reach);water.lineTo(-step,H+reach);water.closePath();ctx.clip(water)}
  }
- drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
+ if(visible||!waterContext)drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
 oceanLighting(ctx,W,H,t,scroll,surface,scale,view?.seed??47);
 // Tiny distant bubbles catch daylight but disappear by volcanic dusk.
@@ -199,7 +204,10 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  }
 }
 ctx.restore();
- if(ctx!==skyContext&&shore)compositeOcean(skyContext,shore,surface,reach);
+ if(ctx!==skyContext){
+  if(shore)compositeOcean(skyContext,shore,surface,reach);
+  else compositeLayer(skyContext);
+ }
  if(shore){
   // The reflected light stays on the moving edge and is strongest at the crests.
   const glint=ctx.createLinearGradient(0,surface-reach,0,surface+reach);

@@ -15,6 +15,7 @@ function swimSheet(index:number){
  }
  return decodedSheet;
 }
+export function preloadFishSwim(id:string){swimSheet(Math.max(0,ids.indexOf(id)))}
 const faces=[
  {eye:[.817,.513,.078,.103],mouth:[.91,.635,.052,.04],skin:'#ef9c3c'},
  {eye:[.847,.507,.059,.076],mouth:[.92,.57,.04,.03],skin:'#66b9d1'},

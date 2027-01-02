@@ -2,7 +2,7 @@
 export type LeaderboardMetric='points'|'distance';
 export const leaderboardMetrics:[LeaderboardMetric,string][]=[['points','Points'],['distance','Distance']];
 export type LeaderboardScope='week'|'month'|'all';
-export const leaderboardScopes:[LeaderboardScope,string][]=[['week','This week'],['month','This month'],['all','All time']];
+export const leaderboardScopes:[LeaderboardScope,string][]=[['week','This Week'],['month','This Month'],['all','All Time']];
 const rivals=[{name:'WaveWizard',score:28450,week:12860,month:23100},{name:'BubbleRocket',score:23100,week:14500,month:19600},{name:'CoralKid',score:18640,week:11280,month:15800},{name:'FinStorm',score:15280,week:9630,month:13400},{name:'BlueFin',score:12860,week:6840,month:10900},{name:'AquaDash',score:10420,week:7320,month:9360},{name:'DeepDiver',score:8740,week:4310,month:7320},{name:'ReefRider',score:6920,week:3860,month:5810},{name:'SunfishSprint',score:5180,week:2790,month:4380},{name:'BubbleFan',score:3460,week:1860,month:2890}];
 const storageKey='splash-period-scores-v1';let records:Record<string,{score:number;started:number}>={};
 try{const raw=JSON.parse(localStorage.getItem(storageKey)||'{}');for(const [key,value]of Object.entries(raw)){const r=value as {score:number;started:number};if(r&&Number.isFinite(r.score)&&r.score>0&&Number.isFinite(r.started))records[key]={score:Math.floor(r.score),started:r.started}}}catch{}

@@ -11,7 +11,12 @@ export function rankMedal(rank:number){
 }
 export function leaderboardRows(rows:LeaderRow[],unit:DistanceUnit){return `<ol class="leader-list">${rows.map(row=>`<li class="leader-row ${row.isPlayer?'leader-row-you':''}" aria-label="Rank ${row.rank}, ${escape(row.name)}${row.isPlayer?', you':''}, ${row.metric==='distance'?formatDistance(row.score,unit):row.score+' points'}"><span class="leader-rank">${rankMedal(row.rank)}</span><span class="leader-person" title="${escape(row.name)}">${escape(row.name)}</span><strong class="leader-score">${row.metric==='distance'?formatDistance(row.score,unit):row.score.toLocaleString()}</strong></li>`).join('')}</ol>`}
 
-/** Rank order stays semantic while CSS places silver/gold/bronze on a three-step podium. */
+/** Silver and bronze flank the champion while screen readers get rank order. */
 export function leaderboardPodium(rows:LeaderRow[]){
- return `<ol class="leader-podium" aria-label="This week’s top three">${rows.slice(0,3).map(row=>`<li class="podium-place podium-place-${row.rank} ${row.isPlayer?'podium-place-you':''}" aria-label="Rank ${row.rank}, ${escape(row.name)}, ${row.score} points"><span class="podium-medal">${rankMedal(row.rank)}</span><span class="podium-name" title="${escape(row.name)}">${escape(row.name)}</span><strong class="podium-score">${row.score.toLocaleString()}</strong></li>`).join('')}</ol>`;
+ return `<ol class="leader-podium" aria-label="This week’s top three">${rows.slice(0,3).map(row=>`
+  <li class="podium-place podium-place-${row.rank}${row.isPlayer?' podium-place-you':''}">
+   <span class="podium-medal" aria-label="Rank ${row.rank}">${rankMedal(row.rank)}</span>
+   <span class="podium-name" title="${escape(row.name)}">${escape(row.name)}</span>
+   <strong class="podium-score">${row.score.toLocaleString()} <small>pts</small></strong>
+  </li>`).join('')}</ol>`;
 }

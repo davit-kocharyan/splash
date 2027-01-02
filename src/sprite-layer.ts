@@ -1,7 +1,11 @@
-// Some Android WebView renderers clear the rectangular bounds of transparent
-// artwork drawn through an antialiased clip. Probe once using a known backdrop.
-function needsClipIsolation(){
- if(typeof navigator==='undefined'||!/Android/i.test(navigator.userAgent))return false;
+// A small successful probe does not guarantee that full-size, rotated atlas
+// draws preserve the ocean behind their clip. Isolate those draws on Android.
+export const isolateClips=typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent);
+
+// Keep the lighter backing-store budget for emulators and demonstrably
+// affected renderers. Other phones retain their normal initial resolution.
+function needsLighterSurfaces(){
+ if(!isolateClips)return false;
  if(/sdk_gphone|Android SDK built for/i.test(navigator.userAgent))return true;
  const surface=document.createElement('canvas');surface.width=surface.height=32;
  const c=surface.getContext('2d');if(!c)return false;
@@ -12,7 +16,7 @@ function needsClipIsolation(){
  const pixel=c.getImageData(10,10,1,1).data;
  return pixel[0]!==34||pixel[1]!==136||pixel[2]!==68||pixel[3]!==255;
 }
-export const isolateClips=needsClipIsolation();
+export const limitLayerResolution=needsLighterSurfaces();
 
 // Draw only the touched portion into a reusable transparent surface. Each
 // nesting level owns a buffer so overlapping props cannot erase one another.

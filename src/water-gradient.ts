@@ -52,7 +52,8 @@ function waterPattern(ctx:CanvasRenderingContext2D,world:number){
   const image=source.createImageData(strip.width,strip.height);
   writeWaterStrip(image.data,world);
   source.putImageData(image,0,0);
-  pattern=ctx.createPattern(strip,'repeat')!;
+  // Never sample the shallow first row across the bottom edge of a deep pocket.
+  pattern=ctx.createPattern(strip,'repeat-x')!;
   patterns.set(world,pattern);
  }
  return pattern;

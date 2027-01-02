@@ -1,27 +1,20 @@
 import {sandMaterial} from './sand-material';
-import {trackImage} from './loading';
-import {subjectFrames} from './atlas-frames';
 import {variation,noise,smoothstep,terrainSeat,type OceanView} from './terrain';
 import {contactShadow,sandColor} from './lighting';
 import {mixRGB,seabedColor,type ThemeBlend} from './themes';
-import {drawAsset} from './assets';
-import {filteredSprite} from './sprite-cache';
+import {drawAsset,hasAsset} from './assets';
 import {sceneryBlocked} from './scenery-clearance';
 import {getJourneyArtwork,loadJourneyArtwork,drawJourneyArtwork} from './journey-art';
 import {ctx,W,H,withSpriteLayer,ellipse,path,strokeLine} from './art';
-const atlas=new Image();const landmarkFrames:{x:number;y:number;w:number;h:number}[]=[];
-trackImage(atlas,'Ocean backdrop',()=>{
- const names=['reef-0','reef-1','reef-2','reef-3'],frames=subjectFrames(atlas,2,2,names);
- if(frames.size!==names.length)return false;
- landmarkFrames.splice(0,landmarkFrames.length,...names.map(name=>frames.get(name)!));return true;
-});atlas.src='/reef-atlas-v2.webp';
 const worldRequests=new Set<number>();
 export function prepareWorldScenery(world:number){if(getJourneyArtwork(world)||worldRequests.has(world))return;worldRequests.add(world);void loadJourneyArtwork(world).then(()=>worldRequests.delete(world)).catch(()=>{setTimeout(()=>worldRequests.delete(world),5000)})}
 const mod=(n:number,m:number)=>(n%m+m)%m;
 /** Original generated scenery is an atlas; gameplay and collisions never depend on bitmap edges. */
 export function drawReefLandmark(c:CanvasRenderingContext2D,which:number,x:number,floor:number,width:number,opacity=1){
- const frame=landmarkFrames[which];if(!frame)return;const destH=width*frame.h/frame.w;
- const sprite=filteredSprite(atlas,frame,c.filter),f=sprite.frame;c.save();c.filter='none';c.globalAlpha*=opacity;contactShadow(c,x+width*.04,floor-2,width*.4,width*.055,.24);c.drawImage(sprite.image,f.x,f.y,f.w,f.h,x-width/2,floor-destH,width,destH);c.restore();
+ const name='reef-'+which;if(!hasAsset(name))return;
+ c.save();c.globalAlpha*=opacity;
+ c.save();c.filter='none';contactShadow(c,x+width*.04,floor-2,width*.4,width*.055,.24);c.restore();
+ drawAsset(c,name,x,floor,{width,anchorY:1});c.restore();
 }
 export function reefProp(which:number,x:number,floor:number,width:number,opacity=1){drawReefLandmark(ctx,which,x,floor,width,opacity)}
 

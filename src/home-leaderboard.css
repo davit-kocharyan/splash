@@ -7,24 +7,21 @@
 .mode-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.mode-copy h2{line-height:1.05}.mode-rank{font-family:'DM Sans',sans-serif;font-size:12px;line-height:1.2;font-weight:700;letter-spacing:0;color:#e5fff4;white-space:nowrap;text-shadow:0 1px 0 #147ca1}
 .mode-card h2{line-height:1.05}.section-leader-link{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-height:36px;padding:0 0 0 6px;background:none;color:#f7d998;font-size:12px;font-weight:700;white-space:nowrap}
 .popup-section-head{gap:8px}.popup-section-head h3{font-size:16px;white-space:nowrap}
-/* The header is a normal fixed flex item; only the list below it scrolls. */
-.overlay .panel.ocean-dialog.leaderboard-panel{width:min(520px,100%);height:min(760px,calc(100dvh - 36px - var(--safe-top) - var(--safe-bottom)));display:flex;flex-direction:column;overflow:hidden}
-.ocean-dialog.leaderboard-panel .panel-head{position:static;top:auto;z-index:auto;flex-shrink:0;padding-top:0;background:none;margin-bottom:10px}
-.ocean-dialog.leaderboard-panel .leader-name-bar{justify-content:flex-start;flex-shrink:0;gap:8px;margin:0 0 8px;min-height:36px}
-.ocean-dialog.leaderboard-panel .leader-name-bar>span{flex:0 1 auto;font-size:17px;min-width:0}
-.ocean-dialog.leaderboard-panel .leader-name-bar .text-button{min-height:36px;padding:6px 2px;font-size:12px;color:#a8d8d9;text-decoration:underline;text-underline-offset:3px}
+
+
+
 .leader-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex-shrink:0;padding:4px;border:1px solid #94d2d43b;border-radius:15px;background:#072c454d}
 .leader-tabs>button{min-height:38px;border-radius:11px;padding:7px 5px;font-size:13px;font-weight:600;background:none;color:#abcfd7;white-space:nowrap}
 .leader-tabs>button[aria-selected=true]{background:#71cfcb23;color:#fff0bf;box-shadow:inset 0 0 0 1px #b0e3d449}
-.leaderboard-panel .leader-columns{flex-shrink:0;padding-top:13px}
+.leaderboard-panel .leader-columns{flex-shrink:0}
 .leader-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5dabb6 #0a3852;padding:0 2px 8px;isolation:isolate}
 .leader-scroll:focus-visible{outline:2px solid #9edbd9;outline-offset:-2px;border-radius:12px}
 .leader-scroll .leader-demo-note{padding-bottom:2px}
 @media(max-width:760px){.mode-card h2{font-size:clamp(24px,7vw,32px)}.home-header .home-tools .currency{font-size:15px}.mode-rank{font-size:12px}}
 @media(max-width:360px){.home-header .home-tools .currency{padding-inline:10px;font-size:14px}.leader-tabs>button{font-size:12px}.section-leader-link{font-size:11px}.popup-section-head h3{font-size:15px}}
 @media(max-height:650px) and (orientation:portrait){.home-header{gap:6px}.home-header .wordmark{width:220px}}
-@media(max-height:540px) and (orientation:landscape){.home-header{gap:6px}.home-header .brand{align-self:flex-start}.mode-card h2{font-size:27px}.home-header .home-tools .currency,.home-header .home-tools .home-settings{height:40px;min-height:40px}.home-header .home-tools .home-settings{width:40px;min-width:40px}.mode-rank{font-size:11px}.overlay .panel.ocean-dialog.leaderboard-panel{height:calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom))}.leaderboard-panel .panel-head{padding-bottom:8px;margin-bottom:5px}.ocean-dialog.leaderboard-panel .leader-name-bar{margin-bottom:5px;min-height:30px}.ocean-dialog.leaderboard-panel .leader-name-bar .text-button{min-height:30px;padding-block:3px}.leader-tabs>button{min-height:32px;padding-block:5px}.leaderboard-panel .leader-columns{padding-block:7px}}
-@media(max-height:350px) and (orientation:landscape){.mode-card h2{font-size:24px}.leaderboard-panel .panel-head h2{font-size:23px}.leader-tabs>button{min-height:30px}.leaderboard-panel .leader-tabs{padding:3px}.ocean-dialog.leaderboard-panel .leader-name-bar>span{font-size:15px}}
+@media(max-height:540px) and (orientation:landscape){.home-header{gap:6px}.home-header .brand{align-self:flex-start}.mode-card h2{font-size:27px}.home-header .home-tools .currency,.home-header .home-tools .home-settings{height:40px;min-height:40px}.home-header .home-tools .home-settings{width:40px;min-width:40px}.mode-rank{font-size:11px}.leader-tabs>button{min-height:32px;padding-block:5px}.leaderboard-panel .leader-columns{padding-block:7px}}
+@media(max-height:350px) and (orientation:landscape){.mode-card h2{font-size:24px}.leader-tabs>button{min-height:30px}.leaderboard-panel .leader-tabs{padding:3px}}
 
 /* Dark numerals stay readable on the homepage's light glass capsules. */
 .home-header .home-tools .currency[data-action=star-info]{color:#674317;font-weight:800;text-shadow:none}
@@ -58,16 +55,69 @@
 .lobby-week header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lobby-week h3{margin:0;font:550 clamp(16px,4.4vw,20px)/1.2 'Fredoka',sans-serif;color:#e6f6ef}
 .lobby-week .section-leader-link{min-height:44px;color:#a6e2df}
-.leader-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:3px;list-style:none;padding:6px 0 0;margin:0}
-.podium-place{--rise:12px;--tint:#95b8cc;display:grid;grid-row:1;justify-items:center;align-content:start;gap:3px;padding:9px 3px calc(7px + var(--rise));min-width:0;text-align:center;border-radius:10px 10px 3px 3px;border-top:2px solid color-mix(in srgb,var(--tint),transparent 25%);background:linear-gradient(color-mix(in srgb,var(--tint) 15%,#104358),#10394e)}
-.podium-place-1{grid-column:2;--rise:22px;--tint:#f3c76e}.podium-place-2{grid-column:1}.podium-place-3{grid-column:3;--rise:5px;--tint:#db9a72}
-.podium-medal{display:grid;place-items:center}.podium-medal .rank-medal{width:30px;height:36px}
-.podium-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eaf6f4;font:600 12px/1.4 'DM Sans',sans-serif}
-.podium-score{color:#bedcde;font:500 14px/1.25 'Fredoka',sans-serif;font-variant-numeric:tabular-nums}
-.podium-place-you .podium-name{color:#ffdf90}
+/* A trophy deck with a raised gold center and two shorter metal steps. */
+.lobby-week{position:relative;padding:12px clamp(10px,3vw,20px) 14px;border-radius:24px;border:1px solid #659fa9;
+ background:radial-gradient(ellipse at 50% 110%,#267b84,transparent 70%),linear-gradient(155deg,#185a71,#0d3c56)}
+.lobby-week .section-leader-link{color:#ffdb8c}
+.lobby-week .section-leader-link::after{content:'';position:absolute;inset:0;border-radius:24px;z-index:2;cursor:pointer}
+.lobby-week .section-leader-link:focus-visible::after{outline:3px solid #ffe29d;outline-offset:2px}
+.leader-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:4px;list-style:none;padding:6px 0 0;margin:0}
+.podium-place{--metal:#b8d8eb;--rim:#d4edf6;--base:#386781;--rise:16px;position:relative;isolation:isolate;grid-row:1;
+ display:grid;justify-items:center;gap:3px;min-width:0;padding:0 3px calc(10px + var(--rise));text-align:center}
+.podium-place::before{content:'';position:absolute;inset:20px 0 0;z-index:-1;border:1px solid var(--rim);border-bottom:4px solid var(--base);border-radius:15px 15px 6px 6px;
+ background:linear-gradient(165deg,#ffffff47,transparent 45%),linear-gradient(0deg,var(--base),#12445b 63%,var(--base))}
+.podium-place-1{grid-column:2;--rise:29px;--metal:#ffcf68;--rim:#ffe5a0;--base:#88652d}
+.podium-place-2{grid-column:1}.podium-place-3{grid-column:3;--rise:7px;--metal:#e9b596;--rim:#f3c7a7;--base:#80584a}
+.podium-medal{position:relative;display:grid;place-items:center;color:var(--metal)}
+.podium-medal::before,.podium-medal::after{content:'';width:9px;height:4px;border-radius:100%;background:currentColor;position:absolute;top:13px;left:-11px;transform:rotate(33deg)}
+.podium-medal::after{left:auto;right:-11px;transform:rotate(-33deg)}
+.podium-medal .rank-medal{display:block;width:35px;height:42px}.podium-place-1 .rank-medal{width:44px;height:53px}
+.podium-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0fcf9;font:600 clamp(13px,3.2vw,16px)/1.3 'Fredoka',sans-serif}
+.podium-score{color:var(--metal);font:600 clamp(15px,3.8vw,20px)/1.18 'Fredoka',sans-serif;font-variant-numeric:tabular-nums}.podium-score small{font:600 10px 'DM Sans',sans-serif}
+.podium-place-you .podium-name{color:#ffe6a5}
 .endless-lobby .lobby-start{--gold-button-height:58px;margin:0;width:100%}
 @media (min-width:480px) and (max-height:540px), (orientation:landscape) and (min-width:550px) and (max-width:1100px) and (max-height:820px){
  .endless-lobby{width:min(100%,960px);display:grid;align-content:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"header header" "hero week" "start week";gap:10px 30px;align-items:center}
  .endless-lobby .collection-heading{grid-area:header}.lobby-hero{grid-area:hero;min-height:120px}
  .lobby-week{grid-area:week}.endless-lobby .lobby-start{grid-area:start}
+}
+
+/* Draw the sheen inside the button face; the shadow below is its press travel. */
+.home-screen .mode-card{--button-foot:#985b32;overflow:visible;box-shadow:0 7px 0 var(--button-foot)}
+.home-screen .mode-card.endless{--button-foot:#116a8b}
+.home-screen .mode-card::before{background:radial-gradient(ellipse at 50% 0%,#fffae67a,transparent 72%)}
+.home-screen .mode-card:active{transform:translateY(5px);box-shadow:0 2px 0 var(--button-foot);transition-duration:45ms}
+.home-screen .mode-card .arrow-circle{display:grid;background:none;border:0}
+.home-screen .mode-card .arrow-circle svg{display:block;width:100%;height:100%}
+@media(hover:hover) and (pointer:fine){
+ .home-screen .mode-card:hover:not(:active){transform:translateY(-2px);box-shadow:0 9px 0 var(--button-foot)}
+}
+
+/* A full window of standings with persistent filters and a scrollable list. */
+.leaderboard-page{position:absolute;inset:0;pointer-events:auto;overflow:auto;color:#edfaf6;
+ padding:max(16px,var(--safe-top)) max(18px,var(--safe-right)) max(16px,var(--safe-bottom)) max(18px,var(--safe-left));
+ background:radial-gradient(ellipse at 86% 0%,#237983,transparent 56%),linear-gradient(155deg,#13546a,#09354b 60%,#072a40)}
+.leaderboard-panel{width:min(100%,720px);height:100%;min-height:310px;margin:auto;display:flex;flex-direction:column}
+.leaderboard-panel .collection-heading{justify-content:flex-start;gap:14px;flex:none}
+.leaderboard-panel .leader-controls{display:grid;gap:8px;padding-block:8px}
+.leaderboard-panel .leader-metrics{margin:0}
+.leaderboard-panel .leader-name-bar{justify-content:flex-start;gap:10px;min-height:38px;color:#eef9f2;font:600 17px 'Fredoka',sans-serif}
+.leaderboard-panel .leader-name-bar .text-button{padding:5px;color:#bbefeb;background:none;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.leaderboard-panel .leader-columns,.leaderboard-panel .leader-row{display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) max-content;gap:10px;padding-inline:12px}
+.leaderboard-panel .leader-columns{padding-block:7px;color:#bbdbdf}
+.leaderboard-panel .leader-list{gap:5px}
+.leaderboard-panel .leader-row{min-height:54px;padding-block:5px;border-radius:14px;background:#ffffff0b;color:#eefaf6}
+.leaderboard-panel .leader-row-you{background:#23777c;border:1px solid #9bddd1;padding-inline:11px}
+.leaderboard-panel .leader-person{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:550 17px 'Fredoka',sans-serif;text-align:left}
+.leaderboard-panel .leader-rank{display:grid;place-items:center;font:550 16px 'Fredoka',sans-serif;color:#b2d3dd}
+.leaderboard-panel .leader-score{color:#ffdf94;font:550 20px 'Fredoka',sans-serif;white-space:nowrap}
+.leaderboard-panel .leader-demo-note{color:#b3d4da;font-size:12px;text-align:center}
+@media(orientation:landscape) and (max-height:540px){
+ .leaderboard-page{padding-block:max(8px,var(--safe-top)) max(8px,var(--safe-bottom))}
+ .leaderboard-panel{width:min(100%,1000px);min-height:235px;display:grid;grid-template-columns:minmax(165px,30%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:18px}
+ .leaderboard-panel .collection-heading{grid-column:1/-1;padding-bottom:6px}
+ .leaderboard-panel .leader-controls{grid-column:1;grid-row:2/4;align-content:start;overflow:auto;touch-action:pan-y}
+ .leaderboard-panel .leader-tabs{grid-template-columns:1fr}
+ .leaderboard-panel .leader-scroll,.leaderboard-panel .leader-columns{grid-column:2}
+ .leaderboard-panel .leader-row{min-height:46px}
 }
