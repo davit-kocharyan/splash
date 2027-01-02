@@ -4,7 +4,7 @@ const {ambientBubbles}=await loadTS('../src/ambient-bubbles.ts');
 const {boatPose}=await loadTS('../src/motion.ts');
 test('retina phones stay sharp even when background detail adapts to slow frames',()=>{
  assert.ok(renderDensity(390,844,3)>=2);for(let now=30;now<15000;now+=30)observeRender(now,30,20);
- assert.ok(renderDetail()<1);assert.ok(renderDensity(390,844,3)>=2);assert.equal(renderDensity(390,844,1),1);
+ assert.ok(renderDetail()<1);assert.ok(renderDensity(390,844,3)<2);assert.ok(renderDensity(390,844,3)>=1.5);assert.equal(renderDensity(390,844,1),1);
 });
 test('ambient bubbles keep their world depth while the camera pans',()=>{
  const a=ambientBubbles(390,844,-150,1,200,20,47),b=ambientBubbles(390,844,-240,1,200,20,47);

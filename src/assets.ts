@@ -47,11 +47,13 @@ export function drawAsset(ctx:CanvasRenderingContext2D,name:string,x:number,y:nu
  if(options.rotation)ctx.rotate(options.rotation);if(options.flipX)ctx.scale(-1,1);if(options.shear)ctx.transform(1,0,options.shear,1,0,0);
  const left=-width*(options.anchorX??.5),top=-height*(options.anchorY??.5),time=options.time||0;
  if(options.motion==='shark'){
-  const n=Math.round(12+8*renderDetail()),rate=5.6+(options.energy||0)*3;
-  for(let i=0;i<n;i++){const u=i/n,tail=Math.max(0,(u-.38)/.62),wave=Math.sin((options.motionPhase??time*rate)-u*5),dy=wave*height*.075*tail*tail,stretch=1+Math.cos(time*rate-u*4)*.045*tail,sw=Math.min(f.w-f.w*u,f.w/n+.6);
+  const n=Math.round(4+12*renderDetail()),rate=5.6+(options.energy||0)*3;
+  const head=Math.floor(.38*n);
+  ctx.drawImage(sprite.image,f.x,f.y,f.w*head/n,f.h,left,top,width*head/n+.2,height);
+  for(let i=head;i<n;i++){const u=i/n,tail=Math.max(0,(u-.38)/.62),wave=Math.sin((options.motionPhase??time*rate)-u*5),dy=wave*height*.075*tail*tail,stretch=1+Math.cos(time*rate-u*4)*.045*tail,sw=Math.min(f.w-f.w*u,f.w/n+.6);
    ctx.drawImage(sprite.image,f.x+f.w*u,f.y,sw,f.h,left+width*u,top*stretch+dy,width*sw/f.w+.2,height*stretch)}
  }else if(options.motion==='jelly'){
-  const n=Math.round(12+12*renderDetail()),pulse=Math.sin(time*2.8),bell=1+pulse*.028;
+  const n=Math.round(4+14*renderDetail()),pulse=Math.sin(time*2.8),bell=1+pulse*.028;
   for(let i=0;i<n;i++){const u=i/n,tentacle=Math.max(0,(u-.32)/.68),sway=(Math.sin(time*2.4-u*5)*.055+Math.sin(time*1.6+u*8)*.018)*width*tentacle,stretch=bell+Math.sin(time*2.4-u*6)*.025*tentacle,sh=Math.min(f.h-f.h*u,f.h/n+.6);
    ctx.drawImage(sprite.image,f.x,f.y+f.h*u,f.w,sh,left*stretch+sway,top+height*u,width*stretch,height*sh/f.h+.2)}
  }else ctx.drawImage(sprite.image,f.x,f.y,f.w,f.h,left,top,width,height);ctx.restore();return true;

@@ -6,8 +6,10 @@ interface GameDevice {
 }
 
 const device = registerPlugin<GameDevice>('GameDevice');
+document.documentElement.classList.toggle('ios-app', Capacitor.getPlatform() === 'ios');
 export const inNativeApp = Capacitor.isNativePlatform();
 export const onAndroid = Capacitor.getPlatform() === 'android';
+document.documentElement.classList.toggle('android-app', onAndroid);
 let lastAudioRequest: boolean | undefined;
 
 export function requestDeviceAudio(enabled: boolean, gesture = false) {

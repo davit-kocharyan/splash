@@ -18,11 +18,38 @@ import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
-const mainContext=canvas.getContext('2d',{alpha:false})!;
+// Android Studio's virtual GPU can leave tile edges around antialiased clips,
+// sprites and text. Prefer CPU-backed 2D surfaces on Android emulator models.
+const emulatorRaster=/Android[^)]*\b(?:sdk_gphone[\w-]*|Android SDK built for [^;)]+)/i.test(navigator.userAgent);
+const sceneOptions:CanvasRenderingContext2DSettings={alpha:false,willReadFrequently:emulatorRaster};
+const mainContext=canvas.getContext('2d',sceneOptions)!;
 export let ctx=mainContext;
-const sceneryCanvas=document.createElement('canvas'),sceneryContext=sceneryCanvas.getContext('2d',{alpha:false})!;
+const sceneryCanvas=document.createElement('canvas'),sceneryContext=sceneryCanvas.getContext('2d',sceneOptions)!;
+// Keep transparent pixels from the emulator's wave clip off the opaque sky.
+function emulatorLayer(){
+ return emulatorRaster?document.createElement('canvas').getContext('2d',{willReadFrequently:true}):null;
+}
+const waterContext=emulatorLayer();
+const actorContext=emulatorLayer();
+function beginLayer(layer:CanvasRenderingContext2D){
+ const surface=layer.canvas;
+ if(surface.width!==ctx.canvas.width||surface.height!==ctx.canvas.height){
+  surface.width=ctx.canvas.width;surface.height=ctx.canvas.height;
+ }else{
+  layer.resetTransform();layer.clearRect(0,0,surface.width,surface.height);
+ }
+ layer.save();layer.setTransform(ctx.getTransform());layer.imageSmoothingQuality=ctx.imageSmoothingQuality;
+ ctx=layer;
+}
+function compositeLayer(target:CanvasRenderingContext2D){
+ const layer=ctx;layer.restore();ctx=target;
+ ctx.save();ctx.resetTransform();ctx.drawImage(layer.canvas,0,0);ctx.restore();
+}
+// Isolate the bounds of animated sprites and feedback strokes from the ocean pixels.
+export function beginActorLayer(){if(actorContext)beginLayer(actorContext)}
+export function finishActorLayer(){if(ctx===actorContext)compositeLayer(mainContext)}
 export let W=innerWidth,H=innerHeight,DPR=1;
-export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}resize();addEventListener('resize',resize);
+export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
@@ -92,7 +119,9 @@ if(surface+reach>0){
  fallingSnow(ctx,W,H,surface,t,skySeed,menu?0:worldAmount(blend,3));
 }
 if(surface<H+reach){
+ const skyContext=ctx;
  const visible=surface>=-reach;
+ if(visible&&waterContext)beginLayer(waterContext);
  ctx.save();
  let shore:Path2D|undefined;
  if(visible){
@@ -136,6 +165,7 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  }
 }
 ctx.restore();
+ if(ctx!==skyContext)compositeLayer(skyContext);
  if(shore){
   // The reflected light stays on the moving edge and is strongest at the crests.
   const glint=ctx.createLinearGradient(0,surface-reach,0,surface+reach);

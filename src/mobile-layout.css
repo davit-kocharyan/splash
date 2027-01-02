@@ -9,13 +9,17 @@
  .home-header .wordmark{width:min(248px,64vw)}
  .home-screen .change-fish{top:var(--change-top);bottom:auto;transform:translateX(-50%);min-height:44px;padding:9px 20px;font-size:16px}
  .mode-card .adventure-tally,.mode-card .mode-rank{font-size:14px;line-height:1.25}
- .overlay[data-page=map] .journey-popover .button,.fish-picker-actions .button,.fish-picker-panel .fish-done,.overlay .ocean-dialog .button{font-size:18px;line-height:1.2;min-height:44px}
+ .overlay[data-page=map] .journey-popover .button,.fish-picker-actions .button,.endless-lobby .lobby-start,.fish-picker-panel .fish-done,.overlay .ocean-dialog .button{font-size:18px;line-height:1.2;min-height:44px}
  .fish-picker-actions .button>span{font-size:14px}
  .fish-picker-actions .fish-upgrade{gap:5px;padding-inline:7px}
  .fish-action-row>.fish-upgrade{flex:1.45}
  .fish-stat-gain,.fish-unlock-note{font-size:12px}
  .fish-picker-panel .fish-stat>span,.dive-fish>span:last-child,.journey-endless-invite small,.section-leader-link{font-size:13px}
  .journey-popover .node-goal-list,.overlay .ocean-dialog .text-button{font-size:14px}
+}
+
+@media (orientation:portrait) and (max-width:760px){
+ .home-screen .menu-cards{margin-bottom:clamp(0px,calc(25dvh - 180px),52px)}
 }
 
 @media (orientation:portrait) and (max-height:650px) and (max-width:760px){
@@ -134,4 +138,60 @@
  .hud .tutorial-coach{left:auto;right:max(18px,var(--safe-right));transform:none;width:min(290px,48vw);text-align:left}
  .loading-screen{overflow-y:auto;padding:12px max(16px,var(--safe-right)) 12px max(16px,var(--safe-left))}
  .loading-content{max-width:min(230px,60dvh);margin:auto}
+}
+/* Keep Android touch states on the same paint path as their resting artwork. */
+.android-app .mode-card::before{content:none}
+.android-app .mode-card{overflow:visible;box-shadow:0 6px 0 #985b32}
+.android-app .mode-card.endless{box-shadow:0 6px 0 #116a8b}
+.android-app .journey-panel .journey-stop .journey-node:is(:hover,:active){
+ box-shadow:none;filter:none;
+}
+.android-app .mode-card .arrow-circle{background:transparent;border-color:transparent}
+/* The SVG coin provides its own rim and depth, including the current node. */
+.android-app .journey-panel .journey-stop .journey-node,
+.android-app .journey-world-heading,.android-app .journey-world-emblem,
+.android-app .journey-popover,.android-app .journey-next{box-shadow:none}
+
+/* Keep rounded dialog content in a separate raster layer on Android WebView.
+   The path itself stays scrollable without promoting its full-height surface. */
+.android-app .panel:not(.journey-panel),
+.android-app .collection-heading,
+.android-app .journey-popover{
+ isolation:isolate;
+ transform:translateZ(0);
+}
+.android-app .journey-world-heading{
+ isolation:isolate;
+ transform:translate3d(-50%,0,0);
+}
+
+.settings-controls .units-setting{flex-wrap:wrap;gap:8px 12px}
+.settings-controls .units-options{padding:4px;gap:4px;flex:none}
+.settings-controls .units-options span{min-width:64px;min-height:44px;padding:8px 14px}
+
+.fish-collection-page{
+ position:absolute;inset:0;overflow:auto;pointer-events:auto;overscroll-behavior:contain;
+ color:#e7f8ee;background:radial-gradient(ellipse at 52% 25%,#207786,transparent 58%),linear-gradient(160deg,#125268,#092f48 75%);
+ padding:max(16px,var(--safe-top)) max(20px,var(--safe-right)) calc(max(12px,var(--safe-bottom)) + 20px) max(20px,var(--safe-left));
+}
+.fish-collection-page .fish-picker-panel{
+ width:min(100%,530px);margin:auto;min-height:100%;display:flex;flex-direction:column;
+ justify-content:space-between;gap:clamp(12px,2vh,22px);
+}
+.fish-collection-page .fish-picker-header{padding:0 0 12px}
+.fish-collection-page .fish-picker-body{display:flex;flex-direction:column;max-width:none;overflow:visible;padding:0;gap:clamp(12px,2vh,22px)}
+.fish-collection-page .fish-stage{height:clamp(144px,25dvh,250px)}
+.fish-collection-page .fish-build-info{display:grid;gap:16px}
+.fish-collection-page .fish-picker-actions{min-height:0}
+.fish-collection-page .fish-perk,.fish-collection-page .fish-done{margin:0;max-width:none}
+.fish-collection-page .fish-done{width:100%;min-height:48px}
+@media (orientation:landscape) and (min-width:550px){
+ .fish-collection-page .fish-picker-panel{width:min(100%,960px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"header header" "preview build" "skill done";gap:12px clamp(18px,4vw,60px);align-content:center;align-items:center}
+ .fish-collection-page .fish-picker-header{grid-area:header}
+ .fish-collection-page .fish-picker-body{display:contents}
+ .fish-collection-page .fish-preview{grid-area:preview;overflow:visible}
+ .fish-collection-page .fish-build-info{grid-area:build;overflow:visible}
+ .fish-collection-page .fish-stage{height:clamp(104px,31dvh,270px)}
+ .fish-collection-page .fish-perk{grid-area:skill}
+ .fish-collection-page .fish-done{grid-area:done}
 }

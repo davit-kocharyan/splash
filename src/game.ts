@@ -5,7 +5,7 @@ import {courseSection} from './course-director';
 import {Onboarding} from './onboarding';
 import {playtestConfig} from './playtest-config';
 import {characters,levels,physics,powerups,rng,save,persist} from './data';
-import {canvas,ctx,W,H,background,fish,gem,obstacle,ellipse,path,strokeLine} from './art';
+import {canvas,ctx,W,H,background,beginActorLayer,finishActorLayer,fish,gem,obstacle,ellipse,path,strokeLine} from './art';
 import {drawAsset} from './assets';
 import {bubble,powerBadge,currentFlow,waterSplash,jumpPopup,collisionPuff,abilityBurst} from './effects';
 import {effect} from './audio';
@@ -55,7 +55,13 @@ export class Game{
  floorAt(x:number){return seabedDepth(x,this.terrainSeed)}
  get diveLimit(){return this.floorAt(this.x)+10}
  get char(){return characters.find(c=>c.id===save.selected)||characters[0]}
- get build(){return fishBuild(this.char.id,save.upgrades[this.char.id]||0)}
+ private buildId='';
+ private cachedBuild=fishBuild('clown');
+ get build(){
+  const id=this.char.id,rank=save.upgrades[id]||0;
+  if(this.buildId!==id||this.cachedBuild.rank!==rank){this.cachedBuild=fishBuild(id,rank);this.buildId=id}
+  return this.cachedBuild;
+ }
  get world(){return this.mode==='adventure'?chapterForLevel(this.level):Math.floor(this.distance/500)%6}
  get chapter(){return chapters[this.world]}
  get difficulty(){return endlessDifficulty(this.distance)}
@@ -505,7 +511,7 @@ if(this.mode==='adventure'&&this.x>=this.finishX){this.end(true,levels[this.leve
   this.onEnd({newGoals:(save.levelGoals[this.level-1]||0)&~previousMask,unlockedLevels,win,reason,score,distance:Math.floor(this.distance),gems:payout,collectedGems,bonusGems,bonusLabel,combo:this.highestCombo,jumps:this.jumps,stars,objectives,newBest,level:this.level,mode:this.mode});
  }
 
- draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0,sceneryWorldAt:this.mode==='endless'?endlessSceneryWorld:undefined,cameraSpeed:this.running&&!this.paused&&!this.dying?this.forwardSpeed:0,caves:this.passages,occupied:this.sceneryReservations.near(this.x,worldViewport(W,H).left,worldViewport(W,H).right)};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
+ draw(t:number){this.zoom=gameView(W,H).zoom;const s=this.zoom;const px=W*gameView(W,H).playerX;const py=H*.48;const sy=py-this.cameraY*s;const theme=this.world;const ocean={seed:this.terrainSeed,anchorX:px,floorAt:(x:number)=>this.floorAt(x),level:this.mode==='adventure'?this.level:0,sceneryWorldAt:this.mode==='endless'?endlessSceneryWorld:undefined,cameraSpeed:this.running&&!this.paused&&!this.dying?this.forwardSpeed:0,caves:this.passages,occupied:this.sceneryReservations.near(this.x,worldViewport(W,H).left,worldViewport(W,H).right)};const blend=this.mode==='endless'?endlessTheme(this.distance):{from:theme,to:theme,mix:0};background(t,this.x,sy,s,theme,false,sy+this.floorAt(this.x)*s,ocean,blend);beginActorLayer();ctx.save();if(this.shake>0)ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);const toX=(x:number)=>px+(x-this.x)*s,toY=(y:number)=>py+(y-this.cameraY)*s;
 const waveY=(wx:number)=>sy+surfaceWave(wx,t,this.terrainSeed)*s;
 const nearSurfaceY=(wx:number,depth:number)=>toY(depth+surfaceLift(wx,depth,t,this.terrainSeed));
 // Seabed belongs to world space, so depth stays consistent across screen sizes.
@@ -555,30 +561,34 @@ for(const e of this.entities){
  }
 }
 for(const p of this.particles){if(!p.active)continue;ctx.globalAlpha=Math.min(1,p.life*1.5);const x=toX(p.x),y=nearSurfaceY(p.x,p.y);if(['#a7e9dc','#d8fff3','#6fccc5'].includes(p.color))bubble(ctx,x,y,p.r*s,.65);else{ellipse(x,y,p.r*s,p.r*s,p.color);if(p.life>.55)strokeLine(x-p.r*s,y,x+p.r*s,y,'#fff8e090',.8*s)}}ctx.globalAlpha=1;
-if(this.mode==='adventure'&&this.finishX-this.x<W/s+200){
+if(this.mode==='adventure'&&toX(this.finishX)-10*s<W){
  finishZone(ctx,toX(this.finishX),toY(-155),toY(this.floorAt(this.finishX)),toY(this.floorAt(this.finishX+112)),s);
 }
 
 const fx=px+(this.entering?-80*Math.exp(-this.entranceAge*4)*s:0),fy=nearSurfaceY(this.x+(fx-px)/s,this.y);if(this.char.id==='angler'){const glow=ctx.createRadialGradient(fx,fy,10*s,fx,fy,165*s);glow.addColorStop(0,'#e9ffe928');glow.addColorStop(1,'#e9ffe900');ctx.fillStyle=glow;ctx.fillRect(fx-165*s,fy-165*s,330*s,330*s)}if(this.time<this.reviveProtectedUntil||this.active.shield||this.shield||this.active.ghost||this.active.turbo){bubble(ctx,fx,fy,42*s,.55);ctx.beginPath();ctx.arc(fx,fy,42*s,0,Math.PI*2);ctx.strokeStyle=this.active.ghost?'#e1bdff':'#b6edff';ctx.lineWidth=2;ctx.fillStyle='#b6edff12';ctx.fill();ctx.stroke()}if(this.frenzy>0){ctx.shadowBlur=25;ctx.shadowColor='#ffd488'}if(!this.dying||this.deathTime<.16){const fade=this.dying?Math.max(0,1-this.deathTime/.16):1;fish(fx,fy,56*s*(this.dying?1+this.deathTime*1.5:1),this.rotation,this.time,this.char,fade,{effort:this.strokeEffort,delight:Math.sin(Math.PI*Math.min(1,(this.time-this.lastFishPickup)/.35))**2,speed:this.forwardSpeed/175,impact:this.faceImpact,focus:this.faceFocus,air:this.y<0,airJoy:this.airJoy,tailPhase:this.finPhase})}ctx.shadowBlur=0;ctx.restore();
-if(this.running&&!this.dying){
- const shark=this.entities.find(e=>e.active&&e.type==='shark'&&(e.warning||e.firing)&&(e.boss?this.x>=e.baseX-60:e.x>=this.x-e.r));
- if(shark){
+finishActorLayer();
+const playing=this.running&&!this.dying;
+const shark=playing?this.entities.find(e=>e.active&&e.type==='shark'&&(e.warning||e.firing)&&(e.boss?this.x>=e.baseX-60:e.x>=this.x-e.r)):undefined;
+const cue=playing?entranceCue(this.entranceAge,this.entranceGoTime<0?-1:this.time-this.entranceGoTime):undefined;
+const hasScorePopup=this.scorePopups.some(p=>p.active);
+if(!shark&&!cue&&!hasScorePopup&&!this.dying&&!this.abilityBursts.length&&this.bannerTime<=0)return;
+beginActorLayer();
+if(shark){
   const duration=shark.boss?sharkBehavior.bossWarning:sharkBehavior.warning[shark.variant];
   const age=shark.boss?shark.motionAge%sharkBehavior.bossPeriod:shark.motionAge;
   const windup=shark.warning?Math.min(1,age/duration):1;
   const release=shark.warning?0:shark.boss?age-duration:age;
   sharkChargeHint(ctx,W,H,toX(shark.x),toY(shark.y),shark.r*s,s,shark.boss,windup,release);
- }
 }
 for(const fx of this.abilityBursts)abilityBurst(ctx,toX(fx.x),toY(fx.y),s,fx.kind,fx.age);
 for(const popup of this.scorePopups)if(popup.active){const x=Math.max(80,Math.min(W-80,px+65+(popup.x-this.x)*s*.15)),y=Math.max(145,Math.min(H-120,toY(popup.y)+(popup.caption?48:-44)));jumpPopup(ctx,x,y,popup.points,popup.height,popup.age,save.distanceUnit,popup.caption)}
 if(this.dying)for(let i=0;i<this.deathPuffs.length;i++){const p=this.deathPuffs[i];collisionPuff(ctx,toX(p.x),nearSurfaceY(p.x,p.y),s,this.deathTime,i*.7)}
-if(this.bannerTime>0&&!this.scorePopups.some(p=>p.active)&&!this.entities.some(e=>e.active&&e.warning&&e.x>this.x&&e.x-this.x<this.forwardSpeed)){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Outfit',sans-serif`;ctx.strokeStyle='#10364e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.fillStyle=this.frenzy>0?'#eca83a':'#e9b452';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.strokeText(this.banner,W*.5,H*.25);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
+if(this.bannerTime>0&&!hasScorePopup&&!this.entities.some(e=>e.active&&e.warning&&e.x>this.x&&e.x-this.x<this.forwardSpeed)){ctx.save();ctx.textAlign='center';ctx.font=`700 ${Math.max(18,25*s)}px 'Outfit',sans-serif`;ctx.strokeStyle='#10364e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.fillStyle=this.frenzy>0?'#eca83a':'#e9b452';ctx.globalAlpha=Math.min(1,this.bannerTime*2);ctx.strokeText(this.banner,W*.5,H*.25);ctx.fillText(this.banner,W*.5,H*.25);ctx.restore()}
 
-const cue=this.running&&!this.dying?entranceCue(this.entranceAge,this.entranceGoTime<0?-1:this.time-this.entranceGoTime):undefined;
 if(cue){
  ctx.save();ctx.globalAlpha=cue.opacity;ctx.translate(W*.5,H*.5);ctx.scale(cue.scale,cue.scale);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${Math.max(29,Math.min(48,W*.09))}px 'Fredoka',sans-serif`;ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#073951';ctx.fillStyle=cue.go?'#eab04b':'#e3fff8';ctx.strokeText(cue.label,0,0);ctx.fillText(cue.label,0,0);ctx.restore();
 }
 
+finishActorLayer();
  }
 }
