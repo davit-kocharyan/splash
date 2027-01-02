@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {loadTS} from './load-ts.mjs';
-const {Onboarding}=await loadTS('../src/onboarding.ts');
+const {Onboarding,practiceGemTrail,practiceMineX}=await loadTS('../src/onboarding.ts');
 const frame=(overrides={})=>({dt:.1,hold:false,y:280,vy:0,jumped:false,...overrides});
 test('lessons require actual actions, collected gems and a successful dodge',()=>{
  const lesson=new Onboarding();for(let i=0;i<100;i++)lesson.update(frame());assert.equal(lesson.stage,0);
@@ -19,4 +19,21 @@ test('two practice hits are forgiven, the third is fatal, and retry restores all
  assert.equal(lesson.miss(),true);assert.equal(lesson.mineHitsLeft,0);
  assert.equal(lesson.avoided,false);assert.equal(lesson.retry,0);
  assert.equal(new Onboarding().mineHitsLeft,3);
+});
+
+test('tutorial gems and mine guides enter from offscreen on portrait and wide views',async()=>{
+ const {worldViewport}=await loadTS('../src/view.ts');
+ for(const [w,h] of [[320,568],[844,390],[2560,1080]]){
+  const right=worldViewport(w,h).right,speed=175,start=-speed*1.35;
+  const trail=practiceGemTrail(start,right,speed,480),end=trail.at(-1).x;
+  assert.ok(trail[0].x>=480&&trail.every(g=>g.x>start+right+16));
+  assert.equal(trail.filter(g=>g.y===280).length,3);
+  assert.ok(trail.at(-1).y<0&&trail.every((g,i)=>!i||g.x>trail[i-1].x&&g.y<=trail[i-1].y));
+  const retryAt=end+33,retry=practiceGemTrail(retryAt,right,speed,480);
+  assert.ok(retry[0].x>retryAt+right+16);
+  for(const misses of [0,1,2]){
+   const playerX=trail[2].x,mine=practiceMineX(playerX,right,speed,misses,end);
+   assert.ok(mine-245>Math.max(playerX+right,end));
+  }
+ }
 });

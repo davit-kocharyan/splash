@@ -2,7 +2,7 @@ import {haptic} from './device';
 import {caveTrailY} from './endless';
 import {signatureDepth,signatureType} from './adventure-goals';
 import {courseSection} from './course-director';
-import {Onboarding} from './onboarding';
+import {Onboarding,practiceGemTrail,practiceMineX} from './onboarding';
 import {playtestConfig} from './playtest-config';
 import {characters,levels,physics,powerups,rng,save,persist} from './data';
 import {canvas,ctx,W,H,background,withSpriteLayer,beginActorLayer,finishActorLayer,fish,gem,obstacle,ellipse,path,strokeLine} from './art';
@@ -51,7 +51,7 @@ export class Game{
  airplaneIntroduced=false;submarineIntroduced=false;surfaceGlide=true;caveCompass=newCaveCompass();abilityReadyAt=0;pressure=1;faceImpact=0;faceFocus=0;scriptAt=2400;routeAt=3300;finaleGenerated=false;finaleSeen=false;frameCount=0;frameSeconds=0;slowFrames=0;
  setpieces:{start:number;length:number;name:string;seen:boolean;finale:boolean}[]=[];routes:{start:number;length:number;y:number;name:string;role:string;seen:boolean;group:number;entrance?:{x:number;y:number}}[]=[];routeRewards=new Map<number,number>();abilityBursts:{kind:string;x:number;y:number;age:number}[]=[];
  dying=false;deathTime=0;deathReason='';deathCause='';deathPuffs:{x:number;y:number}[]=[];jumpRewarded=false;scorePopups:{active:boolean;x:number;y:number;age:number;points:number;height:number;caption?:string}[]=[];finishX=Infinity;airPeak=0;openSections=0;terrainSeed=0;mode='endless';level=1;running=false;paused=false;hold=false;x=0;y=130;vy=0;rotation=0;time=0;distance=0;score=0;gems=0;combo=1;highestCombo=1;comboTime=0;frenzy=0;jumps=0;near=0;deep=0;airGems=0;airThis=0;rare=0;trails=0;maxHeight=0;maxDepth=0;shield=false;invincible=0;cameraY=100;zoom=1;nextChunk=0;rand=rng(1);entities:Entity[]=[];particles:Particle[]=[];groups=new Map<number,number>();groupId=0;active:Record<string,number>={};banner='';bannerTime=0;milestone=0;lastEel=0;shake=0;settled=false;onEnd:(r:Result)=>void=()=>{};onHUD:()=>void=()=>{};hudTimer=0;debug=false;trailTimer=0;passages:Passage[]=[];nextPassage=1650;passageId=0;difficultyTier=0;passagesCleared=0;ripples:{active:boolean;x:number;age:number;strength:number;angle:number;entry:boolean}[]=[];
- start(mode:string,level=1){Object.assign(this,{mode,level,revived:false,bankedRunGems:0,reviveProtectedUntil:0,runStartedAt:Date.now(),skillsPassed:0,vaultPassed:0,surfaceGems:0,caveGems:0,running:true,paused:false,hold:false,x:0,y:entranceDepth,vy:0,rotation:0,time:0,distance:0,score:0,gems:0,combo:1,highestCombo:1,comboTime:0,frenzy:0,jumps:0,near:0,deep:0,airGems:0,airThis:0,rare:0,trails:0,maxHeight:0,maxDepth:0,invincible:2,cameraY:100,nextChunk:0,groupId:0,banner:'',bannerTime:0,milestone:0,lastEel:0,shake:0,settled:false,hudTimer:0});this.airplaneIntroduced=false;this.submarineIntroduced=false;this.surfaceGlide=true;this.caveCompass=newCaveCompass();this.abilityReadyAt=0;this.pressure=mode==='adventure'?retryPressure(level,save.settings.adaptive):1;this.faceImpact=0;this.faceFocus=0;this.scriptAt=mode==='adventure'?(level<5?Infinity:2500):(level===1?Infinity:2200);this.routeAt=mode==='adventure'?(level<6?Infinity:3500):3000;this.finaleGenerated=false;this.finaleSeen=false;this.setpieces=[];this.routes=[];this.routeRewards.clear();this.abilityBursts=[];this.frameCount=0;this.frameSeconds=0;this.slowFrames=0;this.dying=false;this.deathTime=0;this.deathReason='';this.deathCause='';this.deathPuffs=[];this.jumpRewarded=false;for(const popup of this.scorePopups)popup.active=false;this.airPeak=0;this.finishX=mode==='adventure'?levels[level-1].duration*physics.speed*adventureDifficulty(level,.5).speed:Infinity;this.openSections=0;this.passages=[];this.nextPassage=1650;this.passageId=0;this.difficultyTier=0;this.passagesCleared=0;this.shield=save.selected==='puffer';this.active={};this.groups.clear();for(const e of this.entities)e.active=false;for(const p of this.particles)p.active=false;for(const ripple of this.ripples)ripple.active=false;this.tutorial=mode==='adventure'&&level===1&&(playtestConfig.repeatFirstLevelTutorial||!save.tutorial)?new Onboarding():undefined;this.tutorialSpawnAt=0;this.practiceMine=undefined;this.sceneryReservations.clear();this.pickupStartX=Math.max(480,this.forwardSpeed*1.5);this.terrainSeed=mode==='adventure'?levels[level-1].seed:Math.floor(Math.random()*2147483647);this.rand=rng(this.terrainSeed);this.nextPassage=mode==='adventure'?adventureDifficulty(level).firstCave:1550;prepareWorldScenery(this.world);this.generate();this.entranceActive=true;this.entranceAge=0;this.entranceGoTime=-1;this.finPhase=0;this.strokeEffort=.25;this.airJoy=0;this.lastFishPickup=-Infinity;const zoom=gameView(W,H).zoom;this.entranceHeight=Math.max(180,(H*.48-this.cameraY*zoom+70)/zoom);this.x=-this.forwardSpeed*1.35;this.y=-this.entranceHeight;this.vy=100;this.rotation=.7;this.surfaceGlide=false;this.onHUD()}
+ start(mode:string,level=1){Object.assign(this,{mode,level,revived:false,bankedRunGems:0,reviveProtectedUntil:0,runStartedAt:Date.now(),skillsPassed:0,vaultPassed:0,surfaceGems:0,caveGems:0,running:true,paused:false,hold:false,x:0,y:entranceDepth,vy:0,rotation:0,time:0,distance:0,score:0,gems:0,combo:1,highestCombo:1,comboTime:0,frenzy:0,jumps:0,near:0,deep:0,airGems:0,airThis:0,rare:0,trails:0,maxHeight:0,maxDepth:0,invincible:2,cameraY:100,nextChunk:0,groupId:0,banner:'',bannerTime:0,milestone:0,lastEel:0,shake:0,settled:false,hudTimer:0});this.airplaneIntroduced=false;this.submarineIntroduced=false;this.surfaceGlide=true;this.caveCompass=newCaveCompass();this.abilityReadyAt=0;this.pressure=mode==='adventure'?retryPressure(level,save.settings.adaptive):1;this.faceImpact=0;this.faceFocus=0;this.scriptAt=mode==='adventure'?(level<5?Infinity:2500):(level===1?Infinity:2200);this.routeAt=mode==='adventure'?(level<6?Infinity:3500):3000;this.finaleGenerated=false;this.finaleSeen=false;this.setpieces=[];this.routes=[];this.routeRewards.clear();this.abilityBursts=[];this.frameCount=0;this.frameSeconds=0;this.slowFrames=0;this.dying=false;this.deathTime=0;this.deathReason='';this.deathCause='';this.deathPuffs=[];this.jumpRewarded=false;for(const popup of this.scorePopups)popup.active=false;this.airPeak=0;this.finishX=mode==='adventure'?levels[level-1].duration*physics.speed*adventureDifficulty(level,.5).speed:Infinity;this.openSections=0;this.passages=[];this.nextPassage=1650;this.passageId=0;this.difficultyTier=0;this.passagesCleared=0;this.shield=save.selected==='puffer';this.active={};this.groups.clear();for(const e of this.entities)e.active=false;for(const p of this.particles)p.active=false;for(const ripple of this.ripples)ripple.active=false;this.tutorial=mode==='adventure'&&level===1&&(playtestConfig.repeatFirstLevelTutorial||!save.tutorial)?new Onboarding():undefined;this.tutorialSpawnAt=0;this.practiceMine=undefined;this.sceneryReservations.clear();this.pickupStartX=Math.max(480,this.forwardSpeed*1.5);this.terrainSeed=mode==='adventure'?levels[level-1].seed:Math.floor(Math.random()*2147483647);this.rand=rng(this.terrainSeed);this.nextPassage=mode==='adventure'?adventureDifficulty(level).firstCave:1550;prepareWorldScenery(this.world);this.generate();this.entranceActive=true;this.entranceAge=0;this.entranceGoTime=-1;this.finPhase=0;this.strokeEffort=.25;this.airJoy=0;this.lastFishPickup=-Infinity;const zoom=gameView(W,H).zoom;this.entranceHeight=Math.max(180,(H*.48-this.cameraY*zoom+70)/zoom);this.x=-this.forwardSpeed*1.35;this.y=-this.entranceHeight;this.vy=100;this.rotation=.7;this.surfaceGlide=false;if(this.tutorial)this.placePracticeTrail(this.tutorial);this.onHUD()}
  floorAt(x:number){return seabedDepth(x,this.terrainSeed)}
  get diveLimit(){return this.floorAt(this.x)+10}
  get char(){return characters.find(c=>c.id===save.selected)||characters[0]}
@@ -332,26 +332,19 @@ export class Game{
   for(const e of this.entities)if(e.practice)e.practice=false;this.practiceMine=undefined;this.nextChunk=this.x+Math.max(750,worldViewport(W,H).right+240);this.nextPassage=Math.max(this.nextPassage,this.x+1800);
   save.tutorial=true;persist();if(celebrate)this.award('Ready for the reef!',150);this.onHUD();
  }
+ placePracticeTrail(lesson:Onboarding){
+  const trail=practiceGemTrail(this.x,worldViewport(W,H).right,this.forwardSpeed,this.pickupStartX);
+  for(const {x,y} of trail){const gem=this.spawn('gem',x,y,10,1);gem.practice=true;gem.layoutReady=true}
+  lesson.trailEnd=trail[trail.length-1].x;
+ }
  updateTutorial(dt:number,jumped:boolean){
   const lesson=this.tutorial;if(!lesson?.active)return;
   const before=lesson.stage;lesson.update({dt,hold:this.hold,y:this.y,vy:this.vy,jumped});
   if(!lesson.active){this.finishTutorial();return}
-  if(before!==lesson.stage){
-   this.tutorialSpawnAt=0;this.onHUD();
-   if(lesson.stage===2||lesson.stage===3){
-    const target=lesson.stage===2?110:-65;
-    for(let i=0;i<3;i++){
-     const u=(i+1)/3,e=this.spawn('gem',this.x+this.forwardSpeed*(.45+u*.65),this.y+(target-this.y)*u,9,1);
-     e.practice=true;e.layoutReady=true;
-    }
-   }
-  }
-  const lead=Math.max(210,this.forwardSpeed*1.45);
-  if(lesson.stage<=1&&this.time>=this.tutorialSpawnAt&&!this.entities.some(e=>e.active&&e.practice&&e.type==='gem'&&e.x>this.x)){
-   const base=Math.max(this.pickupStartX,this.x+lead);for(let i=0;i<3;i++){const e=this.spawn('gem',base+i*65,280,10,1);e.practice=true;e.layoutReady=true}this.tutorialSpawnAt=this.time+1;
-  }
+  if(before!==lesson.stage){this.tutorialSpawnAt=0;this.onHUD()}
+  if(lesson.stage<=1&&this.x>lesson.trailEnd+32)this.placePracticeTrail(lesson);
   if(lesson.stage===4&&!this.practiceMine?.active&&this.time>=this.tutorialSpawnAt){
-   const x=this.x+Math.max(worldViewport(W,H).right+140,this.forwardSpeed*(lesson.misses>=2?4:2.7)),mine=this.spawn('mine',x,48,35);mine.practice=true;mine.layoutReady=true;this.practiceMine=mine;
+   const x=practiceMineX(this.x,worldViewport(W,H).right,this.forwardSpeed,lesson.misses,lesson.trailEnd),mine=this.spawn('mine',x,48,35);mine.practice=true;mine.layoutReady=true;this.practiceMine=mine;
    for(let i=0;i<4;i++){const e=this.spawn('gem',x-150+i*70,185,10,1);e.practice=true;e.layoutReady=true}
   }
  }

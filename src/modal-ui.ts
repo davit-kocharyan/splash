@@ -14,9 +14,9 @@ export function leaderboardRows(rows:LeaderRow[],unit:DistanceUnit){return `<ol 
 /** Silver and bronze flank the champion while screen readers get rank order. */
 export function leaderboardPodium(rows:LeaderRow[]){
  return `<ol class="leader-podium" aria-label="This week’s top three">${rows.slice(0,3).map(row=>`
-  <li class="podium-place podium-place-${row.rank}${row.isPlayer?' podium-place-you':''}">
-   <span class="podium-medal" aria-label="Rank ${row.rank}">${rankMedal(row.rank)}</span>
+  <li value="${row.rank}" class="podium-place podium-place-${row.rank}${row.isPlayer?' podium-place-you':''}" aria-label="Rank ${row.rank}, ${escape(row.name)}, ${row.score.toLocaleString()} points">
    <span class="podium-name" title="${escape(row.name)}">${escape(row.name)}</span>
    <strong class="podium-score">${row.score.toLocaleString()} <small>pts</small></strong>
+   <span class="podium-step" aria-hidden="true">${rankMedal(row.rank)}</span>
   </li>`).join('')}</ol>`;
 }

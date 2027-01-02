@@ -6,8 +6,22 @@ export const lessonSteps=[
  {title:'Jump out of the water',detail:'Keep released to leap above the surface.'},
  {title:'Dive beneath the mine',detail:'Hold again. The blue gems mark a safe route.'}
 ];
+// Plan the whole dive and ascent together. Lesson changes only update the coach.
+export function practiceGemTrail(playerX:number,visibleAhead:number,speed:number,pickupStartX:number){
+ const first=Math.max(pickupStartX,playerX+Math.max(visibleAhead+48,speed*1.45));
+ const deep=[0,65,130].map(offset=>({x:first+offset,y:280}));
+ const releaseX=deep[2].x;
+ const ascent=[[.48,244],[.75,190],[.99,118],[1.20,53],[1.39,-9],[1.56,-65]];
+ return [...deep,...ascent.map(([seconds,y])=>({x:releaseX+speed*seconds,y}))];
+}
+
+// Leave room for the approach gems and the final retry's 245-unit dive guide.
+export function practiceMineX(playerX:number,visibleAhead:number,speed:number,misses:number,trailEnd:number){
+ return Math.max(playerX+visibleAhead+245+48,playerX+speed*(misses>=2?4:2.7),trailEnd+245+48);
+}
 /** Only player actions advance lessons; entry physics and elapsed time cannot finish them. */
 export class Onboarding{
+ trailEnd=-Infinity;
  stage=0;gems=0;held=0;retry=0;misses=0;avoided=false;skipped=false;
  get active(){return !this.skipped&&this.stage<lessonSteps.length}
  get cue(){return lessonSteps[Math.min(this.stage,lessonSteps.length-1)]}
