@@ -6,14 +6,14 @@ export function pendingLevelUnlocks(){return [...pending]}
 export function finishLevelUnlock(id:number){pending=pending.filter(n=>n!==id);persist()}
 export function clearLevelUnlocks(){pending=[];persist()}
 /** One short celebration on the map; it never blocks scrolling or a Play tap. */
-export function animateLevelUnlocks(panel:HTMLElement,ids:number[],faceHTML:(id:number)=>string){
+export function animateLevelUnlocks(panel:HTMLElement,ids:number[],faceHTML:(id:number)=>string,showNext:(id:number)=>void){
  let stopped=false;const timers=new Map<number,()=>void>(),decorations:HTMLElement[]=[];
  const wait=(ms:number)=>new Promise<void>(resolve=>{const timer=window.setTimeout(()=>{timers.delete(timer);resolve()},ms);timers.set(timer,resolve)});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  void(async()=>{for(const id of ids){
   if(stopped||!panel.isConnected)break;
   const node=panel.querySelector<HTMLElement>(`[data-level="${id}"]`),stop=node?.closest<HTMLElement>('.journey-stop');if(!node||!stop)continue;
-  const head=innerWidth>=1200?90:155;panel.scrollTo({top:Math.max(0,panel.scrollTop+node.getBoundingClientRect().top-panel.getBoundingClientRect().top-head-(panel.clientHeight-head)*.35),behavior:reduced?'instant':'smooth'});
+  if(id!==ids[0])showNext(id);
   await wait(reduced?0:300);if(stopped||!panel.isConnected)break;
   stop.classList.add('journey-unlocking');const path=panel.querySelector<SVGElement>(`[data-to-level="${id}"]`);path?.classList.add('charted','journey-path-unlocking');
   await wait(reduced?0:320);if(stopped||!panel.isConnected)break;

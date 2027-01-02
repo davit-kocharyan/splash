@@ -22,7 +22,7 @@ function paint(canvas:HTMLCanvasElement,section:JourneySection,width:number,shee
  // Uneven small bubble groups are atmospheric, never substitutes for landmarks.
  for(let i=0;i<10;i++){const x=rand(i+120)*w,y=220+rand(i+220)*(h-330),r=1.2+rand(i+320)*3.1;c.strokeStyle=world===4?'#ffcc9b32':'#c6fff231';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
  // Crossfade all illustrated edges into the continuous world-to-world water.
- c.globalCompositeOperation='destination-in';const mask=c.createLinearGradient(0,0,0,h);mask.addColorStop(0,'#0000');mask.addColorStop(Math.min(.25,150/h),'#000');mask.addColorStop(Math.max(.75,1-150/h),'#000');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(-offset,0,width,h);c.globalCompositeOperation='source-over';
+ c.globalCompositeOperation='destination-in';const mask=c.createLinearGradient(0,0,0,h);mask.addColorStop(0,'#0000');mask.addColorStop(Math.min(.25,(world===0?20:150)/h),'#000');mask.addColorStop(Math.max(.75,1-150/h),'#000');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(-offset,0,width,h);c.globalCompositeOperation='source-over';
  canvas.dataset.artwork='ready';
 }
 /** Small, complete landmarks bridge adjacent worlds without covering the route. */

@@ -26,6 +26,11 @@ const faces=[
  {eye:[.788,.368,.062,.083],mouth:[.86,.51,.06,.05],skin:'#84b1ce'}
 ];
 export function fishFrame(id:string){const i=Math.max(0,ids.indexOf(id));return {x:(i%4)*384+6,y:Math.floor(i/4)*512+112,w:372,h:302}}
+export function paintFishPortrait(canvas:HTMLCanvasElement,id:string){
+ const frame=fishFrame(id);
+ const c=canvas.getContext('2d');
+ if(c)c.drawImage(fishAtlas,frame.x,frame.y,frame.w,frame.h,0,0,canvas.width,canvas.height);
+}
 // Crop each painted expression once. Transparent corners then composite like
 // any other sprite, without clipping the scene or resampling the entire atlas.
 const facePatches=new Map<string,HTMLCanvasElement>();

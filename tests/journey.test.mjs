@@ -24,3 +24,20 @@ test('dashes meet both coin rims across short and long connections',()=>{
   assert.ok(Math.abs(pattern.reduce((sum,n)=>sum+n,0)-length)<.001);
  }
 });
+
+test('each of the first three dives has distinct visible art clear of its coin',async()=>{
+ const {journeyDecorations}=await loadTS('../src/journey-decor.ts');
+ for(const width of [320,390,720,1080])for(const invite of [undefined,1,2,3]){
+  const chapter=journeyLayout(invite).worlds[0],props=journeyDecorations(chapter,width);
+  const art=new Set(),lane=Math.min(720,width);
+  for(const node of chapter.nodes.slice(0,3)){
+   const p=props.find(p=>Math.abs(p.y-p.height/2-node.y)<65);
+   assert.ok(p);
+   art.add(p.art);
+   const x=(width-lane)/2+node.x/100*lane;
+   assert.ok(Math.abs(p.x-x)-p.width/2>=54);
+   assert.ok(p.y-p.height>=20);
+  }
+  assert.equal(art.size,3);
+ }
+});

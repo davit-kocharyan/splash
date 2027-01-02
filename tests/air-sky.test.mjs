@@ -24,7 +24,17 @@ test('moon altitude stays fixed during dives and travel has distant horizontal p
  for(const [w,h,scale]of [[390,844,.8125],[844,390,.736],[1440,900,1.3]]){
   const surface=h*.48-100*scale,a=moonPose(w,h,surface,scale,47),b=moonPose(w,h,surface-90,scale,47);
   assert.equal(a.radius,b.radius);assert.equal(a.x,b.x);assert.equal(a.y,b.y);const travel=moonPose(w,h,surface,scale,47,1000);assert.ok(a.x>travel.x&&a.x-travel.x<=6);assert.equal(a.y,travel.y);
-  for(const distance of [0,5000,20000,90000,400000]){const moon=moonPose(w,h,surface,scale,47,distance);assert.ok(moon.x+moon.radius<w*.63)}
+  for(const distance of [0,5000,20000,90000,400000]){const moon=moonPose(w,h,surface,scale,47,distance);assert.ok(moon.x+moon.radius<=w-Math.max(20,w*.04)-122||moon.y-moon.radius>=84);assert.ok(moon.x>w*.5)}
   assert.ok(a.y-a.radius>0);assert.ok(a.y+a.radius<surface);
+ }
+});
+
+test('on narrow phones the moon can clear the combo below its safe area and remain right of center',async()=>{
+ const {moonPose}=await loadTS('../src/sky.ts');
+ const hud={left:185,bottom:116};
+ for(const scroll of [0,5000,50000]){
+  const moon=moonPose(320,568,230,1,47,scroll,hud);
+  assert.ok(moon.x>160);
+  assert.ok(moon.x+moon.radius<hud.left||moon.y-moon.radius>hud.bottom);
  }
 });

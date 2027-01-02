@@ -1,4 +1,5 @@
 import {preloadFishSwim} from './sprites';
+import {measureMoonHud} from './sky';
 import {inNativeApp,onAndroid} from './device';
 import {formatDistance} from './distance-units';
 import './style.css';
@@ -30,7 +31,7 @@ import {birdAnimationReady} from './birds';
 import {caveMaterialReady} from './materials';
 import {bubble} from './effects';
 import {assetIcon,assetStatus,drawAsset} from './assets';
-import {fishFrame,renderFish} from './sprites';
+import {fishFrame,renderFish,paintFishPortrait} from './sprites';
 import {Game,type Result} from './game';
 import {adventureDifficulty} from './progression';
 import {canPlayLevel,nextLevelRequirement,fishStarGoals,upgradePrices,recommendedFish,levelStarGoals,affordableFish} from './career';
@@ -46,8 +47,13 @@ const icons:Record<string,string>={wave:'<path d="M2 10c3-6 5 6 9 0s6 6 11 0M2 1
 const icon=(name:string,size=20)=>name==='gem'?gemIcon(size):name==='star'?starIcon(size):svg(icons[name]||icons.wave,size);
 const distanceText=(meters:number)=>formatDistance(meters,save.distanceUnit);
 const fmt=(n:number)=>Math.floor(n).toLocaleString();const compactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});const compact=(n:number)=>compactFormat.format(n);const statNumber=(n:number)=>n>=(gameView(W,H).compact?10000:1000000)?compact(n):fmt(n);const starsTotal=()=>save.stars.reduce((a,b)=>a+b,0);
-let portraitSequence=0;
-function portrait(c:Character,size=180){const f=fishFrame(c.id),clip='fish-portrait-'+(++portraitSequence);return `<svg width="${size}" height="${size*f.h/f.w}" viewBox="0 0 ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" overflow="hidden" aria-hidden="true"><defs><clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="${f.w}" height="${f.h}"/></clipPath></defs><g clip-path="url(#${clip})"><image href="/fish-atlas-v2.webp" x="${-f.x}" y="${-f.y}" width="1536" height="1024"/></g></svg>`}
+function portrait(c:Character,size:number){
+ const frame=fishFrame(c.id),height=Math.round(size*frame.h/frame.w),density=Math.min(3,window.devicePixelRatio||1);
+ return `<canvas data-portrait="${c.id}" width="${Math.round(size*density)}" height="${Math.round(height*density)}" style="width:${size}px;height:${height}px;display:block" aria-hidden="true"></canvas>`;
+}
+function paintPortraits(container:HTMLElement){
+ container.querySelectorAll<HTMLCanvasElement>('canvas[data-portrait]').forEach(canvas=>paintFishPortrait(canvas,canvas.dataset.portrait!));
+}
 function header(){return `<header class="topbar home-header"><button class="brand" data-action="menu" aria-label="Splash! home"><span class="brand-type"><span class="wordmark">${gameWordmark()}</span></span></button><div class="home-tools"><div class="wallet" aria-label="Your collection"><button class="currency" data-action="gem-info" aria-label="${save.gems} gems. Learn about gems."><span class="gem-icon">${icon('gem',18)}</span>${compact(save.gems)}</button><button class="currency" data-action="star-info" aria-label="${starsTotal()} stars. Learn about stars."><span class="star-icon">${icon('star',17)}</span>${starsTotal()}</button></div><button class="icon-btn home-settings" data-action="settings" aria-label="Settings">${icon('gear',22)}</button></div></header>`}
 const visitedScreens=new Set<string>();
 function entranceClass(page:string){
@@ -96,7 +102,7 @@ function endlessPathInvite(){
  const rankLine=rank?`<small>#${rank} this week</small>`:'';
  return `<button class="journey-endless-invite" data-action="path-endless"><span class="journey-endless-icon" aria-hidden="true">${icon('wave',23)}</span><span><strong>Try Endless</strong>${rankLine}</span>${icon('arrow',16)}</button>`;
 }
-function map(focusCurrent=false){
+function map(focusCurrent=false,focusLevel?:number){
  screen='map';game.running=false;game.hold=false;const unlocking=pendingLevelUnlocks().filter(id=>canPlayLevel(save.stars,id)&&!save.stars[id-1]);for(const id of pendingLevelUnlocks())if(!unlocking.includes(id))finishLevelUnlock(id);const current=currentJourneyLevel(),total=starsTotal(),worldIcons=['shell','anchor','kelp','ice','volcano','ruin'],colors=['#19b5c4','#126a84','#15796d','#65a9bf','#2b435a','#21385f'];
  const upcomingWorld=worlds.length,worldNumber=String(upcomingWorld+1).padStart(2,'0');
  const invite=endlessPathInvite(),journey=journeyLayout(invite?current:undefined);
@@ -114,14 +120,18 @@ function map(focusCurrent=false){
   return `<header class="journey-world-heading"><span class="journey-world-emblem">${icon(worldIcons[worldIndex],25)}</span><div><small>WORLD ${String(worldIndex+1).padStart(2,'0')}</small><h3 id="journey-world-${worldIndex}">${world.name}</h3><p>${available?`${earned} / ${world.count*3} stars`:`${world.unlock} stars to explore`}</p></div>${!available?`<span class="journey-world-lock" aria-label="Locked">${icon('lock',17)}</span>`:''}</header>`;
  };
  const content=`<div class="journey-chrome"><header class="journey-top"><button class="icon-btn" data-action="menu" aria-label="Back to home">${icon('back',22)}</button><h2 class="journey-screenreader-title">Adventure</h2><div class="journey-wallet" aria-label="${total} of 105 stars">${icon('star',19)}<strong>${total}</strong><span>/ 105</span></div></header>
- <nav class="journey-chapters" aria-label="Ocean world progress">${worlds.map((world,i)=>{const earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0);return `<button data-world="${i}" class="${levels[current-1].world===i?'selected':''}" aria-label="${world.name}, ${earned} of ${world.count*3} stars" title="${world.name}">${icon(worldIcons[i],20)}<span>${world.name}</span><small class="journey-chapter-score">${earned}/${world.count*3}</small></button>`}).join('')}</nav></div>
+ <nav class="journey-chapters" aria-label="Ocean world progress">${worlds.map((world,i)=>{const earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0);return `<button data-world="${i}" aria-label="${world.name}, ${earned} of ${world.count*3} stars" title="${world.name}">${icon(worldIcons[i],20)}<span>${world.name}</span><small class="journey-chapter-score">${earned}/${world.count*3}</small></button>`}).join('')}</nav></div>
  <div class="journey-intro">${worldHeading(0)}</div>
  <div class="journey-route" style="height:${mapHeight}px;background:linear-gradient(to bottom,${stops},#1e395c ${journey.height-55}px,#1a3b59 ${journey.height+75}px,#173d57 ${mapHeight-18}px)">${lines}${teaserPath}
  ${journey.worlds.map(section=>{const world=worlds[section.world];return `<section class="journey-world journey-world-${section.world}" data-journey-world="${section.world}" style="top:${section.top}px;height:${section.height}px;--journey-accent:${world.color}" aria-labelledby="journey-world-${section.world}"><canvas class="journey-scenery" data-scenery-world="${section.world}" data-height="${section.height}" aria-hidden="true"></canvas><div class="journey-water-glow" aria-hidden="true"></div>${section.world===0?'':worldHeading(section.world)}<div class="journey-world-route">${section.nodes.map(node=>{const l=levels[node.id-1],goals=levelGoalMask(save.stars[node.id-1]||0,save.levelGoals[node.id-1]),n=goalStarCount(goals),unlocked=canPlayLevel(save.stars,node.id),isCurrent=node.id===current;return `<div class="journey-stop ${isCurrent?'current':''} ${n?'completed':''} ${unlocked?'available':'locked'} ${l.finale?'finale':''} ${unlocking.includes(node.id)?'awaiting-unlock':''}" style="left:${node.x}%;top:${node.y}px">${isCurrent?`<div class="journey-next">${n?'DIVE AGAIN':'NEXT DIVE'}</div>`:''}<button class="journey-node level-node ${unlocked?'unlocked':''} ${n?'done':''}" data-level="${node.id}" aria-haspopup="dialog" ${isCurrent?'aria-current="step"':''} aria-label="${world.name}, level ${node.local}: ${l.name}, ${n} of 3 stars${unlocked?'':', locked'}. Tap for details."><svg class="journey-coin" viewBox="-12 -12 104 104" aria-hidden="true"><defs><linearGradient id="coin-gold-${node.id}" x2="0" y2="1"><stop stop-color="#f5c266"/><stop offset="1" stop-color="#dda03c"/></linearGradient></defs>${isCurrent?'<circle cx="40" cy="40" r="46" fill="none" stroke="#ffe5a062" stroke-width="3"/>':''}<circle class="base" cx="40" cy="45" r="39"/><g class="coin-top"><circle class="rim" cx="40" cy="40" r="39"/><circle class="face" fill="url(#coin-gold-${node.id})" cx="40" cy="40" r="36"/>${l.finale||!unlocked?`<g class="coin-number"><circle cx="71" cy="7" r="11" fill="#123e58" stroke="#ffe3a0" stroke-width="2"/><text x="71" y="11" text-anchor="middle" fill="#fff0c8" font-family="Fredoka,sans-serif" font-size="11" font-weight="600">${node.local}</text></g>`:''}</g></svg><span class="journey-node-face">${!unlocked||unlocking.includes(node.id)?icon('lock',23):l.finale?icon('flag',28):node.local}</span><span class="journey-node-rating">${starRow(goals)}</span></button></div>`}).join('')}${section.inviteY!==null?`<div class="journey-endless-stop" style="top:${section.inviteY}px">${invite}</div>`:''}</div></section>`}).join('')}
  ${journey.worlds.slice(1).map(section=>`<canvas class="journey-scenery journey-transition" data-transition="true" data-scenery-world="${section.world}" data-height="220" style="top:${section.top-110}px;height:220px" aria-hidden="true"></canvas>`).join('')}
  <section class="journey-world journey-upcoming-world" data-journey-world="${upcomingWorld}" style="top:${journey.height}px;height:${teaserHeight}px;--journey-accent:#80ded6" aria-labelledby="upcoming-world-title"><header class="journey-world-heading"><span class="journey-world-emblem">${icon('wave',25)}</span><div><small>WORLD ${worldNumber}</small><h3 id="upcoming-world-title">Coming soon</h3><p>New levels are on the way.</p></div></header></section>
  </div><footer class="journey-end">${nextFishCard()}</footer>`;
- modal(content);const panel=app.querySelector<HTMLElement>('.panel')!;journeyDispose=paintJourneyScenery(panel,journey);
+ modal(content);const panel=app.querySelector<HTMLElement>('.panel')!;const targetLevel=focusLevel??unlocking[0]??(focusCurrent?current:undefined);
+ if(targetLevel!==undefined)locateJourneyLevel(targetLevel);
+ else panel.scrollTop=mapScroll;
+ paintPortraits(panel);
+ journeyDispose=paintJourneyScenery(panel,journey);
  // Scrolling WebViews can defer :active until release. Paint the face on contact.
  let pressed:HTMLElement|null=null;
  const clearPress=()=>{pressed?.classList.remove('pressed');pressed=null};
@@ -164,19 +174,28 @@ function map(focusCurrent=false){
  const routeObserver=new ResizeObserver(fitConnections);routeObserver.observe(lane);routeObserver.observe(coin);
  const clearScenery=journeyDispose;journeyDispose=()=>{routeObserver.disconnect();clearScenery()};
  const chapters=Array.from(panel.querySelectorAll<HTMLButtonElement>('.journey-chapters button'));
- let highlighted=levels[current-1].world;
- panel.addEventListener('scroll',()=>{
+ const route=panel.querySelector<HTMLElement>('.journey-route')!;
+ let highlighted=-1;
+ function syncChapters(){
   mapScroll=panel.scrollTop;
   if(nodePopover&&Math.abs(mapScroll-popoverScrollTop)>1)closeJourneyPopover();
-  const position=mapScroll+panel.clientHeight*.35-lane.closest<HTMLElement>('.journey-route')!.offsetTop;
+  const position=mapScroll+panel.clientHeight*.35-route.offsetTop;
   let world=0;
   for(const section of journey.worlds){if(section.top>position)break;world=section.world}
   if(world===highlighted)return;
-  chapters[highlighted].classList.remove('selected');
-  chapters[world].classList.add('selected');
+  if(highlighted>=0){chapters[highlighted].classList.remove('selected');chapters[highlighted].removeAttribute('aria-current')}
+  chapters[world].classList.add('selected');chapters[world].setAttribute('aria-current','location');
   highlighted=world;
- },{passive:true});
- requestAnimationFrame(()=>{if(!panel.isConnected)return;if(unlocking.length){locateJourneyLevel(unlocking[0]);const clearArt=journeyDispose,clearUnlock=animateLevelUnlocks(panel,unlocking,id=>levels[id-1].finale?icon('flag',28):String(levels[id-1].local));journeyDispose=()=>{clearArt();clearUnlock()}}else if(focusCurrent)locateJourneyLevel(current);else panel.scrollTop=mapScroll});
+ }
+ syncChapters();
+ panel.addEventListener('scroll',syncChapters,{passive:true});
+ const clearMap=journeyDispose;
+ const clearUnlock=unlocking.length?animateLevelUnlocks(panel,unlocking,id=>levels[id-1].finale?icon('flag',28):String(levels[id-1].local),id=>locateJourneyLevel(id,true)):undefined;
+ journeyDispose=()=>{
+  mapScroll=panel.scrollTop;
+  panel.removeEventListener('scroll',syncChapters);
+  clearUnlock?.();clearMap();
+ };
 }
 let nodePopover:HTMLDivElement|undefined,popoverScrollTop=0;
 function closeJourneyPopover(restoreFocus=false){const id=nodePopover?.dataset.popupLevel;nodePopover?.remove();nodePopover=undefined;if(restoreFocus&&id)app.querySelector<HTMLElement>(`button[data-level="${id}"]`)?.focus({preventScroll:true})}
@@ -194,7 +213,7 @@ function openJourneyPopover(id:number,restoring=false){
  nodePopover=document.createElement('div');nodePopover.className='journey-popover '+(ready?'':'journey-popover-locked');if(restoring)nodePopover.classList.add('restored');nodePopover.dataset.popupLevel=String(id);nodePopover.setAttribute('role','dialog');nodePopover.setAttribute('aria-labelledby','journey-popover-title');
  void loadJourneyArtwork(l.world).catch(()=>{});
  nodePopover.innerHTML=`<div class="journey-popover-content"><div class="journey-popover-heading"><small>${!ready?'LOCKED · ':''}LEVEL ${l.local}</small><button class="journey-popover-close" data-action="close-node" aria-label="Close level details">${icon('close',15)}</button></div><h3 id="journey-popover-title">${l.name}</h3>${ready?`<ul class="node-goal-list">${['Finish the dive',`Collect ${l.gemGoal} gems`,l.objective].map((goal,i)=>({goal,complete:(goals&(1<<i))!==0})).sort((a,b)=>Number(a.complete)-Number(b.complete)).map(({goal,complete})=>{return `<li class="${complete?'complete':''}" aria-label="${complete?'Completed':'Not completed'}: ${goal}">${starIcon(21,!complete)}<span>${goal}</span></li>`}).join('')}</ul>${diveFishPicker(id)}<button class="button gold full" data-action="play-level">Start Dive ${icon('play',17)}</button>`:`<p>${needed?`Finish earlier dives and earn ${needed} more ${needed===1?'star':'stars'}.`:'Finish the previous dive to unlock.'}</p><button class="journey-jumpup" data-action="journey-current"><span>${icon('arrow',20)}</span>Current Level</button>`}</div><svg class="journey-popover-tip" aria-hidden="true" viewBox="0 0 20 20"><path d="M0 12 10 1 20 12Z"/><path class="tip-rim" d="M.5 11.5 10 1 19.5 11.5"/></svg>`;
- const panel=app.querySelector<HTMLElement>('.journey-panel')!;popoverScrollTop=panel.scrollTop;panel.parentElement!.append(nodePopover);const popupElement=nodePopover;
+ const panel=app.querySelector<HTMLElement>('.journey-panel')!;popoverScrollTop=panel.scrollTop;paintPortraits(nodePopover);panel.parentElement!.append(nodePopover);const popupElement=nodePopover;
  const box=node.getBoundingClientRect(),edge=12,gap=12;
  const toolbar=app.querySelector<HTMLElement>('.journey-top')!.getBoundingClientRect();
  const minX=Math.max(edge,toolbar.left),maxX=Math.min(innerWidth-edge,toolbar.right);
@@ -292,8 +311,9 @@ function positionHomeFish(){
  hotspot.parentElement!.style.setProperty('--change-top',home.y+home.size*.48+4+'px');
 }
 addEventListener('resize',positionHomeFish);
+addEventListener('resize',measureMoonHud);
 
-function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world;if(screen==='map'){openJourneyPopover(id);return}map();requestAnimationFrame(()=>{locateJourneyLevel(id);requestAnimationFrame(()=>openJourneyPopover(id,true))})}
+function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world;if(screen==='map'){openJourneyPopover(id);return}map(false,id);openJourneyPopover(id,true)}
 
 let portraitCanvas:HTMLCanvasElement|undefined,chooserGreetingAt=-Infinity,repeatGreeting=false;
 const greetingDuration=.92;
@@ -401,7 +421,7 @@ function endlessPauseStats(){
  return `<section class="endless-pause-stats" aria-label="Endless run stats"><h3>This run</h3><div class="endless-pause-grid"><div><strong>${fmt(game.score)}</strong><span>Points</span></div><div><strong>${distanceText(Math.floor(game.distance))}</strong><span>Distance</span></div></div><h3 class="endless-pause-best">Personal best</h3><div class="endless-pause-grid personal-best"><div><strong>${fmt(save.bestScore)}</strong><span>Points</span></div><div><strong>${distanceText(save.bestDistance)}</strong><span>Distance</span></div></div></section>`;
 }
 function pause(){if(!game.running||game.dying)return;game.paused=true;game.hold=false;soundscape(game.y,false,true,game.world,game.mode==='adventure'?(levels[game.level-1].local-1)/(worlds[game.world].count-1):(game.distance%500)/500);screen='pause';modal(`${panelHead('Paused','','resume')}${pauseGoals()}${endlessPauseStats()}<div class="pause-actions"><button class="button gold full" data-action="resume">Resume ${icon('play',18)}</button><div class="pause-secondary"><button class="button secondary" data-action="retry">Restart</button><button class="button secondary" data-action="exit-run">Exit</button></div></div>`,true);if(game.mode==='endless')app.querySelector('.panel')!.classList.add('endless-pause-panel');const head=app.querySelector('.panel-head')!,close=head.querySelector('button')!,controls=document.createElement('div');controls.className='pause-header-actions';controls.innerHTML=`<button class="icon-btn" data-action="settings" aria-label="Game settings">${icon('gear',20)}</button>`;head.append(controls);controls.append(close)}
-function hud(){if(popupScene.childElementCount)disposeJourney();screen='game';app.innerHTML=`<div class="hud ${game.mode==='endless'?'endless-hud':''}"><div class="hud-top"><div><div class="hud-label">${game.mode==='adventure'?levels[game.level-1].name:'ENDLESS'}</div><div class="hud-score"><span id="score">0</span><small>${icon('gem',12)} <span id="run-gems">0</span></small></div></div><div class="hud-middle"><div class="combo"><b id="combo">×1</b><span>COMBO</span></div><button class="icon-btn" data-action="pause" aria-label="Pause game">${icon('pause',17)}</button></div></div>${game.mode==='endless'?'<div class="route-info" id="route-info"></div>':''}<div class="hud-status"><div class="hud-best" id="best"></div><div class="powers" id="powers"></div></div><div class="progress-wrap">${game.mode==='adventure'?`${icon('flag',20)}<div class="meter" aria-label="Level progress"><i id="progress" style="width:0%"></i></div><span id="distance">0%</span>`:`<div class="endless-stage" id="endless-stage"></div><span>DISTANCE</span><div class="meter"><i id="progress" style="width:0%"></i></div><span id="distance">${distanceText(0)}</span>`}</div>${game.tutorialActive?'<aside class="tutorial-coach" id="tutorial-coach" aria-live="polite"></aside>':''}${game.debug?debugUI():''}</div>`;updateHUD()}
+function hud(){if(popupScene.childElementCount)disposeJourney();screen='game';app.innerHTML=`<div class="hud ${game.mode==='endless'?'endless-hud':''}"><div class="hud-top"><div><div class="hud-label">${game.mode==='adventure'?levels[game.level-1].name:'ENDLESS'}</div><div class="hud-score"><span id="score">0</span><small>${icon('gem',12)} <span id="run-gems">0</span></small></div></div><div class="hud-middle"><div class="combo"><b id="combo">×1</b><span>COMBO</span></div><button class="icon-btn" data-action="pause" aria-label="Pause game">${icon('pause',17)}</button></div></div>${game.mode==='endless'?'<div class="route-info" id="route-info"></div>':''}<div class="hud-status"><div class="hud-best" id="best"></div><div class="powers" id="powers"></div></div><div class="progress-wrap">${game.mode==='adventure'?`${icon('flag',20)}<div class="meter" aria-label="Level progress"><i id="progress" style="width:0%"></i></div><span id="distance">0%</span>`:`<div class="endless-stage" id="endless-stage"></div><span>DISTANCE</span><div class="meter"><i id="progress" style="width:0%"></i></div><span id="distance">${distanceText(0)}</span>`}</div>${game.tutorialActive?'<aside class="tutorial-coach" id="tutorial-coach" aria-live="polite"></aside>':''}${game.debug?debugUI():''}</div>`;measureMoonHud();updateHUD()}
 function abilityRing(){const b=game.build,remaining=Math.max(0,game.abilityReadyAt-game.time),progress=b.cooldown?Math.max(0,1-remaining/b.cooldown):1;return `<svg class="ability-charge ${progress>=1?'ready':''}" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" opacity=".2" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${progress*56.55} 56.55" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`}
 function debugUI(){return `<div class="debug"><strong>Physics studio</strong> <small>· D to hide</small>${Object.entries(physics).map(([key,value])=>`<label>${key}<input aria-label="${key}" type="range" data-physics="${key}" value="${value}" min="80" max="900"></label>`).join('')}</div>`}
 function updateTutorialCoach(){
@@ -440,7 +460,14 @@ function results(r:Result){
   ? `<div class="result-stars" role="img" aria-label="${r.stars} of 3 stars earned this dive">${r.objectives.map(done=>starIcon(52,!done)).join('')}</div>`
   : '';
  const closeAction=adv?'map':endlessOrigin,primary=next?'next':adv&&r.win?'map':'retry',primaryLabel=next?'Next Level':adv&&r.win?'Back to Levels':'Play Again';
- modal(`${panelHead(title,'',closeAction)}<div class="result-summary">${adv?`<span class="result-level">Level ${level.local} · ${worlds[level.world].name}</span>`:''}${rating}${reason?`<p class="result-reason">${reason}</p>`:''}<div class="result-score"><strong>${fmt(r.score)}</strong><span>Score</span>${!adv?`<button class="result-leaderboard text-button" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button>`:''}</div><div class="result-rewards"><span>${gemIcon(22)}<strong>+${fmt(r.gems)}</strong></span>${!adv?`<span>${icon('wave',21)}<strong>${distanceText(r.distance)}</strong></span>`:''}</div>${adv?`<section class="result-task-list" aria-label="Star goals"><ul class="result-goals">${['Finish the dive',`${r.collectedGems} / ${level.gemGoal} gems`,level.objective].map((label,i)=>`<li class="${r.objectives[i]?'complete':''} ${r.win&&r.newGoals&(1<<i)?'new-goal':''}">${starIcon(20,!r.objectives[i])}${label}</li>`).join('')}</ul>${r.bonusGems?`<p>${fmt(r.collectedGems)} collected · ${fmt(r.bonusGems)} bonus gems.</p>`:''}</section>`:''}</div><div class="popup-actions">${reviveButton}<button class="button ${offerRevive&&shortfall<=0?'secondary':'gold'} full" data-action="${primary}">${primaryLabel} ${icon(adv&&r.win?'arrow':'play',18)}</button><button class="text-button" data-action="${adv?(r.win?'retry':'map'):endlessOrigin}">${adv?(r.win?'Replay Level':'Back to Levels'):'Back'}</button></div>`,true);
+ const totals=r.win
+  ? `<div class="result-score"><strong>${fmt(r.score)}</strong><span>Score</span></div><div class="result-rewards"><span>${gemIcon(22)}<strong>+${fmt(r.gems)}</strong></span></div>`
+  : `<dl class="result-totals">
+    <div><dt>Score</dt><dd>${fmt(r.score)}</dd></div>
+    <div><dt>Gems</dt><dd>${gemIcon(18)}+${fmt(r.gems)}</dd></div>
+    ${adv?'':`<div><dt>Distance</dt><dd>${distanceText(r.distance)}</dd></div>`}
+   </dl>${adv?'':`<button class="result-leaderboard text-button" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button>`}`;
+ modal(`${panelHead(title,'',closeAction)}<div class="result-summary">${adv?`<span class="result-level">Level ${level.local} · ${worlds[level.world].name}</span>`:''}${rating}${reason?`<p class="result-reason">${reason}</p>`:''}${totals}${adv?`<section class="result-task-list" aria-label="Star goals"><ul class="result-goals">${['Finish the dive',`${r.collectedGems} / ${level.gemGoal} gems`,level.objective].map((label,i)=>`<li class="${r.objectives[i]?'complete':''} ${r.win&&r.newGoals&(1<<i)?'new-goal':''}">${starIcon(20,!r.objectives[i])}${label}</li>`).join('')}</ul>${r.bonusGems?`<p>${fmt(r.collectedGems)} collected · ${fmt(r.bonusGems)} bonus gems.</p>`:''}</section>`:''}</div><div class="popup-actions">${reviveButton}<button class="button ${offerRevive&&shortfall<=0?'secondary':'gold'} full" data-action="${primary}">${primaryLabel} ${icon(adv&&r.win?'arrow':'play',18)}</button><button class="text-button" data-action="${adv?(r.win?'retry':'map'):endlessOrigin}">${adv?(r.win?'Replay Level':'Back to Levels'):'Back'}</button></div>`,true);
  if(revisiting)app.querySelector('.panel')!.classList.add('restored-result');
  app.querySelector('.panel')!.classList.add('result-panel',r.win?'result-win':'result-loss');
 }

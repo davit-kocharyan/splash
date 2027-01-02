@@ -1,11 +1,23 @@
 import {variation} from './terrain';
+type HudBounds={left:number;bottom:number};
+let comboBounds:HudBounds|undefined;
+export function measureMoonHud(){
+ const box=document.querySelector('.hud .combo')?.getBoundingClientRect();
+ comboBounds=box?{left:box.left,bottom:box.bottom}:undefined;
+}
 /** Celestial altitude is screen anchored; only distant horizontal parallax follows travel. */
-export function moonPose(w:number,h:number,_surface:number,_scale:number,seed:number,scroll=0){
+export function moonPose(w:number,h:number,_surface:number,_scale:number,seed:number,scroll=0,hud=comboBounds){
  const radius=Math.min(38,w*.065,h*.075);
  // Keep the whole disc in the open sky between the score and the combo HUD,
  // even after a long Endless run. Only horizontal travel affects its drift.
- const base=w*(.46+variation(1,seed,311)*.045),drift=Math.max(1,w*.045);
- return{radius,x:base-drift*Math.sin(scroll*.006/drift),y:Math.max(radius+24,Math.min(h*.15,100))};
+ const drift=Math.max(1,w*.025);
+ const preferred=w*(.585+variation(1,seed,311)*.025);
+ const limit=(hud?.left??w-Math.max(20,w*.04)-116)-radius-drift-6;
+ const useLowerSky=limit<w*.55;
+ const base=useLowerSky?preferred:Math.min(preferred,limit);
+ const altitude=Math.max(radius+24,Math.min(h*.15,100));
+ const y=useLowerSky?Math.max(altitude,(hud?.bottom??76)+radius+8):altitude;
+ return{radius,x:base-drift*Math.sin(scroll*.006/drift),y};
 }
 const moonCache=new Map<string,HTMLCanvasElement>();
 let moonCutout:HTMLCanvasElement|undefined;
