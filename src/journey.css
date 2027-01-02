@@ -151,17 +151,10 @@ html:not(.ios-app) .journey-panel :is(.journey-top .icon-btn,.journey-wallet,.jo
    wrapped text all reserve space before the first coin and its Next Dive tag. */
 .journey-intro{display:grid;justify-items:center;padding-top:calc(166px + var(--safe-top));background:#19b5c4}
 .journey-panel .journey-intro .journey-world-heading{position:relative;inset:auto;transform:none}
+.journey-intro .journey-world-emblem{background-color:#a64f48}
 @media(min-width:1000px) and (min-height:541px){.journey-intro{padding-top:calc(144px + var(--safe-top))}}
 @media(max-height:540px) and (min-width:550px){.journey-intro{padding-top:calc(86px + var(--safe-top))}}
 
 .journey-scenery>canvas{position:absolute;left:0;top:0;display:block}
 
 .journey-end>.journey-endless-invite{width:min(206px,100%);margin:0 auto 16px}
-
-/* Give the Coral Paradise shell its own palette in the selector and world card. */
-:is(.journey-intro .journey-world-emblem,.journey-chapters [data-world="0"]) > svg{
- color:#963e53;
-}
-:is(.journey-intro .journey-world-emblem,.journey-chapters [data-world="0"]) > svg path:first-child{
- fill:#ff9c88;stroke:#ffd1ab;
-}
