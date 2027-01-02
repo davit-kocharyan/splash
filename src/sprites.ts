@@ -25,6 +25,19 @@ const faces=[
  {eye:[.788,.368,.062,.083],mouth:[.86,.51,.06,.05],skin:'#84b1ce'}
 ];
 export function fishFrame(id:string){const i=Math.max(0,ids.indexOf(id));return {x:(i%4)*384+6,y:Math.floor(i/4)*512+112,w:372,h:302}}
+// Crop each painted expression once. Transparent corners then composite like
+// any other sprite, without clipping the scene or resampling the entire atlas.
+const facePatches=new Map<string,HTMLCanvasElement>();
+function facePatch(id:string,part:'eye'|'mouth',region:number[]){
+ const key=id+part,existing=facePatches.get(key);if(existing)return existing;
+ const f=fishFrame(id),[x,y,rx,ry]=region,pad=part==='eye'?1.08:1;
+ const w=2*rx*pad*f.w,h=2*ry*pad*f.h;
+ const art=document.createElement('canvas');art.width=Math.ceil(w);art.height=Math.ceil(h);
+ const c=art.getContext('2d')!;
+ c.beginPath();c.ellipse(art.width/2,art.height/2,art.width/2,art.height/2,0,0,Math.PI*2);c.clip();
+ c.drawImage(fishAtlas,f.x+x*f.w-w/2,f.y+y*f.h-h/2,w,h,0,0,art.width,art.height);
+ facePatches.set(key,art);return art;
+}
 export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,angle:number,time:number,id:string,alpha:number,motion?:FishMotion){
  if(!fishAtlas.complete||!fishAtlas.naturalWidth)return false;
  const index=Math.max(0,ids.indexOf(id)),f=fishFrame(id),w=size*1.55,h=w*f.h/f.w,left=-w*.58,top=-h*.51,animated=!!motion||size>80;
@@ -59,27 +72,27 @@ export function renderFish(ctx:CanvasRenderingContext2D,x:number,y:number,size:n
  const cx=left+ex*w,cy=top+ey*h-joy*ery*h*.06,rx=erx*w*(1+.065*joy),ry=ery*h*(1+.12*joy);
  if(joy>.001){
   // Widen the painted eye around its center, preserving its iris and highlights.
-  ctx.save();ctx.beginPath();ctx.ellipse(cx,cy,rx*1.08,ry*1.08,0,0,Math.PI*2);ctx.clip();
-  ctx.translate(cx,cy);ctx.scale(1+.065*joy,1+.12*joy);
-  ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,-ex*w,-ey*h,w,h);ctx.restore();
+  ctx.drawImage(facePatch(id,'eye',face.eye),cx-rx*1.08,cy-ry*1.08,rx*2.16,ry*2.16);
  }
  const lid=expression.lid;
  if(lid>.0001){
   ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.rotate(-.08);
-  ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();
   ctx.globalAlpha*=Math.min(1,lid*8);
   const upper=-1+1.16*lid,lower=1-.84*lid,curve=.27*lid;
-  ctx.fillStyle=face.skin;ctx.beginPath();ctx.moveTo(-1,-1);ctx.lineTo(1,-1);
-  ctx.lineTo(1,upper);ctx.quadraticCurveTo(0,upper+curve,-1,upper);ctx.closePath();
-  ctx.moveTo(-1,1);ctx.lineTo(1,1);ctx.lineTo(1,lower);
-  ctx.quadraticCurveTo(0,lower+curve,-1,lower);ctx.closePath();ctx.fill();
+  const upperX=Math.sqrt(1-upper*upper),lowerX=Math.sqrt(1-lower*lower);
+  ctx.fillStyle=face.skin;ctx.beginPath();
+  ctx.arc(0,0,1,Math.PI-Math.asin(upper),Math.PI*2+Math.asin(upper));
+  ctx.quadraticCurveTo(0,upper+curve,-upperX,upper);ctx.closePath();
+  ctx.moveTo(lowerX,lower);ctx.arc(0,0,1,Math.asin(lower),Math.PI-Math.asin(lower));
+  ctx.quadraticCurveTo(0,lower+curve,lowerX,lower);ctx.closePath();ctx.fill();
   ctx.globalAlpha*=lid*lid*.6;ctx.strokeStyle='#59383c';ctx.lineWidth=.09;
-  ctx.beginPath();ctx.moveTo(-1,upper);ctx.quadraticCurveTo(0,upper+curve,1,upper);ctx.stroke();ctx.restore();
+  ctx.beginPath();ctx.moveTo(-upperX,upper);ctx.quadraticCurveTo(0,upper+curve,upperX,upper);ctx.stroke();ctx.restore();
  }
  // Lift the painted smile and open the jaw during a breach, then settle on entry.
  const [mx,my,mrx,mry]=face.mouth,px=left+mx*w,py=top+my*h;
  const jaw=1+expression.breath+delight*.16+joy*.48-impact*.07;
- ctx.save();ctx.beginPath();ctx.ellipse(px,py,mrx*w*(1+joy*.12),mry*h*(1+joy*.35),0,0,Math.PI*2);ctx.clip();
- ctx.translate(px,py-joy*mry*h*.12);ctx.rotate(-joy*.11);ctx.scale(1+joy*.055,jaw);
- ctx.drawImage(fishAtlas,f.x,f.y,f.w,f.h,left-px,top-py,w,h);ctx.restore();ctx.restore();return true;
+ ctx.save();ctx.translate(px,py-joy*mry*h*.12);ctx.rotate(-joy*.11);
+ const mouthW=mrx*w*(1+joy*.055),mouthH=mry*h*jaw;
+ ctx.drawImage(facePatch(id,'mouth',face.mouth),-mouthW,-mouthH,mouthW*2,mouthH*2);
+ ctx.restore();ctx.restore();return true;
 }

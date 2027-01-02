@@ -8,7 +8,7 @@ import {drawAsset} from './assets';
 import {filteredSprite} from './sprite-cache';
 import {sceneryBlocked} from './scenery-clearance';
 import {getJourneyArtwork,loadJourneyArtwork,drawJourneyArtwork} from './journey-art';
-import {ctx,W,H,ellipse,path,strokeLine} from './art';
+import {ctx,W,H,withSpriteLayer,ellipse,path,strokeLine} from './art';
 const atlas=new Image();const landmarkFrames:{x:number;y:number;w:number;h:number}[]=[];
 trackImage(atlas,'Ocean backdrop',()=>{
  const names=['reef-0','reef-1','reef-2','reef-3'],frames=subjectFrames(atlas,2,2,names);
@@ -91,7 +91,7 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
   if(p.roughness>35||blocked(p.x,worldWidth))continue;const layer=Math.floor(variation(tile,seed,225)*3),inset=view?[7,22,43][layer]:0,x=project(p.x),y=baseY(p.y,inset+worldWidth*.055);landmarkSeats.push({x:p.x,width:worldWidth});if(x< -worldWidth*s||x>W+worldWidth*s||y-worldWidth*1.5*s>H+40||y< -40)continue;
   const sheet=view?getJourneyArtwork(theme):undefined;if(view&&!sheet)prepareWorldScenery(theme);
   if(sheet)contactShadow(ctx,x,ground(x)+inset*s,worldWidth*s*.4,worldWidth*s*.055,.2,p.angle);
-  ctx.save();clipSand(inset,x-worldWidth*s*.85,x+worldWidth*s*.85);ctx.translate(x,y);ctx.rotate(p.angle);if(sheet){drawJourneyArtwork(ctx,sheet,kind,0,0,worldWidth*s,Math.min(view?240:300,worldWidth*1.25)*s,variation(tile,seed,70)>.5,[.7,.82,.94][layer])}else if(!view){if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';reefProp(kind,0,0,worldWidth*s,menu?.94:.9)}ctx.restore();
+  withSpriteLayer(x-worldWidth*s,y-worldWidth*s*1.6,worldWidth*s*2,worldWidth*s*2,()=>{ctx.save();clipSand(inset,x-worldWidth*s*.85,x+worldWidth*s*.85);ctx.translate(x,y);ctx.rotate(p.angle);if(sheet){drawJourneyArtwork(ctx,sheet,kind,0,0,worldWidth*s,Math.min(view?240:300,worldWidth*1.25)*s,variation(tile,seed,70)>.5,[.7,.82,.94][layer])}else if(!view){if(theme===3)ctx.filter='saturate(.35) brightness(1.25)';else if(theme===4)ctx.filter='saturate(.6) brightness(.8)';reefProp(kind,0,0,worldWidth*s,menu?.94:.9)}ctx.restore()});
  }
  const plantSpan=235+(stage%4)*18,first=Math.floor((position-anchor/s)/plantSpan);
  for(let tile=first-2;tile<first+Math.ceil(W/(plantSpan*s))+4;tile++){
@@ -101,8 +101,8 @@ function seabedProps(t:number,scroll:number,s:number,floor:number,menu:boolean,v
   const name=families[Math.floor(variation(tile,seed,74)*families.length)],plantScale=view?(name==='kelp'||name==='eelgrass'?.9:.82):1,worldWidth=(48+variation(tile,seed,75)*67)*plantScale,p=seat(wx,worldWidth),inset=view?6+variation(tile,seed,226)*30:0,x=project(p.x),y=baseY(p.y,inset+worldWidth*.045);
   if(x< -150*s||x>W+150*s||blocked(p.x,worldWidth)||landmarkSeats.some(p=>Math.abs(p.x-wx)<p.width*.43+worldWidth*.5))continue;const tall=name==='kelp'||name==='eelgrass',height=(tall?170:85)*( .72+variation(tile,seed,76)*.65)*s*plantScale,phase=tile*1.19+seed*.002,sway=Math.sin(t*(.43+variation(tile,seed,79)*.4)+phase)*(tall?.04:.012);
   if(y-height>H+35||y< -35)continue;
-  contactShadow(ctx,x,ground(x)+inset*s,worldWidth*s*.36,worldWidth*s*.045,.16,p.angle);ctx.save();clipSand(inset,x-worldWidth*s-height*.12,x+worldWidth*s+height*.12);ctx.translate(x,y);ctx.rotate(p.angle);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore();
-  if(variation(tile,seed,80)>.7){const rx=wx+worldWidth*.45,radius=12+variation(tile,seed,81)*24,rock=seat(rx,radius*2.25);if(rock.roughness>14||blocked(rock.x,100))continue;const px=project(rock.x),py=baseY(rock.y,inset+radius*.1);if(py< -40||py-65*s>H+40)continue;ctx.save();clipSand(inset,px-85*s,px+85*s);if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,radius*s,tile,.86,rock.angle);ctx.restore()}
+  contactShadow(ctx,x,ground(x)+inset*s,worldWidth*s*.36,worldWidth*s*.045,.16,p.angle);withSpriteLayer(x-worldWidth*s-height*.22,y-height*1.2,(worldWidth*s+height*.22)*2,height*1.5,()=>{ctx.save();clipSand(inset,x-worldWidth*s-height*.12,x+worldWidth*s+height*.12);ctx.translate(x,y);ctx.rotate(p.angle);if(theme===3)ctx.filter='saturate(.45) brightness(1.15)';drawAsset(ctx,name,0,0,{width:worldWidth*s,height:height*(1+Math.sin(t*.85+phase)*.008),anchorY:1,flipX:variation(tile,seed,78)>.5,shear:sway,alpha:.9});ctx.restore()});
+  if(variation(tile,seed,80)>.7){const rx=wx+worldWidth*.45,radius=12+variation(tile,seed,81)*24,rock=seat(rx,radius*2.25);if(rock.roughness>14||blocked(rock.x,100))continue;const px=project(rock.x),py=baseY(rock.y,inset+radius*.1);if(py< -40||py-65*s>H+40)continue;withSpriteLayer(px-radius*s*2,py-radius*s*2,radius*s*4,radius*s*3,()=>{ctx.save();clipSand(inset,px-85*s,px+85*s);if(theme===3)ctx.filter='saturate(.25) brightness(1.3)';if(theme===4)ctx.filter='saturate(.4) brightness(.7)';boulder(px,py,radius*s,tile,.86,rock.angle);ctx.restore()})}
  }
  ctx.restore();
 }

@@ -36,7 +36,7 @@
 .leader-metrics button[aria-pressed=true]{background:linear-gradient(#f5c266,#dda03c);color:#173e50;box-shadow:0 2px 0 #935c23,inset 0 1px 0 #fff1b94d}
 @media(max-height:540px) and (orientation:landscape){.leader-metrics{margin-bottom:6px;padding:3px}.leader-metrics button{min-height:32px;font-size:14px}}
 
-.mode-rank{display:flex;align-items:center;gap:5px}.mode-rank>.rank-medal{width:19px;height:23px;flex-shrink:0;filter:drop-shadow(0 1px 1px #06384c60)}
+.mode-rank{display:flex;align-items:center;gap:5px}.mode-rank>.rank-medal{width:19px;height:23px;flex-shrink:0;}
 /* Endless launch screen */
 .endless-page{
  position:absolute;inset:0;overflow:auto;pointer-events:auto;color:#eef9f4;
@@ -48,7 +48,7 @@
 .endless-lobby .collection-heading{padding:0 0 12px}
 
 .lobby-fish{position:absolute;right:0;top:0;bottom:0;width:48%;pointer-events:none}
-.lobby-fish>svg{display:block;width:100%;height:100%}
+.lobby-fish>canvas{display:block;width:100%;height:100%}
 .lobby-record{width:50%;display:grid;gap:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .lobby-record>span,.lobby-distance{font:500 12px/1.3 'DM Sans',sans-serif;color:#c1e7e4}
 .lobby-record strong{font:550 clamp(36px,8vw,52px)/1.06 'Fredoka',sans-serif;color:#f4fff6}

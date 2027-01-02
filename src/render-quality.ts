@@ -2,11 +2,14 @@
 let tier=0,windowStart=0,frames=0,frameTotal=0,workTotal=0,lastChange=0,fastSince=0;
 let measuredFrame=0,measuredWork=0;
 const budgets=[2000000,1350000,850000];
-export function renderDensity(width:number,height:number,dpr:number){
+export function renderDensity(width:number,height:number,dpr:number,extraLayers=false){
  const phone=width<=760||height<=540&&width<=1100;
- const native=Math.max(1,dpr||1),floor=phone?Math.min([2,1.75,1.5][tier],native):Math.min(1,native);
- return Math.max(floor,Math.min(native,phone?2.5:1.75,Math.sqrt(budgets[tier]/Math.max(1,width*height))));
+ const native=Math.max(1,dpr||1),area=Math.max(1,width*height);
+ const budget=budgets[tier]*(extraLayers ? .54 : 1);
+ return Math.max(1,Math.min(native,phone?2.5:1.75,Math.sqrt(budget/area)));
 }
+// Normal refresh jitter (e.g. 16.7 ms) should cost one physics update.
+export function physicsSteps(seconds:number){return Math.max(1,Math.ceil(seconds/(.001+1/60)))}
 export function renderDetail(){return[1,.75,.55][tier]}
 export function renderTier(){return tier}
 export function resetRenderTiming(){windowStart=0;frames=0;frameTotal=workTotal=0;fastSince=0}

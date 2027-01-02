@@ -18,7 +18,7 @@ import {levelGoalMask,goalStarCount} from './level-goals';
 import {gemIcon,starIcon,nodeStarIcon} from './resource-icons';
 import {fishPresentation} from './fish-presentation';
 import {leaderboardEntries,cleanPlayerName,leaderboardScopes,leaderboardMetrics,type LeaderboardMetric,playerLeaderboardRank,clearLeaderboardRecords,type LeaderboardScope} from './leaderboard';
-import {journeyLayout,journeyCurve} from './journey-layout';
+import {journeyLayout,journeyCurve,journeyDashPattern} from './journey-layout';
 import {paintJourneyScenery} from './journey-scenery';
 import {trackTask,waitForAssets,loadingStatus} from './loading';
 import {homeView,gameView} from './view';
@@ -36,7 +36,7 @@ import {canPlayLevel,nextLevelRequirement,fishStarGoals,upgradePrices,recommende
 import {fishBuild,fishAbilityName} from './fish-builds';
 import {playtestReport,clearPlaytest} from './playtest';
 import {chapters} from './campaign';
-import {observeRender,resetRenderTiming,renderStatus,renderTier} from './render-quality';
+import {physicsSteps,observeRender,resetRenderTiming,renderStatus,renderTier} from './render-quality';
 import {initAudio,syncAudio,effect,soundscape,audioStatus,preloadMusic,preloadReward} from './audio';
 const app=document.querySelector<HTMLDivElement>('#app')!;
 const game=new Game();let screen='loading',preview=0,selectedLevel=1,settingsBack='menu',charactersBack='menu',lastResult:Result|undefined,notice='',mapScroll=0,selectedWorld=worlds.reduce((last,w,i)=>canPlayLevel(save.stars,w.start)?i:last,0);
@@ -70,7 +70,7 @@ function retainPopupScene(){
  if(path)path.scrollTop=scroll;
  wakeScene();
 }
-function modal(content:string,small=false){if(screen==='map')disposeJourney();else retainPopupScene();app.innerHTML=`<div class="overlay" data-page="${screen}"><section class="panel ${small?'small-panel':''} ${screen==='map'||screen==='characters'?'':'ocean-dialog'} ${entranceClass(screen)}" role="dialog" aria-modal="true" tabindex="-1">${content}</section></div>`;const panel=app.querySelector<HTMLElement>('.panel'),title=panel?.querySelector<HTMLElement>('h2,h3');if(panel&&title){title.id='dialog-title';panel.setAttribute('aria-labelledby','dialog-title')}}
+function modal(content:string,small=false){if(screen==='map')disposeJourney();else retainPopupScene();app.innerHTML=`<div class="overlay" data-page="${screen}"><section class="panel ${small?'small-panel':''} ${screen==='map'?'journey-panel':screen==='characters'?'':'ocean-dialog'} ${screen==='map'?'':entranceClass(screen)}" role="dialog" aria-modal="true" tabindex="-1">${content}</section></div>`;const panel=app.querySelector<HTMLElement>('.panel'),title=panel?.querySelector<HTMLElement>('h2,h3');if(panel&&title){title.id='dialog-title';panel.setAttribute('aria-labelledby','dialog-title')}}
 function panelHead(title:string,sub='',action='menu'){return `<div class="panel-head"><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="icon-btn" data-action="${action}" aria-label="Close">${icon('close',18)}</button></div>`}
 function starRow(mask:number){return `<span class="stars">${[1,2,3].map(i=>nodeStarIcon((mask&(1<<(i-1)))!==0,i===2)).join('')}</span>`}
 function nextFishCard(){const c=characters.find(c=>!save.unlocked.includes(c.id));if(!c)return `<div class="career-goal"><strong>Collection complete</strong><small>Upgrade your builds and explore all six worlds.</small></div>`;const stars=Math.max(0,fishStarGoals[c.id]-starsTotal()),gems=Math.max(0,c.cost-save.gems);return `<button class="career-goal" data-action="next-fish"><span>${portrait(c,66)}</span><span><strong>Next friend · ${c.name}</strong><small>${stars||gems?[stars?stars+' stars':'',gems?fmt(gems)+' gems':''].filter(Boolean).join(' + ')+' to unlock':'Ready to unlock'}</small></span>${icon('arrow',20)}</button>`}
@@ -100,19 +100,60 @@ function map(focusCurrent=false){
  // Give each connection its own small raster bounds, anchored to its two nodes.
  const connection=(a:{x:number;globalY:number},b:{x:number;globalY:number},lineClass:string,id?:number)=>{
   const height=b.globalY-a.globalY,curve=journeyCurve({x:a.x,globalY:0},{x:b.x,globalY:height});
-  return `<svg class="journey-path" style="top:${a.globalY}px;height:${height}px" viewBox="0 0 720 ${height}" preserveAspectRatio="none" aria-hidden="true">${id?`<g class="journey-line-shadow"><path d="${curve}"/></g>`:''}<path ${id?`data-to-level="${id}"`:''} class="journey-line ${lineClass}" d="${curve}"/></svg>`;
+  return `<svg class="journey-path" data-from-x="${a.x}" data-to-x="${b.x}" style="top:${a.globalY}px;height:${height}px" viewBox="0 0 720 ${height}" preserveAspectRatio="none" aria-hidden="true">${id?`<g class="journey-line-shadow"><path d="${curve}"/></g>`:''}<path ${id?`data-to-level="${id}"`:''} class="journey-line ${lineClass}" d="${curve}"/></svg>`;
  };
  const teaserPath=connection(journey.nodes[journey.nodes.length-1],{x:50,globalY:journey.height+27},'journey-teaser-line');
  const stops=journey.worlds.flatMap(section=>[`${colors[section.world]} ${Math.max(0,section.top+160)}px`,`${colors[section.world]} ${section.top+section.height-160}px`]).join(',');
  const lines=journey.nodes.slice(1).map((node,i)=>connection(journey.nodes[i],node,canPlayLevel(save.stars,node.id)&&!unlocking.includes(node.id)?'charted':'',node.id)).join('');
  const content=`<div class="journey-chrome"><header class="journey-top"><button class="icon-btn" data-action="menu" aria-label="Back to home">${icon('back',22)}</button><h2 class="journey-screenreader-title">Adventure</h2><div class="journey-wallet" aria-label="${total} of 105 stars">${icon('star',19)}<strong>${total}</strong><span>/ 105</span></div></header>
  <nav class="journey-chapters" aria-label="Ocean world progress">${worlds.map((world,i)=>{const earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0);return `<button data-world="${i}" class="${levels[current-1].world===i?'selected':''}" aria-label="${world.name}, ${earned} of ${world.count*3} stars" title="${world.name}">${icon(worldIcons[i],20)}<span>${world.name}</span><small class="journey-chapter-score">${earned}/${world.count*3}</small></button>`}).join('')}</nav></div>
- <div class="journey-route" style="height:${mapHeight}px;background:linear-gradient(to bottom,${stops},#173d57 ${mapHeight}px)">${lines}${teaserPath}
- ${journey.worlds.map(section=>{const world=worlds[section.world],earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0),available=canPlayLevel(save.stars,world.start);return `<section class="journey-world journey-world-${section.world}" data-journey-world="${section.world}" style="top:${section.top}px;height:${section.height}px;--journey-accent:${world.color}" aria-labelledby="journey-world-${section.world}"><canvas class="journey-scenery" data-scenery-world="${section.world}" data-height="${section.height}" aria-hidden="true"></canvas><div class="journey-water-glow" aria-hidden="true"></div><header class="journey-world-heading"><span class="journey-world-emblem">${icon(worldIcons[section.world],25)}</span><div><small>WORLD ${String(section.world+1).padStart(2,'0')}</small><h3 id="journey-world-${section.world}">${world.name}</h3><p>${available?`${earned} / ${world.count*3} stars`:`${world.unlock} stars to explore`}</p></div>${!available?`<span class="journey-world-lock" aria-label="Locked">${icon('lock',17)}</span>`:''}</header><div class="journey-world-route">${section.nodes.map(node=>{const l=levels[node.id-1],goals=levelGoalMask(save.stars[node.id-1]||0,save.levelGoals[node.id-1]),n=goalStarCount(goals),unlocked=canPlayLevel(save.stars,node.id),isCurrent=node.id===current;return `<div class="journey-stop ${isCurrent?'current':''} ${n?'completed':''} ${unlocked?'available':'locked'} ${l.finale?'finale':''} ${unlocking.includes(node.id)?'awaiting-unlock':''}" style="left:${node.x}%;top:${node.y}px">${isCurrent?`<div class="journey-next">${n?'DIVE AGAIN':'NEXT DIVE'}</div>`:''}<button class="journey-node level-node ${unlocked?'unlocked':''} ${n?'done':''}" data-level="${node.id}" aria-haspopup="dialog" ${isCurrent?'aria-current="step"':''} aria-label="${world.name}, level ${node.local}: ${l.name}, ${n} of 3 stars${unlocked?'':', locked'}. Tap for details."><svg class="journey-coin" viewBox="-12 -12 104 104" aria-hidden="true"><defs><linearGradient id="coin-gold-${node.id}" x2="0" y2="1"><stop stop-color="#f5c266"/><stop offset="1" stop-color="#dda03c"/></linearGradient></defs>${isCurrent?'<circle cx="40" cy="40" r="46" fill="none" stroke="#ffe5a062" stroke-width="3"/>':''}<circle class="base" cx="40" cy="45" r="39"/><circle class="rim" cx="40" cy="40" r="39"/><circle class="face" fill="url(#coin-gold-${node.id})" cx="40" cy="40" r="36"/>${l.finale||!unlocked?`<circle cx="71" cy="7" r="11" fill="#123e58" stroke="#ffe3a0" stroke-width="2"/><text x="71" y="11" text-anchor="middle" fill="#fff0c8" font-family="Fredoka,sans-serif" font-size="11" font-weight="600">${node.local}</text>`:''}</svg><span class="journey-node-face">${!unlocked||unlocking.includes(node.id)?icon('lock',23):l.finale?icon('flag',28):node.local}</span><span class="journey-node-rating">${starRow(goals)}</span></button></div>`}).join('')}${section.inviteY!==null?`<div class="journey-endless-stop" style="top:${section.inviteY}px">${invite}</div>`:''}</div></section>`}).join('')}
+ <div class="journey-route" style="height:${mapHeight}px;background:linear-gradient(to bottom,${stops},#1e395c ${journey.height-55}px,#1a3b59 ${journey.height+75}px,#173d57 ${mapHeight-18}px)">${lines}${teaserPath}
+ ${journey.worlds.map(section=>{const world=worlds[section.world],earned=save.stars.slice(world.start-1,world.start-1+world.count).reduce((a,b)=>a+b,0),available=canPlayLevel(save.stars,world.start);return `<section class="journey-world journey-world-${section.world}" data-journey-world="${section.world}" style="top:${section.top}px;height:${section.height}px;--journey-accent:${world.color}" aria-labelledby="journey-world-${section.world}"><canvas class="journey-scenery" data-scenery-world="${section.world}" data-height="${section.height}" aria-hidden="true"></canvas><div class="journey-water-glow" aria-hidden="true"></div><header class="journey-world-heading"><span class="journey-world-emblem">${icon(worldIcons[section.world],25)}</span><div><small>WORLD ${String(section.world+1).padStart(2,'0')}</small><h3 id="journey-world-${section.world}">${world.name}</h3><p>${available?`${earned} / ${world.count*3} stars`:`${world.unlock} stars to explore`}</p></div>${!available?`<span class="journey-world-lock" aria-label="Locked">${icon('lock',17)}</span>`:''}</header><div class="journey-world-route">${section.nodes.map(node=>{const l=levels[node.id-1],goals=levelGoalMask(save.stars[node.id-1]||0,save.levelGoals[node.id-1]),n=goalStarCount(goals),unlocked=canPlayLevel(save.stars,node.id),isCurrent=node.id===current;return `<div class="journey-stop ${isCurrent?'current':''} ${n?'completed':''} ${unlocked?'available':'locked'} ${l.finale?'finale':''} ${unlocking.includes(node.id)?'awaiting-unlock':''}" style="left:${node.x}%;top:${node.y}px">${isCurrent?`<div class="journey-next">${n?'DIVE AGAIN':'NEXT DIVE'}</div>`:''}<button class="journey-node level-node ${unlocked?'unlocked':''} ${n?'done':''}" data-level="${node.id}" aria-haspopup="dialog" ${isCurrent?'aria-current="step"':''} aria-label="${world.name}, level ${node.local}: ${l.name}, ${n} of 3 stars${unlocked?'':', locked'}. Tap for details."><svg class="journey-coin" viewBox="-12 -12 104 104" aria-hidden="true"><defs><linearGradient id="coin-gold-${node.id}" x2="0" y2="1"><stop stop-color="#f5c266"/><stop offset="1" stop-color="#dda03c"/></linearGradient></defs>${isCurrent?'<circle cx="40" cy="40" r="46" fill="none" stroke="#ffe5a062" stroke-width="3"/>':''}<circle class="base" cx="40" cy="45" r="39"/><g class="coin-top"><circle class="rim" cx="40" cy="40" r="39"/><circle class="face" fill="url(#coin-gold-${node.id})" cx="40" cy="40" r="36"/>${l.finale||!unlocked?`<g class="coin-number"><circle cx="71" cy="7" r="11" fill="#123e58" stroke="#ffe3a0" stroke-width="2"/><text x="71" y="11" text-anchor="middle" fill="#fff0c8" font-family="Fredoka,sans-serif" font-size="11" font-weight="600">${node.local}</text></g>`:''}</g></svg><span class="journey-node-face">${!unlocked||unlocking.includes(node.id)?icon('lock',23):l.finale?icon('flag',28):node.local}</span><span class="journey-node-rating">${starRow(goals)}</span></button></div>`}).join('')}${section.inviteY!==null?`<div class="journey-endless-stop" style="top:${section.inviteY}px">${invite}</div>`:''}</div></section>`}).join('')}
  ${journey.worlds.slice(1).map(section=>`<canvas class="journey-scenery journey-transition" data-transition="true" data-scenery-world="${section.world}" data-height="220" style="top:${section.top-110}px;height:220px" aria-hidden="true"></canvas>`).join('')}
  <section class="journey-world journey-upcoming-world" data-journey-world="${upcomingWorld}" style="top:${journey.height}px;height:${teaserHeight}px;--journey-accent:#80ded6" aria-labelledby="upcoming-world-title"><header class="journey-world-heading"><span class="journey-world-emblem">${icon('wave',25)}</span><div><small>WORLD ${worldNumber}</small><h3 id="upcoming-world-title">Coming soon</h3><p>New levels are on the way.</p></div></header></section>
  </div><footer class="journey-end">${nextFishCard()}</footer>`;
- modal(content);const panel=app.querySelector<HTMLElement>('.panel')!;panel.classList.add('journey-panel');journeyDispose=paintJourneyScenery(panel,journey);
+ modal(content);const panel=app.querySelector<HTMLElement>('.panel')!;journeyDispose=paintJourneyScenery(panel,journey);
+ // Scrolling WebViews can defer :active until release. Paint the face on contact.
+ let pressed:HTMLElement|null=null;
+ const clearPress=()=>{pressed?.classList.remove('pressed');pressed=null};
+ panel.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  pressed=(event.target as Element).closest<HTMLElement>('.journey-node');
+  pressed?.classList.add('pressed');
+ });
+ panel.addEventListener('click',event=>{
+  const node=(event.target as Element).closest<HTMLElement>('.journey-node');
+  if(node&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   // A fast tap or accessibility click can arrive between two painted frames.
+   for(const layer of Array.from(node.querySelectorAll('.coin-top,.journey-node-face,.journey-node-rating'))){
+    layer.animate([{translate:'0 4px',offset:0},{translate:'0 4px',offset:.3},{translate:'0 0'}],{duration:150,easing:'ease-out'});
+   }
+  }
+ });
+ panel.addEventListener('pointerup',clearPress);
+ panel.addEventListener('pointercancel',clearPress);
+ panel.addEventListener('pointerout',event=>{if(pressed&&!pressed.contains(event.relatedTarget as Node|null))clearPress()});
+ const lane=panel.querySelector<HTMLElement>('.journey-world-route')!;
+ const paths=Array.from(panel.querySelectorAll<SVGSVGElement>('.journey-path'));
+ const coin=lane.querySelector<HTMLElement>('.journey-node')!;
+ let previousWidth=0,previousRadius=0;
+ const fitConnections=()=>{
+  const width=lane.clientWidth,radius=coin.offsetWidth/2;
+  if(width===previousWidth&&radius===previousRadius)return;
+  previousWidth=width;previousRadius=radius;
+  for(const svg of paths){
+   const height=svg.viewBox.baseVal.height;
+   const curve=journeyCurve({x:Number(svg.dataset.fromX),globalY:0},{x:Number(svg.dataset.toX),globalY:height},width);
+   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+   svg.querySelectorAll('path').forEach(path=>path.setAttribute('d',curve));
+  }
+  panel.querySelectorAll<SVGPathElement>('path[data-to-level]').forEach(path=>{
+   path.style.strokeDasharray=journeyDashPattern(path.getTotalLength(),radius);
+  });
+ };
+ fitConnections();
+ const routeObserver=new ResizeObserver(fitConnections);routeObserver.observe(lane);routeObserver.observe(coin);
+ const clearScenery=journeyDispose;journeyDispose=()=>{routeObserver.disconnect();clearScenery()};
  const chapters=Array.from(panel.querySelectorAll<HTMLButtonElement>('.journey-chapters button'));
  let highlighted=levels[current-1].world;
  panel.addEventListener('scroll',()=>{
@@ -180,10 +221,11 @@ function endlessStart(){
  disposeJourney();
  app.innerHTML=`<main class="endless-page" aria-labelledby="endless-heading"><div class="endless-lobby"><header class="collection-heading"><button class="icon-btn lobby-close" data-action="${endlessOrigin}" aria-label="Back">${icon('back',21)}</button><h2 id="endless-heading">Endless</h2><span class="fish-balance">${gemIcon(19)} ${compact(save.gems)}</span></header><section class="lobby-hero" aria-label="Personal record">
   <div class="lobby-record"><span>Personal best</span><strong>${fmt(save.bestScore)} <small>pts</small></strong>${distance}</div>
-  <div class="lobby-fish" aria-hidden="true">${portrait(game.char)}</div>
+  <div class="lobby-fish" aria-hidden="true"><canvas></canvas></div>
  </section>
  <section class="lobby-week" aria-labelledby="weekly-top"><header><h3 id="weekly-top">This week’s top</h3><button class="section-leader-link" data-action="view-leaderboard">Leaderboard ${icon('arrow',14)}</button></header>${leaderboardPodium(rows)}</section>
  <button class="button gold full lobby-start" data-action="start-endless">${icon('play',17)} Start swimming</button></div></main>`;
+ portraitCanvas=app.querySelector<HTMLCanvasElement>('.lobby-fish canvas')!;drawPreviewFish(performance.now()/1000);
 }
 function openLeaderboard(){leaderboardScope='week';leaderboardMetric='points';leaderboardBack=screen==='results'?'results':'endless-start';leaderboard()}
 function fitNameDialog(){
@@ -240,21 +282,22 @@ addEventListener('resize',positionHomeFish);
 
 function levelBrief(id:number){selectedLevel=id;selectedWorld=levels[id-1].world;if(screen==='map'){openJourneyPopover(id);return}map();requestAnimationFrame(()=>{locateJourneyLevel(id);requestAnimationFrame(()=>openJourneyPopover(id,true))})}
 
-let chooserCanvas:HTMLCanvasElement|undefined,chooserGreetingAt=-Infinity,repeatGreeting=false;
+let portraitCanvas:HTMLCanvasElement|undefined,chooserGreetingAt=-Infinity,repeatGreeting=false;
 const greetingDuration=.92;
 const reducedChooserMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function drawChooserFish(time:number){
- const surface=chooserCanvas;if(!surface?.isConnected)return;
+function drawPreviewFish(time:number){
+ const surface=portraitCanvas;if(!surface?.isConnected)return;
  const w=surface.clientWidth,h=surface.clientHeight;if(!w||!h)return;
  const density=Math.min(2,devicePixelRatio||1),width=Math.round(w*density),height=Math.round(h*density);
  if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
  const c=surface.getContext('2d')!;c.setTransform(density,0,0,density,0,0);c.clearRect(0,0,w,h);
- const t=reducedChooserMotion.matches?0:time,size=Math.min(148,w/1.82,h/1.5);
- if(repeatGreeting&&time>=chooserGreetingAt+greetingDuration){chooserGreetingAt=time;repeatGreeting=false}
- const u=reducedChooserMotion.matches?1:Math.max(0,Math.min(1,(time-chooserGreetingAt)/greetingDuration));
+ const chooser=screen==='characters',t=reducedChooserMotion.matches?0:time;
+ const size=chooser?Math.min(148,w/1.82,h/1.5):Math.min(w/1.65,(h-10)/1.39);
+ if(chooser&&repeatGreeting&&time>=chooserGreetingAt+greetingDuration){chooserGreetingAt=time;repeatGreeting=false}
+ const u=!chooser||reducedChooserMotion.matches?1:Math.max(0,Math.min(1,(time-chooserGreetingAt)/greetingDuration));
  const kick=Math.sin(u*Math.PI)**2;
  renderFish(c,w*.55+Math.sin(u*Math.PI*2)*kick*3.5,h*.5+Math.sin(t*1.6)*4-kick*5,size,
-  -.12+Math.sin(t*.8)*.035+Math.sin(u*Math.PI*2)*kick*.085,t,characters[preview].id,1,
+  -.12+Math.sin(t*.8)*.035+Math.sin(u*Math.PI*2)*kick*.085,t,chooser?characters[preview].id:game.char.id,1,
   {effort:.25+kick*.5,speed:.8,impact:0,focus:0,air:false,delight:kick*.7,blendPortraitFrames:!reducedChooserMotion.matches});
 }
 function browseFish(direction:number){preview=(preview+direction+characters.length)%characters.length;notice='';characterScreen(true,direction);app.querySelector<HTMLButtonElement>(direction<0?'[data-action=prev-fish]':'[data-action=next-preview-fish]')?.focus({preventScroll:true})}
@@ -280,7 +323,7 @@ function updateFishPicker(panel:HTMLElement,direction=0){
  panel.querySelector<HTMLElement>('.fish-preview')!.setAttribute('aria-label',c.name);
  panel.querySelector<HTMLElement>('.fish-details')!.setAttribute('aria-label',c.name+' stats');
  set('.fish-balance',`${gemIcon(19)} ${compact(save.gems)}`);set('.fish-picker-actions',actions);set('.fish-stats',stats);set('.fish-perk',`<span>${icon(trait.icon,23)}</span><div><h4>${trait.title}</h4><p>${trait.description}</p></div>`);
- panel.querySelector<HTMLElement>('.fish-feedback')!.textContent=notice;drawChooserFish(performance.now()/1000);
+ panel.querySelector<HTMLElement>('.fish-feedback')!.textContent=notice;drawPreviewFish(performance.now()/1000);
  for(const dot of Array.from(panel.querySelectorAll<HTMLElement>('[data-fish-index]'))){const current=Number(dot.dataset.fishIndex)===preview;dot.classList.toggle('current',current);if(current)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current')}
  // Only the changed character data animates; the modal, controls and scroll position persist.
  if(direction!==0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const selector of ['.fish-stage-portrait','.fish-name','.fish-details','.fish-perk']){
@@ -305,7 +348,7 @@ function characterScreen(preservePage=false,direction=0){
  if(existing){updateFishPicker(existing,direction);return}screen='characters';
  disposeJourney();
  app.innerHTML=`<main class="fish-collection-page" aria-labelledby="choose-fish-title"><div class="fish-picker-panel"><header class="fish-picker-header collection-heading"><button class="icon-btn" data-action="${charactersBack}" aria-label="Back">${icon('back',21)}</button><h2 id="choose-fish-title">Choose fish</h2><span class="fish-balance"></span></header><div class="fish-picker-body"><section class="fish-preview"><div class="fish-name"><h3></h3><span class="fish-state"></span></div><div class="fish-stage"><button type="button" class="fish-stage-portrait"><canvas class="fish-preview-canvas" aria-hidden="true"></canvas></button><span class="fish-stage-lock" role="img" hidden></span><button class="fish-arrow fish-prev" data-action="prev-fish" aria-label="Previous fish">${icon('back',23)}</button><button class="fish-arrow fish-next" data-action="next-preview-fish" aria-label="Next fish">${icon('arrow',23)}</button></div><nav class="fish-dots" aria-label="Fish carousel">${characters.map((ch,i)=>`<button data-fish-index="${i}" aria-label="Show ${ch.name}"><i></i></button>`).join('')}</nav></section><div class="fish-build-info"><div class="fish-picker-actions"></div><section class="fish-details"><div class="fish-stats"></div></section><p class="fish-feedback" role="status"></p></div><div class="fish-perk"></div></div><button type="button" class="button full fish-done" data-action="${charactersBack}">Done</button></div></main>`;
- const panel=app.querySelector<HTMLElement>('.fish-picker-panel')!;chooserCanvas=panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!;updateFishPicker(panel);
+ const panel=app.querySelector<HTMLElement>('.fish-picker-panel')!;portraitCanvas=panel.querySelector<HTMLCanvasElement>('.fish-preview-canvas')!;updateFishPicker(panel);
  const stage=panel.querySelector<HTMLElement>('.fish-stage')!,portrait=stage.querySelector<HTMLButtonElement>('.fish-stage-portrait')!;
  let swipe:{x:number;y:number;pointer:number}|undefined,suppressTap=false;
  stage.addEventListener('pointerdown',e=>{
@@ -435,21 +478,22 @@ function frame(now:number){
  if(now+.4<nextPaint)return;nextPaint=Math.max(nextPaint+1000/60,now-2);
  const rawDt=Math.max(0,(now-last)/1000);last=now;
  if(pendingQuality){resize();document.documentElement.dataset.renderQuality=String(renderTier());pendingQuality=false}
- const active=screen==='menu'||screen==='characters'&&!reducedChooserMotion.matches||game.running&&!game.paused,size=W+':'+H+':'+canvas.width+':'+canvas.height;
- if(screen==='characters'&&lastScene===screen&&lastSize===size){if(!reducedChooserMotion.matches)drawChooserFish(now/1000);resetRenderTiming();return}
+ const previewScreen=screen==='characters'||screen==='endless-start';
+ const active=screen==='menu'||previewScreen&&!reducedChooserMotion.matches||game.running&&!game.paused,size=W+':'+H+':'+canvas.width+':'+canvas.height;
+ if(previewScreen&&lastScene===screen&&lastSize===size){if(!reducedChooserMotion.matches)drawPreviewFish(now/1000);resetRenderTiming();return}
  if(!active&&lastScene===screen&&lastSize===size){resetRenderTiming();return}
  lastScene=screen;lastSize=size;const began=performance.now(),t=now/1000;
  if(game.running||screen==='results'||popupScene.querySelector('.hud')){
   game.recordFrame(rawDt);
   // Catch up in bounded physics steps rather than slowing the game when a frame is late.
-  const dt=Math.min(rawDt,.1),steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.update(dt/steps);
+  const dt=Math.min(rawDt,.1),steps=physicsSteps(dt);for(let i=0;i<steps;i++)game.update(dt/steps);
   game.draw(t);
  }else if(screen!=='map'){const home=homeView(W,H),mobile=home.compact;const surface=H*(mobile?.35:.355);background(t,t*13,surface,1,0,true);const x=home.x,y=home.y;ctx.save();ctx.translate(x,y);ctx.rotate(-.17+Math.sin(t*.8)*.045);ctx.strokeStyle='#d0f3d91c';ctx.lineWidth=1;ctx.setLineDash([3,10]);ctx.beginPath();ctx.ellipse(0,0,mobile?90:175,mobile?58:112,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();const fishTime=reducedChooserMotion.matches?0:t;
  const hello=reducedChooserMotion.matches?0:Math.sin(Math.PI*Math.min(1,(t-homeGreetingAt)/.7))**2;
  fish(x,y+Math.sin(fishTime*1.6)*9-hello*5,home.size,-.17+Math.sin(fishTime)*.04,fishTime,game.char,1,
   {effort:.24+hello*.45,speed:.8,impact:0,focus:0,air:false,delight:hello});for(let i=0;i<5;i++){const bx=x+(i*43-75),by=y-40-((t*14+i*43)%140);bubble(ctx,bx,by,2+i%3,.42)}seaweed(W*.93,H+20,mobile?.6:1.4,'#368b82',t);drawAsset(ctx,'reef-rocks',W*.94,H+28,{width:170,height:125,anchorY:1,alpha:.85})}
- if(screen==='characters')drawChooserFish(t);
- if(active&&screen!=='characters'&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
+ if(previewScreen)drawPreviewFish(t);
+ if(active&&!previewScreen&&observeRender(now,rawDt*1000,performance.now()-began))pendingQuality=true;
 }
 
 async function boot(){

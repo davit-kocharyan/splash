@@ -12,10 +12,10 @@ function finishChecks(ctx:CanvasRenderingContext2D){
 export function finishZone(ctx:CanvasRenderingContext2D,x:number,top:number,bottom:number,farBottom:number,s:number){
  const width=112*s;
  ctx.save();
- ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x+width,top);ctx.lineTo(x+width,farBottom);ctx.lineTo(x,bottom);ctx.closePath();ctx.clip();
- const glow=ctx.createLinearGradient(x,0,x+width,0);glow.addColorStop(0,'#b8fff337');glow.addColorStop(.5,'#e9fff51b');glow.addColorStop(1,'#b8fff300');ctx.fillStyle=glow;ctx.fillRect(x,top,width,Math.max(bottom,farBottom)-top);
+ ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x+width,top);ctx.lineTo(x+width,farBottom);ctx.lineTo(x,bottom);ctx.closePath();
+ const glow=ctx.createLinearGradient(x,0,x+width,0);glow.addColorStop(0,'#b8fff337');glow.addColorStop(.5,'#e9fff51b');glow.addColorStop(1,'#b8fff300');ctx.fillStyle=glow;ctx.fill();
  const checks=finishChecks(ctx);
- if(checks){ctx.translate(x,top);ctx.scale(s,s);ctx.fillStyle=checks;ctx.fillRect(0,0,112,(Math.max(bottom,farBottom)-top)/s)}
+ if(checks){checks.setTransform(new DOMMatrix([s,0,0,s,x,top]));ctx.fillStyle=checks;ctx.fill()}
  ctx.globalAlpha=1;ctx.restore();
  ctx.save();ctx.lineCap='round';ctx.strokeStyle='#d4fff38a';ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();ctx.shadowBlur=0;
  ctx.fillStyle='#103f55c9';ctx.strokeStyle='#e4fff18c';ctx.lineWidth=1.3*s;ctx.beginPath();ctx.roundRect(x-9*s,top-30*s,width+18*s,28*s,10*s);ctx.fill();ctx.stroke();

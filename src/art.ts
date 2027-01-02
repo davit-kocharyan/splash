@@ -1,3 +1,4 @@
+import {isolateClips,spriteLayer} from './sprite-layer';
 import {renderDensity,renderDetail} from './render-quality';
 import {characters,type Character} from './data';
 import {drawBird} from './birds';
@@ -18,19 +19,20 @@ import {bubble,chain} from './effects';
 import {renderFish,type FishMotion} from './sprites';
 import {seabed} from './scenery';
 export const canvas=document.querySelector<HTMLCanvasElement>('#ocean')!;
-// Android Studio's virtual GPU can leave tile edges around antialiased clips,
-// sprites and text. Prefer CPU-backed 2D surfaces on Android emulator models.
-const emulatorRaster=/Android[^)]*\b(?:sdk_gphone[\w-]*|Android SDK built for [^;)]+)/i.test(navigator.userAgent);
-const sceneOptions:CanvasRenderingContext2DSettings={alpha:false,willReadFrequently:emulatorRaster};
+const sceneOptions:CanvasRenderingContext2DSettings={alpha:false};
 const mainContext=canvas.getContext('2d',sceneOptions)!;
 export let ctx=mainContext;
+export function withSpriteLayer(x:number,y:number,width:number,height:number,draw:()=>void){
+ const target=ctx;
+ spriteLayer(target,x,y,width,height,c=>{ctx=c;try{draw()}finally{ctx=target}});
+}
 const sceneryCanvas=document.createElement('canvas'),sceneryContext=sceneryCanvas.getContext('2d',sceneOptions)!;
 // Keep transparent pixels from the emulator's wave clip off the opaque sky.
-function emulatorLayer(){
- return emulatorRaster?document.createElement('canvas').getContext('2d',{willReadFrequently:true}):null;
+function isolationLayer(){
+ return isolateClips?document.createElement('canvas').getContext('2d'):null;
 }
-const waterContext=emulatorLayer();
-const actorContext=emulatorLayer();
+const waterContext=isolationLayer();
+const actorContext=isolationLayer();
 function beginLayer(layer:CanvasRenderingContext2D){
  const surface=layer.canvas;
  if(surface.width!==ctx.canvas.width||surface.height!==ctx.canvas.height){
@@ -49,7 +51,7 @@ function compositeLayer(target:CanvasRenderingContext2D){
 export function beginActorLayer(){if(actorContext)beginLayer(actorContext)}
 export function finishActorLayer(){if(ctx===actorContext)compositeLayer(mainContext)}
 export let W=innerWidth,H=innerHeight,DPR=1;
-export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
+export function resize(){W=innerWidth;H=innerHeight;DPR=renderDensity(W,H,devicePixelRatio||1,isolateClips);const width=Math.max(1,Math.floor(W*DPR)),height=Math.max(1,Math.floor(H*DPR));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=isolateClips?'low':renderDetail()===1?'high':'medium'}resize();addEventListener('resize',resize);
 export function path(points:number[],fill:string,stroke?:string,width=1){ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 export function ellipse(x:number,y:number,rx:number,ry:number,color:string){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 export function strokeLine(x:number,y:number,x2:number,y2:number,color:string,width:number){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
@@ -73,6 +75,9 @@ function coral(x:number,y:number,s:number,color:string,t:number){ctx.save();ctx.
 export function seaweed(x:number,y:number,s:number,color:string,t:number){if(drawAsset(ctx,'kelp',x,y,{width:112*s,height:205*s,anchorY:1,shear:Math.sin(t*.8)*.025}))return;ctx.save();ctx.translate(x,y);ctx.scale(s,s);for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(k*9-15,0);ctx.bezierCurveTo(-30+k*13,-50,30+Math.sin(t+k)*14,-90,k*6-12,-140-k*15);ctx.strokeStyle=color;ctx.lineWidth=6-k;ctx.lineCap='round';ctx.stroke()}ctx.restore()}
 /** Keep actors sharp while limiting expensive layered scenery to its own backing surface. */
 export function background(t:number,scroll:number,surface:number,scale:number,theme=0,menu=false,worldFloor?:number,view?:OceanView,blend:ThemeBlend={from:theme,to:theme,mix:0}){
+ // With separate water and actor layers the main backing store is already
+ // budgeted for scenery. Skip a full-frame resize and copy.
+ if(isolateClips){paintBackground(t,scroll,surface,scale,theme,menu,worldFloor,view,blend);return}
  const density=Math.min(DPR,renderDetail()<.7?1:1.25),width=Math.ceil(W*density),height=Math.ceil(H*density);
  if(sceneryCanvas.width!==width||sceneryCanvas.height!==height){sceneryCanvas.width=width;sceneryCanvas.height=height}
  sceneryContext.setTransform(density,0,0,density,0,0);sceneryContext.imageSmoothingEnabled=true;sceneryContext.imageSmoothingQuality='medium';
@@ -131,7 +136,7 @@ if(surface<H+reach){
    const y=surface+scale*surfaceWave(left+x/scale,t,view?.seed??7);
    if(x===-step)shore.moveTo(x,y);else shore.lineTo(x,y);
   }
-  const water=new Path2D(shore);water.lineTo(W+step,H+reach);water.lineTo(-step,H+reach);water.closePath();ctx.clip(water);
+  if(!waterContext){const water=new Path2D(shore);water.lineTo(W+step,H+reach);water.lineTo(-step,H+reach);water.closePath();ctx.clip(water)}
  }
  drawWaterGradient(ctx,W,H,surface,scale,blend,scroll);
 seabed(t,scroll,scale,worldFloor??H+15,menu,view,surface,theme,blend);
@@ -165,7 +170,12 @@ for(let layer=0;layer<(renderDetail()<.7?1:2);layer++){
  }
 }
 ctx.restore();
- if(ctx!==skyContext)compositeLayer(skyContext);
+ if(ctx!==skyContext&&shore){
+  // Mask the finished ocean once. A live wave clip would affect every sprite.
+  const air=new Path2D(shore);air.lineTo(W+reach+20,-reach-20);air.lineTo(-reach-20,-reach-20);air.closePath();
+  ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';ctx.fill(air);ctx.restore();
+  compositeLayer(skyContext);
+ }
  if(shore){
   // The reflected light stays on the moving edge and is strongest at the crests.
   const glint=ctx.createLinearGradient(0,surface-reach,0,surface+reach);
@@ -192,8 +202,10 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='boat'){
   const name=['boat-sail','boat-fishing','boat-speed'][variant%3],roll=Math.sin(t*(variant===2?1.1:.75))*.012/(r/25),line=waterline===undefined?-y:waterline-y,root=line+r*.32;
   // Register the hull to the actual wave and tint its submerged strip through the water.
+  withSpriteLayer(-r*3,root-r*5,r*6,r*6,()=>{
   ctx.save();ctx.beginPath();ctx.rect(-r*3,-r*6,r*6,r*6+line);ctx.clip();rendered=drawAsset(ctx,name,0,root,{width:r*4.2,height:r*4.5,anchorY:1,rotation:roll});ctx.restore();
   ctx.save();ctx.beginPath();ctx.rect(-r*3,line,r*6,r*3);ctx.clip();drawAsset(ctx,name,0,root,{width:r*4.2,height:r*4.5,anchorY:1,alpha:.58,rotation:roll});ctx.restore();
+  });
  }
  else if(type==='submarine'){
   rendered=drawAsset(ctx,variant%2?'sub-patrol':'sub-yellow',0,0,{width:r*3.9,height:r*2.25,anchorY:.57,rotation:Math.sin(t*.7)*.014});
@@ -204,7 +216,7 @@ export function obstacle(type:string,x:number,y:number,r:number,t:number,waterli
  else if(type==='airplane')rendered=drawAirplane(ctx,0,0,r,t,variant);
  else if(type==='bird')rendered=drawBird(ctx,0,0,r*2.6,t);
  else if(type==='hook')rendered=drawAsset(ctx,'hook',0,0,{width:r*1.45,height:r*2.5,anchorY:.6});
- else if(type==='net')rendered=drawNet(ctx,r,t);
+ else if(type==='net')withSpriteLayer(-r*1.4,-r*2.4,r*2.8,r*4.8,()=>{rendered=drawNet(ctx,r,t)});
  else if(type==='anchor')rendered=drawAsset(ctx,'anchor',0,0,{width:r*2.1,height:r*2.5});
  if(!rendered){
   if(type==='coral'){coral(0,r*1.5,r/35,'#e48d83',t)}

@@ -19,10 +19,23 @@ function traceRock(c:CanvasRenderingContext2D,raw:number[]){
 function fillPath(c:CanvasRenderingContext2D,points:number[],fill:string|CanvasGradient,stroke?:string,width=1){c.beginPath();traceRock(c,points);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
 
 function dot(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
+const wallProfiles=new WeakMap<Passage,{x:number;walls:ReturnType<typeof passageWalls>}[]>();
+function sampledWalls(p:Passage){
+ let profile=wallProfiles.get(p);
+ if(!profile){
+  const steps=Math.max(84,Math.ceil(p.length/18));
+  profile=Array.from({length:steps+1},(_,i)=>{
+   const x=p.start+i*p.length/steps;
+   return {x,walls:passageWalls(p,x)};
+  });
+  wallProfiles.set(p,profile);
+ }
+ return profile;
+}
 /** Broad weathered rock faces and recessed water conform to the shared collision profiles. */
 function paintPassage(p:Passage,c:CanvasRenderingContext2D,toX:(x:number)=>number,toY:(y:number)=>number,s:number){
- const ceiling:number[]=[],floor:number[]=[],roof:number[]=[],base:number[]=[],samples=Math.max(84,Math.ceil(p.length/18));
- for(let i=0;i<=samples;i++){const wx=p.start+i*p.length/samples,x=toX(wx),w=passageWalls(p,wx);ceiling.push(x,toY(w.ceiling));floor.push(x,toY(w.floor));roof.push(x,toY(w.roofTop));base.push(x,toY(w.rockBottom))}
+ const ceiling:number[]=[],floor:number[]=[],roof:number[]=[],base:number[]=[],profile=sampledWalls(p),samples=profile.length-1;
+ for(const {x:wx,walls:w} of profile){const x=toX(wx);ceiling.push(x,toY(w.ceiling));floor.push(x,toY(w.floor));roof.push(x,toY(w.roofTop));base.push(x,toY(w.rockBottom))}
  const reverse=(points:number[])=>{const out:number[]=[];for(let i=points.length-2;i>=0;i-=2)out.push(points[i],points[i+1]);return out};
  const roofShape=[...roof,...reverse(ceiling)],floorShape=[...floor,...reverse(base)],inside=[...ceiling,...reverse(floor)];
  c.save();
@@ -121,8 +134,9 @@ export function preparePassage(p:Passage){
  if(pending.has(p))return;let art=cached.get(p);
  if(art&&art.textured===caveMaterialReady()&&art.next>=art.width)return;
  pending.add(p);
- const paint=()=>{
-  if(!art||art.textured!==caveMaterialReady())art=bakePassage(p);
+ const paint=(deadline?:IdleDeadline)=>{
+  if(deadline&&!deadline.didTimeout&&deadline.timeRemaining()<4){schedule();return}
+  if(!art||art.textured!==caveMaterialReady()){art=bakePassage(p);schedule();return}
   const width=Math.min(512,art.width-art.next),left=art.left+art.next,pad=16;
   if(width>0){
    const canvas=document.createElement('canvas');canvas.width=Math.ceil((width+pad*2)*art.density);canvas.height=Math.ceil(art.height*art.density);

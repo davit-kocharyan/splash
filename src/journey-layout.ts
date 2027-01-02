@@ -22,4 +22,15 @@ export function journeyLayout(inviteAfter?:number){
 }
 export type JourneyLayout=ReturnType<typeof journeyLayout>;
 export type JourneySection=JourneyLayout['worlds'][number];
-export function journeyCurve(a:{x:number;globalY:number},b:{x:number;globalY:number}){const y=(a.globalY+b.globalY)/2;return`M ${a.x/100*journeyWidth} ${a.globalY} C ${a.x/100*journeyWidth} ${y}, ${b.x/100*journeyWidth} ${y}, ${b.x/100*journeyWidth} ${b.globalY}`}
+export function journeyCurve(a:{x:number;globalY:number},b:{x:number;globalY:number},width=journeyWidth){const y=(a.globalY+b.globalY)/2;return`M ${a.x/100*width} ${a.globalY} C ${a.x/100*width} ${y}, ${b.x/100*width} ${y}, ${b.x/100*width} ${b.globalY}`}
+
+/** Keep a short solid join under each coin, then fit whole dashes between the rims. */
+export function journeyDashPattern(length:number,radius:number){
+ const join=radius+7;
+ const span=length-2*join;
+ const gaps=Math.max(1,Math.round((span+6)/17));
+ const gap=(span-(gaps-1)*6)/gaps;
+ const pattern=[join];
+ for(let i=0;i<gaps;i++){pattern.push(gap);if(i<gaps-1)pattern.push(6)}
+ return [...pattern,join,0].join(' ');
+}

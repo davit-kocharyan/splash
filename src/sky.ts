@@ -52,10 +52,11 @@ export function nightSky(c:CanvasRenderingContext2D,w:number,h:number,surface:nu
 }
 /** Snow stays in the sky and fades with the Frozen Ocean's world blend. */
 export function fallingSnow(c:CanvasRenderingContext2D,w:number,h:number,surface:number,t:number,seed:number,strength:number){
- if(strength<.005||surface<5)return;const height=Math.min(h,surface);c.save();c.beginPath();c.rect(0,0,w,height);c.clip();
+ if(strength<.005||surface<5)return;const height=Math.min(h,surface);c.save();
  for(let i=0;i<46;i++){
   const layer=i%3,fall=9+layer*7+variation(i,seed,322)*8,span=h+50;
   const x=((variation(i,seed,321)*w+t*(2+layer*1.4)+Math.sin(t*.4+i)*9)%(w+20)+w+20)%(w+20)-10,y=((variation(i,seed,323)*span+t*fall)%span)-18,r=.8+layer*.55;
+  if(y+r>height||y+r<0)continue;
   c.globalAlpha=strength*(.3+layer*.15);c.fillStyle='#eef4f0';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
  }c.restore();
 }
