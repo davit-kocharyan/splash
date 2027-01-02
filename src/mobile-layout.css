@@ -9,7 +9,7 @@
  .home-header .wordmark{width:min(248px,64vw)}
  .home-screen .change-fish{top:var(--change-top);bottom:auto;transform:translateX(-50%);min-height:44px;padding:9px 20px;font-size:16px}
  .mode-card .adventure-tally,.mode-card .mode-rank{font-size:14px;line-height:1.25}
- .overlay[data-page=map] .journey-popover .button,.fish-picker-actions .button,.endless-lobby .lobby-start,.fish-picker-panel .fish-done,.overlay .ocean-dialog .button{font-size:18px;line-height:1.2;min-height:44px}
+ .overlay[data-page=map] .journey-popover .button,.fish-picker-actions .button,.fish-picker-panel .fish-done,.overlay .ocean-dialog .button{font-size:18px;line-height:1.2;min-height:44px}
  .fish-picker-actions .button>span{font-size:14px}
  .fish-picker-actions .fish-upgrade{gap:5px;padding-inline:7px}
  .fish-action-row>.fish-upgrade{flex:1.45}
