@@ -143,7 +143,7 @@ function openJourneyPopover(id:number,restoring=false){
  selectedLevel=id;selectedWorld=levels[id-1].world;const l=levels[id-1],ready=canPlayLevel(save.stars,id),needed=nextLevelRequirement(save.stars,id),goals=levelGoalMask(save.stars[id-1]||0,save.levelGoals[id-1]);
  nodePopover=document.createElement('div');nodePopover.className='journey-popover '+(ready?'':'journey-popover-locked');if(restoring)nodePopover.classList.add('restored');nodePopover.dataset.popupLevel=String(id);nodePopover.setAttribute('role','dialog');nodePopover.setAttribute('aria-labelledby','journey-popover-title');
  void loadJourneyArtwork(l.world).catch(()=>{});
- nodePopover.innerHTML=`<div class="journey-popover-heading"><small>${!ready?'LOCKED · ':''}LEVEL ${l.local}</small><button class="journey-popover-close" data-action="close-node" aria-label="Close level details">${icon('close',15)}</button></div><h3 id="journey-popover-title">${l.name}</h3>${ready?`<ul class="node-goal-list">${['Finish the dive',`Collect ${l.gemGoal} gems`,l.objective].map((goal,i)=>({goal,complete:(goals&(1<<i))!==0})).sort((a,b)=>Number(a.complete)-Number(b.complete)).map(({goal,complete})=>{return `<li class="${complete?'complete':''}" aria-label="${complete?'Completed':'Not completed'}: ${goal}">${starIcon(21,!complete)}<span>${goal}</span></li>`}).join('')}</ul>${diveFishPicker(id)}<button class="button gold full" data-action="play-level">Dive ${icon('play',17)}</button>`:`<p>${needed?`Finish earlier dives and earn ${needed} more ${needed===1?'star':'stars'}.`:'Finish the previous dive to unlock.'}</p><button class="journey-jumpup" data-action="journey-current"><span>${icon('arrow',20)}</span>Current level</button>`}<i class="journey-popover-tip" aria-hidden="true"></i>`;
+ nodePopover.innerHTML=`<div class="journey-popover-content"><div class="journey-popover-heading"><small>${!ready?'LOCKED · ':''}LEVEL ${l.local}</small><button class="journey-popover-close" data-action="close-node" aria-label="Close level details">${icon('close',15)}</button></div><h3 id="journey-popover-title">${l.name}</h3>${ready?`<ul class="node-goal-list">${['Finish the dive',`Collect ${l.gemGoal} gems`,l.objective].map((goal,i)=>({goal,complete:(goals&(1<<i))!==0})).sort((a,b)=>Number(a.complete)-Number(b.complete)).map(({goal,complete})=>{return `<li class="${complete?'complete':''}" aria-label="${complete?'Completed':'Not completed'}: ${goal}">${starIcon(21,!complete)}<span>${goal}</span></li>`}).join('')}</ul>${diveFishPicker(id)}<button class="button gold full" data-action="play-level">Dive ${icon('play',17)}</button>`:`<p>${needed?`Finish earlier dives and earn ${needed} more ${needed===1?'star':'stars'}.`:'Finish the previous dive to unlock.'}</p><button class="journey-jumpup" data-action="journey-current"><span>${icon('arrow',20)}</span>Current level</button>`}</div><svg class="journey-popover-tip" aria-hidden="true" viewBox="0 0 20 20"><path d="M0 12 10 1 20 12Z"/><path class="tip-rim" d="M.5 11.5 10 1 19.5 11.5"/></svg>`;
  const panel=app.querySelector<HTMLElement>('.journey-panel')!;popoverScrollTop=panel.scrollTop;panel.parentElement!.append(nodePopover);const popupElement=nodePopover;
  const box=node.getBoundingClientRect(),edge=12,gap=12;
  const toolbar=app.querySelector<HTMLElement>('.journey-top')!.getBoundingClientRect();
@@ -158,8 +158,11 @@ function openJourneyPopover(id:number,restoring=false){
  const left=side?(rightRoom>=leftRoom?box.right+gap:box.left-popup.width-gap):cx-popup.width/2;
  popupElement.style.left=Math.max(minX,Math.min(maxX-popup.width,left))+'px';
  popupElement.style.top=Math.max(minY,Math.min(maxY,top))+'px';
- popupElement.style.setProperty('--node-tip-x',Math.max(18,Math.min(popup.width-18,cx-parseFloat(popupElement.style.left)))+'px');
- popupElement.dataset.placement=side?'beside':below?'below':'above';
+ const bounds=popupElement.getBoundingClientRect();
+ const offset=side?cy-bounds.top:cx-bounds.left;
+ const length=side?bounds.height:bounds.width;
+ popupElement.style.setProperty('--tip-offset',Math.max(28,Math.min(length-28,offset))+'px');
+ popupElement.dataset.placement=side?(rightRoom>=leftRoom?'right':'left'):below?'below':'above';
  popupElement.querySelector<HTMLButtonElement>(ready?'[data-action=play-level]':'[data-action=journey-current]')?.focus({preventScroll:true});
 }
 addEventListener('resize',()=>closeJourneyPopover());

@@ -109,9 +109,8 @@
  .leaderboard-panel .leader-columns{padding:3px 12px}
  .leaderboard-panel .leader-scroll{min-height:0}
  .leaderboard-panel .leader-row{min-height:48px;gap:8px}
- .journey-popover{max-height:calc(100dvh - 26px - var(--safe-top) - var(--safe-bottom));overflow-y:auto;overscroll-behavior:contain}
+ .journey-popover{max-height:calc(100dvh - 26px - var(--safe-top) - var(--safe-bottom))}
  .journey-popover .node-goal-list{gap:4px;margin:6px 0}
- .journey-popover[data-placement=beside] .journey-popover-tip{display:none}
  .journey-panel .journey-top{left:max(14px,var(--safe-left));right:max(14px,var(--safe-right))}
  .journey-panel .journey-chapters{top:max(10px,var(--safe-top));height:52px}
  .journey-panel .journey-chapter-score{font-size:10px}
